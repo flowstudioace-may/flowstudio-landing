@@ -122,14 +122,15 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 <!-- ============ PROBLEM ============ -->
 <style>
 .prob{background:linear-gradient(#fff,#E7EBFD);padding-bottom:0;overflow:hidden}
-.prob .eb{letter-spacing:.06em;text-transform:none}
-.prob-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,446px);gap:24px;align-items:end;max-width:1080px;margin-inline:auto}
-.bubbles{display:grid;gap:36px;padding-bottom:110px;justify-items:end}
+.prob .eb{letter-spacing:.06em}
+.prob-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,340px);gap:24px;align-items:end;max-width:1080px;margin-inline:auto}
+.bubbles{display:grid;gap:36px;padding-bottom:80px;justify-items:end}
 .bubble{background:#fff;border-radius:16px;padding:26px 44px;text-align:center;font-size:clamp(17px,1.4vw,21px);font-weight:600;line-height:1.65;box-shadow:8px 8px 0 rgba(37,37,37,.06),0 18px 40px rgba(47,107,255,.08);max-width:560px}
 .bubble:nth-child(2){margin-right:-24px}
+@media(max-width:1000px){.bubble{padding:22px 28px}.bubble br{display:none}}
 .bubble em{font-style:normal;color:var(--p)}
 .prob-row img{width:100%;height:auto;display:block}
-@media(max-width:760px){.prob-row{grid-template-columns:1fr}.bubbles{justify-items:center;padding-bottom:0}.bubble:nth-child(2){margin:0}.prob-row img{max-width:300px;margin-inline:auto}}
+@media(max-width:760px){.prob-row{grid-template-columns:1fr}.bubbles{justify-items:center;padding-bottom:0}.bubble:nth-child(2){margin:0}.prob-row img{max-width:220px;margin-inline:auto}}
 </style>
 <section class="band prob" id="problem"><div class="wrap">
   <div class="head" data-aos="fade-up"><p class="eb">problem</p><h2 class="h2">웹사이트 필요하지만 초기 비용이 너무 부담되시죠?</h2><p class="lead">AI가 홈페이지를 빨리 만들어 주는 건 맞아요. 하지만 무엇을 남기고 무엇을 버릴지는 아무도 정해주지 않아요.</p></div>
@@ -145,8 +146,9 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 <!-- ============ PAIN (scroll trigger) ============ -->
 <style>
 #pain{padding:0}
-.pain-scroll{height:300vh;position:relative}
-.pain-stick{position:sticky;top:0;height:100vh;display:grid;align-items:center}
+.pain-scroll{height:calc(200vh + 480px);position:relative}
+.pain-stick{position:sticky;top:calc(50vh - 240px);height:480px;display:grid;align-items:center}
+@media(max-width:760px){.pain-scroll{height:calc(200vh + 620px)}.pain-stick{top:calc(50vh - 290px);height:620px}}
 .pain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,56px);max-width:1000px;margin-inline:auto}
 .pain-txt{display:grid;gap:14px;align-content:center;min-height:15em}
 .pain-txt .stack{display:grid}
@@ -197,7 +199,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
   const items = box.querySelectorAll('.item'), imgs = box.querySelectorAll('.pain-img img'), dots = box.querySelectorAll('.dots i');
   let cur = 0;
   const set = i => { if (i === cur) return; cur = i; [items, imgs, dots].forEach(l => l.forEach((el, k) => el.classList.toggle('on', k === i))); };
-  const tick = () => { const r = box.getBoundingClientRect(), span = box.offsetHeight - innerHeight; const p = Math.min(.999, Math.max(0, -r.top / span)); set(Math.floor(p * items.length)); };
+  const tick = () => { const r = box.getBoundingClientRect(), st = box.firstElementChild, off = parseFloat(getComputedStyle(st).top) || 0, span = box.offsetHeight - st.offsetHeight; const p = Math.min(.999, Math.max(0, (off - r.top) / span)); set(Math.floor(p * items.length)); };
   addEventListener('scroll', () => requestAnimationFrame(tick), { passive: true }); tick();
 })();
 </script>
@@ -509,7 +511,7 @@ button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor
 <section class="band dark" id="price"><canvas class="fx" id="priceFx" aria-hidden="true"></canvas><div class="wrap">
   <div class="head" data-aos="fade-up"><p class="eb">PRICE</p><h2 class="h2">수강료</h2></div>
   <div class="price" data-aos="zoom-in">
-    <h3>LEVEL 02 · 웹사이트 제작반 · 4주</h3>
+    <h3>LEVEL 02 · <span style="white-space:nowrap">웹사이트 제작반 · 4주</span></h3>
     <s>외주로 맡기면 약 3,000,000원</s>
     <p class="amt">500,000원</p>
     <p class="per">주 1회 4시간 × 4주 · 총 16시간</p>
@@ -994,8 +996,8 @@ else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('d
 .mnav{display:none}
 @media(max-width:900px){
   .hbg{display:flex}.gnb .wrap>.btn{display:none}
-  .mnav{display:grid;position:absolute;top:100%;left:0;right:0;background:rgba(7,8,11,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:8px max(5vw,20px) 24px;gap:0;max-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:max-height .35s,opacity .3s,visibility .3s}
-  .gnb.open .mnav{max-height:80vh;opacity:1;visibility:visible}
+  .mnav{display:grid;position:absolute;top:100%;left:0;right:0;background:rgba(7,8,11,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:0 max(5vw,20px);gap:0;max-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:max-height .35s,opacity .3s,visibility .3s}
+  .gnb.open .mnav{max-height:80vh;opacity:1;visibility:visible;padding-block:8px 24px}
   .gnb.open{background:rgba(7,8,11,.96)}.gnb.open .wrap{color:#fff}
   .mnav a{color:#fff;text-decoration:none;padding:15px 0;font-size:16px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
   .mnav a.btn{margin-top:18px;justify-content:center;border:0;padding:0}
