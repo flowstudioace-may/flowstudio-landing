@@ -52,7 +52,10 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
   <a class="logo" href="#top">FLOW STUDIO</a>
   <nav class="menu" aria-label="주요 메뉴"><a href="#way">과정 소개</a><a href="#curriculum">커리큘럼</a><a href="#price">수강료</a><a href="#faq">FAQ</a></nav>
   <a class="btn btn-p" href="#apply">신청하기</a>
-</div></header>
+  <button class="hbg" id="hbg" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
+</div>
+<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="#problem">고민</a><a href="#way">과정 소개</a><a href="#work">포트폴리오</a><a href="#stats">수강 후기</a><a href="#curriculum">커리큘럼</a><a href="#price">수강료</a><a href="#faq">FAQ</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
+</header>
 
 <!-- ============ HERO ============ -->
 <style>
@@ -417,7 +420,7 @@ button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor
     <div><p>함께한 수강생</p><strong data-n="20" data-u="명">20명</strong></div>
   </div>
   <div class="head" data-aos="fade-up"><p class="eb">REVIEW</p><h2 class="h2">먼저 만들어 본 분들의 이야기</h2></div>
-  <div class="revs">
+  <div class="revs" id="revs">
     <article class="rev" data-aos="fade-up"><span class="tag">베이커리</span><q>코딩을 하나도 몰랐는데 4주 만에 우리 가게 홈페이지가 생겼어요. 이제 메뉴가 바뀌면 제가 직접 고쳐요.</q><span class="who">김O현 · 30대</span></article>
     <article class="rev" data-aos="fade-up"><span class="tag">플라워숍</span><q>AI가 만들어 준 것 중에 뭘 골라야 할지 기준이 생긴 게 제일 커요. 결과물이 확실히 달라졌어요.</q><span class="who">이O은 · 40대</span></article>
     <article class="rev" data-aos="fade-up"><span class="tag">필라테스 스튜디오</span><q>외주 견적만 300만 원 받았었는데, 직접 만들고 문의 연결까지 끝냈어요. 예약 문의가 늘었어요.</q><span class="who">박O준 · 30대</span></article>
@@ -425,6 +428,7 @@ button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor
     <article class="rev" data-aos="fade-up"><span class="tag">동네 카페</span><q>템플릿처럼 안 보여서 좋아요. 우리 카페 분위기가 그대로 담겨서 손님들이 먼저 칭찬해 줘요.</q><span class="who">정O민 · 30대</span></article>
     <article class="rev" data-aos="fade-up"><span class="tag">공방</span><q>수업 일정이 바뀔 때마다 외주에 연락했는데, 이제 10분이면 직접 수정해요. 마음이 편해졌어요.</q><span class="who">한O서 · 50대</span></article>
   </div>
+  <div class="rev-nav"><button type="button" class="rv-prev" aria-label="이전 후기">‹</button><div class="rv-dots" aria-hidden="true"></div><button type="button" class="rv-next" aria-label="다음 후기">›</button></div>
 </div></section>
 
 <!-- ============ CURRICULUM (tabs) ============ -->
@@ -981,6 +985,74 @@ else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('d
   const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(); } }, { threshold: .6 });
   io.observe(h);
 })();
+</script>
+<style>
+/* ===== hamburger ===== */
+.hbg{display:none;width:44px;height:44px;border:0;background:none;color:inherit;padding:10px;cursor:pointer;flex-direction:column;justify-content:center;gap:5px}
+.hbg i{display:block;height:2px;width:22px;background:currentColor;border-radius:2px;transition:transform .3s,opacity .3s}
+.gnb.open .hbg i:nth-child(1){transform:translateY(7px) rotate(45deg)}.gnb.open .hbg i:nth-child(2){opacity:0}.gnb.open .hbg i:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.mnav{display:none}
+@media(max-width:900px){
+  .hbg{display:flex}.gnb .wrap>.btn{display:none}
+  .mnav{display:grid;position:absolute;top:100%;left:0;right:0;background:rgba(7,8,11,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:8px max(5vw,20px) 24px;gap:0;max-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:max-height .35s,opacity .3s,visibility .3s}
+  .gnb.open .mnav{max-height:80vh;opacity:1;visibility:visible}
+  .gnb.open{background:rgba(7,8,11,.96)}.gnb.open .wrap{color:#fff}
+  .mnav a{color:#fff;text-decoration:none;padding:15px 0;font-size:16px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
+  .mnav a.btn{margin-top:18px;justify-content:center;border:0;padding:0}
+}
+/* ===== review slider ===== */
+.revs{display:flex!important;gap:20px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+.revs::-webkit-scrollbar{display:none}
+.revs .rev{flex:0 0 calc((100% - 40px)/3);scroll-snap-align:start;height:auto}
+.rev-nav{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:28px}
+.rev-nav button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:none;color:#fff;font-size:22px;line-height:1;cursor:pointer}
+.rv-dots{display:flex;gap:8px}.rv-dots i{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .3s,width .3s}.rv-dots i.on{background:var(--pl);width:20px;border-radius:4px}
+@media(max-width:900px){.revs .rev{flex-basis:calc((100% - 20px)/2)}}
+@media(max-width:600px){.revs .rev{flex-basis:86%}}
+/* ===== mobile ===== */
+@media(max-width:600px){
+  body{font-size:14px}
+  .logo{font-size:15px;letter-spacing:.14em}
+  .gnb .wrap{height:60px}
+  html{scroll-padding-top:60px}
+  .band{padding-block:56px}
+  .hero{min-height:80svh}
+  .hero-in{gap:20px;padding:96px 20px 56px}
+  .badge{font-size:12px;padding:8px 14px}
+  .hero h1 .l1{font-size:24px}.hero h1 .l3{font-size:30px}
+  .hero .sub{font-size:14px}
+  .h2,.work-head h2,.cta h2{font-size:24px}
+  .ins h2,.cur h2{font-size:24px;margin:12px 0}
+  .lead{font-size:14px}
+  .head{margin-bottom:28px!important}
+  .btn{min-height:48px;padding:0 22px;font-size:15px}
+  .cta-row .shiny,.cta-row .more{padding:14px 22px;font-size:15px}
+  .bubble{padding:18px 22px;font-size:15px}
+  .pain h3{font-size:18px}
+  .circle h3{font-size:18px}
+  .way{padding:24px}.way .n{font-size:30px}
+  .stats{gap:18px;margin-bottom:48px;grid-template-columns:repeat(3,1fr)!important}
+  .stats p{font-size:12px}.stats strong{font-size:28px}
+  .rev{padding:22px;gap:12px}.rev q{font-size:15px}.rev .who{font-size:13px}
+  .rec p{font-size:14px}.rec b{font-size:18px}
+  .price .amt{font-size:40px}
+  .lv h3{font-size:22px}
+  .foot p{font-size:12px}
+  .totop{width:44px;height:44px}
+}
+</style>
+<script>
+(()=>{const g=document.getElementById('gnb'),b=document.getElementById('hbg');
+const set=o=>{g.classList.toggle('open',o);b.setAttribute('aria-expanded',o);b.setAttribute('aria-label',o?'메뉴 닫기':'메뉴 열기')};
+b.addEventListener('click',()=>set(!g.classList.contains('open')));
+document.querySelectorAll('#mnav a').forEach(a=>a.addEventListener('click',()=>set(false)));
+const r=document.getElementById('revs'),cards=[...r.children],dots=document.querySelector('.rv-dots');
+cards.forEach(c=>{c.removeAttribute('data-aos');dots.append(document.createElement('i'))});
+const idx=()=>Math.round(r.scrollLeft/(cards[1].offsetLeft-cards[0].offsetLeft));
+const upd=()=>{const i=idx();[...dots.children].forEach((d,k)=>d.classList.toggle('on',k===i))};
+const go=d=>{const st=cards[1].offsetLeft-cards[0].offsetLeft;r.scrollTo({left:(idx()+d)*st,behavior:'smooth'})};
+document.querySelector('.rv-prev').onclick=()=>go(-1);document.querySelector('.rv-next').onclick=()=>go(1);
+r.addEventListener('scroll',()=>requestAnimationFrame(upd),{passive:true});upd();})();
 </script>
 </body>
 </html>
