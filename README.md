@@ -77,7 +77,7 @@ export const STUDIO_PROFILE = {
 | [07 시세 비교](docs/07_market-price-comparison.md) | 가격 비교 기준과 표시 규칙 |
 | [09 한국어 쓰기](docs/09_korean-writing.md) | 챗봇·견적서 문구 규칙 |
 | [10 기능명세서](docs/10_feature-spec.md) | IA, 기능 목록, 저장할 데이터, 만드는 순서 |
-| [기획 장표 PDF](docs/FLOW_STUDIO_견적서비스_기획.pdf) | 문제점, 비즈니스 흐름도, IA, User Flow, 로드맵, 상세 설계 |
+| [기획 장표 PDF](docs/FLOW_STUDIO_견적서비스_기획.pdf) | 11장: 문제점, 비즈니스 흐름도, 가격의 근거(공공 대가기준), IA, User Flow, 로드맵, 상세 설계 |
 
 ## 다음에 만들 것 (2차)
 
