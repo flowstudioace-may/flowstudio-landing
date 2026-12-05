@@ -1,0 +1,39 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import "tailwindcss";
+
+/* FLOW STUDIO 색 (기존 사이트 css/style.css와 같은 값) */
+:root {
+  --background: #f3f0ea;
+  --background-tint: #e9e4da;
+  --foreground: #151413;
+  --foreground-soft: #5c5853;
+  --line: rgba(21, 20, 19, 0.14);
+  --accent: #ff4d1f;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-tint: var(--background-tint);
+  --color-foreground: var(--foreground);
+  --color-soft: var(--foreground-soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

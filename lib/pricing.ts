@@ -1,0 +1,307 @@
+// 단가표와 견적 계산 규칙
+// 근거 문서: docs/05_pricing-and-slots.md
+// ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
+
+export type CompanySize = "small" | "large";
+
+/** 일단가 (VAT 포함), 2026-12-05 확정 */
+export const DAY_RATE: Record<CompanySize, number> = {
+  small: 220_000, // 중소기업·개인
+  large: 330_000, // 중견·대기업
+};
+
+export const COMPANY_SIZE_LABEL: Record<CompanySize, string> = {
+  small: "중소기업·개인",
+  large: "중견·대기업",
+};
+
+/** 자동 발송 상한 (결정 필요, 임시값) */
+export const AUTO_SEND_LIMIT = 5_000_000;
+/** 견적 유효기간 (결정 필요, 임시값) */
+export const VALID_DAYS = 14;
+
+export type PriceItem = {
+  label: string;
+  /** 작업 일수 [가정]. null이면 custom (직접 검토) */
+  days: number | null;
+  /** 기본 패키지인지 옵션인지 */
+  kind: "base" | "option" | "custom";
+};
+
+export const ITEMS = {
+  // 공통
+  extra_concept: { label: "추가 시안", days: 1.5, kind: "option" },
+  // 브랜딩
+  brand_logo: { label: "로고 디자인 (시안 2안, 수정 2회)", days: 5, kind: "base" },
+  brand_bi: { label: "브랜드 세트 (로고 + 컬러 + 서체 + 기본 응용 3종)", days: 12, kind: "base" },
+  brand_guide: { label: "브랜드 가이드북 (20p 내외)", days: 4, kind: "option" },
+  brand_card: { label: "명함 (앞뒤)", days: 1, kind: "option" },
+  brand_sns: { label: "SNS 프로필·템플릿 세트 (5종)", days: 2, kind: "option" },
+  brand_stationery: { label: "서식류 (레터헤드, 봉투 등)", days: 0.5, kind: "option" },
+  brand_naming: { label: "네이밍", days: null, kind: "custom" },
+  // 웹
+  web_landing: { label: "원페이지 랜딩 디자인 (반응형)", days: 6, kind: "base" },
+  web_site: { label: "브랜드 사이트 디자인 (메인 + 서브 3p)", days: 12, kind: "base" },
+  web_page_add: { label: "서브페이지 추가", days: 1.5, kind: "option" },
+  web_cms: { label: "기능 개발 (로그인·결제·게시판 등)", days: null, kind: "custom" },
+  // 상세페이지
+  detail_basic: { label: "상세페이지 (섹션 10개 내외)", days: 3, kind: "base" },
+  detail_plan: { label: "상세페이지 기획 (구성안, 카피 초안)", days: 1.5, kind: "option" },
+  detail_variant: { label: "플랫폼별 변형", days: 0.5, kind: "option" },
+  detail_retouch: { label: "제품 누끼·보정", days: 0.1, kind: "option" },
+  detail_banner: { label: "썸네일·배너 세트 (5종)", days: 1, kind: "option" },
+  detail_shoot: { label: "제품 촬영", days: null, kind: "custom" },
+  // 인쇄·패키지
+  print_leaflet: { label: "리플렛·전단", days: 2, kind: "base" },
+  print_brochure: { label: "브로슈어 (8p 기준)", days: 5, kind: "base" },
+  print_page_add: { label: "브로슈어 페이지 추가", days: 0.5, kind: "option" },
+  print_poster: { label: "포스터", days: 1.5, kind: "base" },
+  pkg_box: { label: "패키지 박스 (전개도 포함)", days: 6, kind: "base" },
+  pkg_sku_add: { label: "패키지 SKU 바리에이션", days: 1, kind: "option" },
+  pkg_label: { label: "라벨·스티커", days: 1.5, kind: "base" },
+  print_supervise: { label: "인쇄 감리", days: 1, kind: "option" },
+} satisfies Record<string, PriceItem>;
+
+export type ItemId = keyof typeof ITEMS;
+
+/** 퍼센트로 붙는 옵션: 디자인 일수 × 비율 [가정] */
+export const RATIO_OPTIONS = {
+  web_publish: { label: "퍼블리싱 (HTML/CSS/JS)", ratio: 0.6 },
+  web_nocode: { label: "노코드 구축 (Framer / Webflow / 아임웹)", ratio: 0.4 },
+  web_i18n: { label: "다국어 버전 추가 (번역문은 고객 제공)", ratio: 0.3 },
+} as const;
+
+/** 급행 할증 */
+export const RUSH = {
+  rush_2w: { label: "급행 할증 (2주 미만)", rate: 0.3 },
+  rush_1w: { label: "초급행 할증 (1주 미만)", rate: 0.5 },
+} as const;
+
+// ───────────────────────── 견적 계산 ─────────────────────────
+
+export type Answers = Record<string, string | string[] | undefined>;
+
+export type QuoteLine = {
+  label: string;
+  qty: number;
+  days: number | null; // 한 줄 전체 일수
+  amount: number | null; // null이면 직접 검토
+  isBase: boolean;
+};
+
+export type Quote = {
+  companySize: CompanySize;
+  dayRate: number;
+  lines: QuoteLine[];
+  totalDays: number;
+  subtotal: number;
+  rush: { label: string; amount: number } | null;
+  total: number;
+  /** 범위를 줄인 안 (기본 패키지만) */
+  alternative: { total: number; totalDays: number } | null;
+  includes: string[];
+  excludes: string[];
+  assumptions: string[];
+  /** 자동 발송 불가 사유. 비어 있으면 자동 발송 가능 */
+  reviewReasons: string[];
+  lowBudget: boolean;
+};
+
+const one = (a: Answers, key: string) => {
+  const v = a[key];
+  return Array.isArray(v) ? v[0] : v;
+};
+const many = (a: Answers, key: string) => {
+  const v = a[key];
+  return Array.isArray(v) ? v : v ? [v] : [];
+};
+
+/** 1만 원 단위 반올림 [가정] */
+export const roundWon = (n: number) => Math.round(n / 10_000) * 10_000;
+
+export const formatWon = (n: number) => `${n.toLocaleString("ko-KR")}원`;
+
+export const formatDays = (d: number) =>
+  `${Number.isInteger(d) ? d : d.toFixed(1).replace(/\.0$/, "")}일`;
+
+/** 예산 구간의 상한 (원). 모름이면 null */
+export const BUDGET_MAX: Record<string, number | null> = {
+  "50만 원 미만": 500_000,
+  "50–150만 원": 1_500_000,
+  "150–300만 원": 3_000_000,
+  "300–700만 원": 7_000_000,
+  "700만 원 이상": null,
+  "모르겠어요": null,
+};
+
+export function calculateQuote(a: Answers): Quote {
+  const companySize: CompanySize = one(a, "company_size") === "large" ? "large" : "small";
+  const dayRate = DAY_RATE[companySize];
+  const services = many(a, "service_types");
+
+  type Raw = { id?: ItemId; label: string; qty: number; unitDays: number | null; isBase: boolean };
+  const raw: Raw[] = [];
+  const add = (id: ItemId, qty = 1) => {
+    if (qty <= 0) return;
+    const item: PriceItem = ITEMS[id];
+    raw.push({ id, label: item.label, qty, unitDays: item.days, isBase: item.kind === "base" });
+  };
+
+  const includes = ["원본 파일", "수정 2회", "납품 후 2주 경미 수정"];
+  const excludes = ["유료 폰트·이미지 라이선스"];
+  const assumptions: string[] = [];
+  const reviewReasons: string[] = [];
+
+  // 브랜딩
+  if (services.includes("branding")) {
+    add(one(a, "brand_scope") === "bi" ? "brand_bi" : "brand_logo");
+    const addons = many(a, "brand_addons");
+    if (addons.includes("guide")) add("brand_guide");
+    if (addons.includes("card")) add("brand_card");
+    if (addons.includes("sns")) add("brand_sns");
+    if (addons.includes("stationery")) add("brand_stationery");
+    if (addons.includes("naming")) {
+      add("brand_naming");
+      reviewReasons.push("네이밍은 디자이너가 직접 확인해야 해요");
+    }
+    const concepts = Number(one(a, "brand_concepts") ?? 2);
+    add("extra_concept", concepts - 2);
+    includes.push(`로고 시안 ${concepts}안`);
+    assumptions.push(one(a, "brand_stage") === "renewal" ? "기존 브랜드 리뉴얼 (기존 로고 파일 제공)" : "새 브랜드");
+    excludes.push("간판·인쇄물 제작비");
+  }
+
+  // 웹
+  if (services.includes("web")) {
+    const isSite = one(a, "web_type") === "site";
+    const baseId: ItemId = isSite ? "web_site" : "web_landing";
+    add(baseId);
+    let designDays = ITEMS[baseId].days;
+    if (isSite) {
+      const extra = Number(one(a, "web_pages_extra") ?? 0);
+      add("web_page_add", extra);
+      designDays += extra * ITEMS.web_page_add.days;
+    }
+    const build = one(a, "web_build");
+    if (build === "code" || build === "nocode") {
+      const opt = RATIO_OPTIONS[build === "code" ? "web_publish" : "web_nocode"];
+      raw.push({ label: opt.label, qty: 1, unitDays: designDays * opt.ratio, isBase: false });
+    } else {
+      assumptions.push("디자인만 진행 (개발·구축은 별도)");
+    }
+    const langs = Number(one(a, "web_lang") ?? 1);
+    if (langs > 1) {
+      const opt = RATIO_OPTIONS.web_i18n;
+      raw.push({ label: opt.label, qty: langs - 1, unitDays: designDays * opt.ratio, isBase: false });
+    }
+    const features = many(a, "web_features").filter((f) => f !== "none");
+    if (features.length > 0) {
+      add("web_cms");
+      reviewReasons.push("기능 개발은 범위에 따라 달라서 디자이너가 직접 확인해야 해요");
+    }
+    const content = one(a, "web_content");
+    if (content !== "ready") {
+      excludes.push("카피라이팅·사진 촬영");
+      assumptions.push(content === "partial" ? "텍스트·사진은 일부만 준비됨" : "텍스트·사진은 아직 없음");
+    }
+    excludes.push("도메인·호스팅 비용");
+  }
+
+  // 상세페이지
+  if (services.includes("detail")) {
+    const count = Number(one(a, "detail_count") ?? 1);
+    add("detail_basic", count);
+    if (one(a, "detail_plan") === "yes") add("detail_plan", count);
+    else assumptions.push("상품 설명 원고는 고객이 제공");
+    const platforms = many(a, "detail_platform");
+    add("detail_variant", Math.max(0, platforms.length - 1) * count);
+    const photos = one(a, "detail_photos");
+    if (photos === "retouch") {
+      add("detail_retouch", 10 * count);
+      assumptions.push("누끼·보정은 상품당 10컷 기준");
+    } else if (photos === "none") {
+      add("detail_shoot");
+      reviewReasons.push("제품 촬영은 디자이너가 직접 확인해야 해요");
+    } else {
+      assumptions.push("고객이 제공한 제품 사진 사용");
+    }
+    if (one(a, "detail_banner") === "yes") add("detail_banner");
+  }
+
+  // 인쇄·패키지
+  if (services.includes("print")) {
+    const items = many(a, "print_item");
+    if (items.includes("leaflet")) add("print_leaflet");
+    if (items.includes("brochure")) {
+      add("print_brochure");
+      const pages = Number(one(a, "print_pages") ?? 8);
+      add("print_page_add", Math.max(0, pages - 8));
+      if (one(a, "print_pages") === undefined) assumptions.push("브로슈어 8p 기준");
+    }
+    if (items.includes("poster")) add("print_poster");
+    if (items.includes("box")) {
+      add("pkg_box");
+      add("pkg_sku_add", Number(one(a, "pkg_sku") ?? 1) - 1);
+    }
+    if (items.includes("label")) add("pkg_label");
+    if (one(a, "print_supervise") === "yes") add("print_supervise");
+    excludes.push("인쇄비");
+  }
+
+  // 금액 계산
+  const lines: QuoteLine[] = raw.map((r) => {
+    const days = r.unitDays === null ? null : r.unitDays * r.qty;
+    return {
+      label: r.label,
+      qty: r.qty,
+      days,
+      amount: days === null ? null : days * dayRate,
+      isBase: r.isBase,
+    };
+  });
+  const totalDays = lines.reduce((s, l) => s + (l.days ?? 0), 0);
+  const subtotal = totalDays * dayRate;
+
+  // 급행 할증
+  const deadline = one(a, "deadline");
+  let rush: Quote["rush"] = null;
+  if (deadline === "1w") {
+    rush = { label: RUSH.rush_1w.label, amount: subtotal * RUSH.rush_1w.rate };
+    reviewReasons.push("1주 안 마감은 일정 확인이 필요해요");
+  } else if (deadline === "2w") {
+    rush = { label: RUSH.rush_2w.label, amount: subtotal * RUSH.rush_2w.rate };
+  }
+  const rushRate = deadline === "1w" ? RUSH.rush_1w.rate : deadline === "2w" ? RUSH.rush_2w.rate : 0;
+  const total = roundWon(subtotal * (1 + rushRate));
+
+  // 범위를 줄인 안: 기본 패키지만
+  const baseDays = lines.filter((l) => l.isBase).reduce((s, l) => s + (l.days ?? 0), 0);
+  const hasOptions = lines.some((l) => !l.isBase);
+  const alternative =
+    hasOptions && baseDays > 0 && baseDays < totalDays
+      ? { total: roundWon(baseDays * dayRate * (1 + rushRate)), totalDays: baseDays }
+      : null;
+
+  if (total > AUTO_SEND_LIMIT) reviewReasons.push("금액이 커서 디자이너가 한 번 더 확인해요");
+  if (a.brand_story_unclear === "yes") reviewReasons.push("브랜드 설명을 디자이너가 다시 여쭤볼 수 있어요");
+  if (one(a, "company_size") === "unknown") reviewReasons.push("회사 규모를 디자이너가 확인해요");
+
+  const budgetMax = BUDGET_MAX[one(a, "budget_range") ?? "모르겠어요"] ?? null;
+  const lowBudget = budgetMax !== null && budgetMax < total;
+
+  return {
+    companySize,
+    dayRate,
+    lines,
+    totalDays,
+    subtotal,
+    rush,
+    total,
+    alternative,
+    includes,
+    excludes: Array.from(new Set(excludes)),
+    assumptions,
+    reviewReasons,
+    lowBudget,
+  };
+}

@@ -1,0 +1,396 @@
+// 챗봇이 묻는 질문(슬롯) 목록
+// 근거 문서: docs/05_pricing-and-slots.md, docs/06_chatbot-conversation.md
+// 1차 버전은 AI 없이, 정해진 순서와 버튼으로 묻는다.
+
+import type { Answers } from "./pricing";
+
+export type Option = {
+  value: string;
+  label: string;
+  /** 이 버튼을 누르면 설명만 보여주고 같은 질문을 다시 묻는다 */
+  help?: string;
+};
+
+export type Question = {
+  id: string;
+  text: string;
+  type: "single" | "multi" | "text" | "email";
+  options?: Option[];
+  placeholder?: string;
+  /** 건너뛰기 버튼 문구 (있으면 선택 질문) */
+  skipLabel?: string;
+  /** 이 조건일 때만 묻는다 */
+  when?: (a: Answers) => boolean;
+  /** 요약에 보여줄 이름 */
+  summaryLabel: string;
+};
+
+const has = (a: Answers, key: string, value: string) => {
+  const v = a[key];
+  return Array.isArray(v) ? v.includes(value) : v === value;
+};
+
+export const QUESTIONS: Question[] = [
+  // ── 기본 정보
+  {
+    id: "client_name",
+    text: "성함이나 회사명을 알려주세요.",
+    type: "text",
+    placeholder: "예: 김민지 / 플로우카페",
+    summaryLabel: "이름·회사",
+  },
+  {
+    id: "email",
+    text: "견적서를 받으실 이메일은요?",
+    type: "email",
+    placeholder: "name@example.com",
+    summaryLabel: "이메일",
+  },
+  {
+    id: "company_size",
+    text: "회사 규모가 어떻게 되세요?",
+    type: "single",
+    options: [
+      { value: "small", label: "중소기업·개인" },
+      { value: "large", label: "중견·대기업" },
+      { value: "unknown", label: "잘 모르겠어요" },
+    ],
+    summaryLabel: "회사 규모",
+  },
+  {
+    id: "service_types",
+    text: "어떤 작업이 필요하세요? 여러 개 골라도 돼요.",
+    type: "multi",
+    options: [
+      { value: "branding", label: "브랜딩 (로고·BI)" },
+      { value: "web", label: "웹사이트" },
+      { value: "detail", label: "상세페이지" },
+      { value: "print", label: "인쇄·패키지" },
+    ],
+    summaryLabel: "작업",
+  },
+
+  // ── 브랜딩
+  {
+    id: "brand_scope",
+    text: "로고만 필요하세요, 아니면 컬러·폰트까지 정리된 브랜드 세트가 필요하세요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "branding"),
+    options: [
+      { value: "logo", label: "로고만" },
+      { value: "bi", label: "브랜드 세트" },
+      {
+        value: "help",
+        label: "차이가 뭐예요?",
+        help: "로고만은 마크 하나예요. 브랜드 세트는 간판, 컵, SNS 어디에 써도 같은 느낌이 나도록 색과 글꼴 규칙까지 만들어요. 여러 곳에 쓰실 거라면 브랜드 세트를 추천해요.",
+      },
+    ],
+    summaryLabel: "브랜딩 범위",
+  },
+  {
+    id: "brand_addons",
+    text: "함께 필요한 게 있나요?",
+    type: "multi",
+    when: (a) => has(a, "service_types", "branding"),
+    options: [
+      { value: "card", label: "명함" },
+      { value: "sns", label: "SNS 템플릿" },
+      { value: "guide", label: "가이드북" },
+      { value: "stationery", label: "서식류" },
+      { value: "naming", label: "네이밍" },
+      { value: "none", label: "없어요" },
+    ],
+    summaryLabel: "브랜딩 추가 항목",
+  },
+  {
+    id: "brand_stage",
+    text: "새 브랜드인가요, 기존 브랜드를 바꾸는 건가요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "branding"),
+    options: [
+      { value: "new", label: "새 브랜드" },
+      { value: "renewal", label: "기존 브랜드 리뉴얼" },
+    ],
+    summaryLabel: "브랜드 단계",
+  },
+  {
+    id: "brand_story",
+    text: "브랜드를 한 문장으로 소개해 주세요.",
+    type: "text",
+    placeholder: "예: 직장인을 위한 조용한 동네 스페셜티 카페",
+    when: (a) => has(a, "service_types", "branding"),
+    summaryLabel: "브랜드 소개",
+  },
+  {
+    id: "brand_concepts",
+    text: "시안은 기본 2안이에요. 더 보고 싶으세요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "branding"),
+    options: [
+      { value: "2", label: "2안이면 충분해요" },
+      { value: "3", label: "3안" },
+      { value: "4", label: "4안" },
+    ],
+    summaryLabel: "시안 수",
+  },
+
+  // ── 웹
+  {
+    id: "web_type",
+    text: "한 페이지면 충분할까요, 여러 페이지가 필요할까요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "web"),
+    options: [
+      { value: "landing", label: "한 페이지" },
+      { value: "site", label: "여러 페이지" },
+      {
+        value: "help",
+        label: "잘 모르겠어요",
+        help: "문의를 받는 게 가장 큰 목적이라면 한 페이지로 충분한 경우가 많아요. 회사 소개, 서비스, 포트폴리오를 따로 보여줘야 하면 여러 페이지가 좋아요.",
+      },
+    ],
+    summaryLabel: "사이트 형태",
+  },
+  {
+    id: "web_pages_extra",
+    text: "기본은 메인과 서브페이지 3개예요. 서브페이지가 더 필요하세요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "web") && a.web_type === "site",
+    options: [
+      { value: "0", label: "3개면 충분해요" },
+      { value: "1", label: "4개" },
+      { value: "2", label: "5개" },
+      { value: "3", label: "6개" },
+    ],
+    summaryLabel: "추가 서브페이지",
+  },
+  {
+    id: "web_build",
+    text: "디자인만 필요하세요, 실제 사이트 제작까지 필요하세요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "web"),
+    options: [
+      { value: "design", label: "디자인만" },
+      { value: "code", label: "코딩까지" },
+      { value: "nocode", label: "노코드 (Framer·아임웹 등)" },
+      {
+        value: "help",
+        label: "잘 모르겠어요",
+        help: "글이나 사진을 직접 자주 바꾸실 거라면 노코드를 추천해요. 개발팀이 있다면 디자인만 맡기셔도 돼요.",
+      },
+    ],
+    summaryLabel: "제작 방식",
+  },
+  {
+    id: "web_features",
+    text: "로그인, 결제, 게시판 같은 기능이 필요한가요?",
+    type: "multi",
+    when: (a) => has(a, "service_types", "web"),
+    options: [
+      { value: "login", label: "로그인" },
+      { value: "payment", label: "결제" },
+      { value: "board", label: "게시판" },
+      { value: "none", label: "필요 없어요" },
+    ],
+    summaryLabel: "기능",
+  },
+  {
+    id: "web_content",
+    text: "사이트에 들어갈 글과 사진은 준비되어 있나요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "web"),
+    options: [
+      { value: "ready", label: "준비됐어요" },
+      { value: "partial", label: "일부만 있어요" },
+      { value: "none", label: "아직 없어요" },
+    ],
+    summaryLabel: "글·사진",
+  },
+  {
+    id: "web_lang",
+    text: "사이트를 몇 개 언어로 만들까요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "web"),
+    options: [
+      { value: "1", label: "한국어만" },
+      { value: "2", label: "2개 언어" },
+      { value: "3", label: "3개 언어" },
+    ],
+    summaryLabel: "언어 수",
+  },
+
+  // ── 상세페이지
+  {
+    id: "detail_count",
+    text: "상세페이지가 필요한 상품은 몇 개인가요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "detail"),
+    options: [
+      { value: "1", label: "1개" },
+      { value: "2", label: "2개" },
+      { value: "3", label: "3개" },
+    ],
+    summaryLabel: "상품 수",
+  },
+  {
+    id: "detail_platform",
+    text: "어디에 올리시나요?",
+    type: "multi",
+    when: (a) => has(a, "service_types", "detail"),
+    options: [
+      { value: "smartstore", label: "스마트스토어" },
+      { value: "coupang", label: "쿠팡" },
+      { value: "own", label: "자사몰" },
+      { value: "etc", label: "기타" },
+    ],
+    summaryLabel: "판매처",
+  },
+  {
+    id: "detail_plan",
+    text: "상품 설명 원고가 없으면 구성안과 카피 초안을 함께 만들어 드려요. 포함할까요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "detail"),
+    options: [
+      { value: "yes", label: "포함할게요" },
+      { value: "no", label: "원고는 제가 쓸게요" },
+    ],
+    summaryLabel: "기획",
+  },
+  {
+    id: "detail_photos",
+    text: "제품 사진은 있나요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "detail"),
+    options: [
+      { value: "have", label: "있어요" },
+      { value: "retouch", label: "있는데 누끼가 필요해요" },
+      { value: "none", label: "없어요" },
+    ],
+    summaryLabel: "제품 사진",
+  },
+  {
+    id: "detail_banner",
+    text: "썸네일이나 배너도 필요하세요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "detail"),
+    options: [
+      { value: "yes", label: "필요해요" },
+      { value: "no", label: "괜찮아요" },
+    ],
+    summaryLabel: "썸네일·배너",
+  },
+
+  // ── 인쇄·패키지
+  {
+    id: "print_item",
+    text: "어떤 인쇄물인가요?",
+    type: "multi",
+    when: (a) => has(a, "service_types", "print"),
+    options: [
+      { value: "leaflet", label: "리플렛·전단" },
+      { value: "brochure", label: "브로슈어" },
+      { value: "poster", label: "포스터" },
+      { value: "box", label: "패키지 박스" },
+      { value: "label", label: "라벨·스티커" },
+    ],
+    summaryLabel: "인쇄물",
+  },
+  {
+    id: "print_pages",
+    text: "브로슈어는 몇 페이지 정도예요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "print") && has(a, "print_item", "brochure"),
+    options: [
+      { value: "8", label: "8p" },
+      { value: "12", label: "12p" },
+      { value: "16", label: "16p" },
+    ],
+    summaryLabel: "브로슈어 페이지",
+  },
+  {
+    id: "pkg_sku",
+    text: "패키지 디자인은 몇 종인가요? (인쇄 수량이 아니에요)",
+    type: "single",
+    when: (a) => has(a, "service_types", "print") && has(a, "print_item", "box"),
+    options: [
+      { value: "1", label: "1종" },
+      { value: "2", label: "2종" },
+      { value: "3", label: "3종" },
+    ],
+    summaryLabel: "패키지 종류",
+  },
+  {
+    id: "print_supervise",
+    text: "인쇄 감리가 필요하세요?",
+    type: "single",
+    when: (a) => has(a, "service_types", "print"),
+    options: [
+      { value: "yes", label: "필요해요" },
+      { value: "no", label: "괜찮아요" },
+      {
+        value: "help",
+        label: "감리가 뭐예요?",
+        help: "인쇄소에서 색이 화면과 맞게 나오는지 디자이너가 직접 확인하는 일이에요. 색이 중요한 패키지나 브로슈어라면 추천해요.",
+      },
+    ],
+    summaryLabel: "인쇄 감리",
+  },
+
+  // ── 공통 마무리 (매니저 질문)
+  {
+    id: "deadline",
+    text: "언제까지 필요하세요?",
+    type: "single",
+    options: [
+      { value: "1w", label: "1주 안" },
+      { value: "2w", label: "2주 안" },
+      { value: "1m", label: "한 달 안" },
+      { value: "flex", label: "여유 있어요" },
+    ],
+    summaryLabel: "일정",
+  },
+  {
+    id: "budget_range",
+    text: "생각하시는 예산 범위가 있나요?",
+    type: "single",
+    options: [
+      { value: "50만 원 미만", label: "50만 원 미만" },
+      { value: "50–150만 원", label: "50–150만 원" },
+      { value: "150–300만 원", label: "150–300만 원" },
+      { value: "300–700만 원", label: "300–700만 원" },
+      { value: "700만 원 이상", label: "700만 원 이상" },
+      { value: "모르겠어요", label: "모르겠어요" },
+    ],
+    summaryLabel: "예산",
+  },
+  {
+    id: "decision_maker",
+    text: "최종 결정은 누가 하시나요?",
+    type: "single",
+    options: [
+      { value: "self", label: "제가 결정해요" },
+      { value: "boss", label: "대표·상사가 결정해요" },
+      { value: "group", label: "여러 명이 함께 정해요" },
+    ],
+    summaryLabel: "결정권자",
+  },
+  {
+    id: "references",
+    text: "마음에 드는 레퍼런스가 있나요? 링크를 붙여 주셔도 좋아요.",
+    type: "text",
+    placeholder: "링크나 설명",
+    skipLabel: "없어요",
+    summaryLabel: "레퍼런스",
+  },
+];
+
+/** 지금 답변 기준으로 물어야 하는 질문만 */
+export const activeQuestions = (a: Answers) => QUESTIONS.filter((q) => !q.when || q.when(a));
+
+/** 답을 사람이 읽는 말로 */
+export function answerLabel(q: Question, value: string | string[] | undefined): string {
+  if (value === undefined || value === "") return q.skipLabel ?? "—";
+  const values = Array.isArray(value) ? value : [value];
+  if (!q.options) return values.join(", ");
+  return values.map((v) => q.options!.find((o) => o.value === v)?.label ?? v).join(", ");
+}
