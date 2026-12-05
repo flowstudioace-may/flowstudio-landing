@@ -901,6 +901,7 @@ for (const el of document.querySelectorAll('.rv')) io.observe(el);
 
 /* Form (no backend yet) */
 const form = document.getElementById('form'), err = document.getElementById('err'), ok = document.getElementById('ok');
+const SHEET_URL = 'https://script.google.com/macros/s/AKfycbz7IRiCX3SFsbTuj6_STI1Cbrr_FMddMxioo6bL1W5CSf6e1zHyjCx2pDS0-Opr-HfneQ/exec'; // 구글 Apps Script 웹앱 URL
 form.addEventListener('submit', e => {
   e.preventDefault(); ok.innerHTML = '';
   const f = form.elements;
@@ -909,7 +910,13 @@ form.addEventListener('submit', e => {
   if (!/^[0-9\-+\s]{9,}$/.test(f.tel.value.trim())) { err.textContent = '연락처를 확인해 주세요.'; f.tel.focus(); return; }
   if (!f.agree.checked) { err.textContent = '개인정보 수집·이용에 동의해 주세요.'; f.agree.focus(); return; }
   err.textContent = '';
-  ok.innerHTML = '<p class="ok">입력은 확인했어요. 아직 접수 기능이 연결되지 않아서 내용은 전송되지 않았어요. 실제 페이지에서는 이 자리에 구글 폼이나 Tally 같은 접수 도구를 연결해요.</p>';
+  const btn = form.querySelector('button[type=submit]');
+  btn.disabled = true; btn.textContent = '보내는 중…';
+  const body = new URLSearchParams({ track: f.track.value, name: f.name.value.trim(), tel: f.tel.value.trim() });
+  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body })
+    .then(() => { form.reset(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>'; })
+    .catch(() => { err.textContent = '전송에 실패했어요. 잠시 후 다시 시도해 주세요.'; })
+    .finally(() => { btn.disabled = false; btn.textContent = '신청하기'; });
 });
 }
 </script>
