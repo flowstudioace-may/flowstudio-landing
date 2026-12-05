@@ -14,7 +14,7 @@ export default function Home() {
       </p>
       <Link
         href="/quote"
-        className="mt-10 rounded-full bg-accent px-8 py-4 font-semibold text-white transition hover:opacity-90"
+        className="mt-10 rounded-full bg-accent px-8 py-4 font-semibold text-white transition hover:bg-accent-hover"
       >
         견적 받기
       </Link>
