@@ -2,6 +2,9 @@
 // 근거 문서: docs/05_pricing-and-slots.md
 // ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
 
+import { STUDIO_PROFILE } from "./studio";
+import { compareWithStandard, type DesignField, type StandardComparison } from "./wage-standard";
+
 export type CompanySize = "small" | "large";
 
 /** 일단가 (VAT 포함), 2026-12-05 확정 */
@@ -87,6 +90,8 @@ export type QuoteLine = {
   days: number | null; // 한 줄 전체 일수
   amount: number | null; // null이면 직접 검토
   isBase: boolean;
+  /** 공공 대가기준 비교용 디자인 분야 [가정: 작업 종류 → 분야 대응] */
+  field: DesignField;
 };
 
 export type Quote = {
@@ -105,6 +110,8 @@ export type Quote = {
   /** 자동 발송 불가 사유. 비어 있으면 자동 발송 가능 */
   reviewReasons: string[];
   lowBudget: boolean;
+  /** 같은 일수를 공공 디자인 대가기준으로 계산했을 때와 비교 */
+  standard: StandardComparison | null;
 };
 
 const one = (a: Answers, key: string) => {
@@ -139,12 +146,14 @@ export function calculateQuote(a: Answers): Quote {
   const dayRate = DAY_RATE[companySize];
   const services = many(a, "service_types");
 
-  type Raw = { id?: ItemId; label: string; qty: number; unitDays: number | null; isBase: boolean };
+  type Raw = { id?: ItemId; label: string; qty: number; unitDays: number | null; isBase: boolean; field: DesignField };
   const raw: Raw[] = [];
+  // 지금 계산 중인 작업의 디자인 분야 (아래 작업 종류마다 바뀜)
+  let field: DesignField = "visual_bi";
   const add = (id: ItemId, qty = 1) => {
     if (qty <= 0) return;
     const item: PriceItem = ITEMS[id];
-    raw.push({ id, label: item.label, qty, unitDays: item.days, isBase: item.kind === "base" });
+    raw.push({ id, label: item.label, qty, unitDays: item.days, isBase: item.kind === "base", field });
   };
 
   const includes = ["원본 파일", "수정 2회", "납품 후 2주 경미 수정"];
@@ -154,6 +163,7 @@ export function calculateQuote(a: Answers): Quote {
 
   // 브랜딩
   if (services.includes("branding")) {
+    field = "visual_bi";
     add(one(a, "brand_scope") === "bi" ? "brand_bi" : "brand_logo");
     const addons = many(a, "brand_addons");
     if (addons.includes("guide")) add("brand_guide");
@@ -173,6 +183,7 @@ export function calculateQuote(a: Answers): Quote {
 
   // 웹
   if (services.includes("web")) {
+    field = "service";
     const isSite = one(a, "web_type") === "site";
     const baseId: ItemId = isSite ? "web_site" : "web_landing";
     add(baseId);
@@ -185,14 +196,14 @@ export function calculateQuote(a: Answers): Quote {
     const build = one(a, "web_build");
     if (build === "code" || build === "nocode") {
       const opt = RATIO_OPTIONS[build === "code" ? "web_publish" : "web_nocode"];
-      raw.push({ label: opt.label, qty: 1, unitDays: designDays * opt.ratio, isBase: false });
+      raw.push({ label: opt.label, qty: 1, unitDays: designDays * opt.ratio, isBase: false, field });
     } else {
       assumptions.push("디자인만 진행 (개발·구축은 별도)");
     }
     const langs = Number(one(a, "web_lang") ?? 1);
     if (langs > 1) {
       const opt = RATIO_OPTIONS.web_i18n;
-      raw.push({ label: opt.label, qty: langs - 1, unitDays: designDays * opt.ratio, isBase: false });
+      raw.push({ label: opt.label, qty: langs - 1, unitDays: designDays * opt.ratio, isBase: false, field });
     }
     const features = many(a, "web_features").filter((f) => f !== "none");
     if (features.length > 0) {
@@ -209,6 +220,7 @@ export function calculateQuote(a: Answers): Quote {
 
   // 상세페이지
   if (services.includes("detail")) {
+    field = "visual_eg";
     const count = Number(one(a, "detail_count") ?? 1);
     add("detail_basic", count);
     if (one(a, "detail_plan") === "yes") add("detail_plan", count);
@@ -231,6 +243,7 @@ export function calculateQuote(a: Answers): Quote {
   // 인쇄·패키지
   if (services.includes("print")) {
     const items = many(a, "print_item");
+    field = "visual_eg";
     if (items.includes("leaflet")) add("print_leaflet");
     if (items.includes("brochure")) {
       add("print_brochure");
@@ -239,6 +252,7 @@ export function calculateQuote(a: Answers): Quote {
       if (one(a, "print_pages") === undefined) assumptions.push("브로슈어 8p 기준");
     }
     if (items.includes("poster")) add("print_poster");
+    field = "package";
     if (items.includes("box")) {
       add("pkg_box");
       add("pkg_sku_add", Number(one(a, "pkg_sku") ?? 1) - 1);
@@ -257,6 +271,7 @@ export function calculateQuote(a: Answers): Quote {
       days,
       amount: days === null ? null : days * dayRate,
       isBase: r.isBase,
+      field: r.field,
     };
   });
   const totalDays = lines.reduce((s, l) => s + (l.days ?? 0), 0);
@@ -303,5 +318,6 @@ export function calculateQuote(a: Answers): Quote {
     assumptions,
     reviewReasons,
     lowBudget,
+    standard: compareWithStandard(lines, dayRate, STUDIO_PROFILE.careerYears),
   };
 }

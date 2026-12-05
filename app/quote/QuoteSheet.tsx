@@ -7,6 +7,14 @@ import {
   roundWon,
   type Answers,
 } from "@/lib/pricing";
+import { STUDIO_PROFILE } from "@/lib/studio";
+import {
+  FIELD_LABEL,
+  GRADE_LABEL,
+  GRADE_YEARS,
+  WAGE_SOURCE,
+  type StandardComparison,
+} from "@/lib/wage-standard";
 
 // 포함 항목 비교 (docs/07 3-2). "플랫폼 저가 상품" 칸은 [가정]이라 공개 전에 근거를 채워야 해요.
 const COMPARE_ROWS: [string, string, string][] = [
@@ -53,7 +61,7 @@ export default function QuoteSheet({ answers }: { answers: Answers }) {
       {/* 머리말 */}
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-6">
         <div>
-          <p className="text-xs tracking-[0.2em] text-soft">FLOW STUDIO</p>
+          <p className="text-xs tracking-[0.2em] text-soft">{STUDIO_PROFILE.name}</p>
           <h1 className="mt-1 text-3xl font-bold">견적서</h1>
         </div>
         <dl className="text-right text-sm text-soft">
@@ -137,6 +145,8 @@ export default function QuoteSheet({ answers }: { answers: Answers }) {
         </section>
       )}
 
+      {q.standard && <StandardBox s={q.standard} />}
+
       {/* 포함 / 미포함 / 가정 */}
       <section className="mt-8 grid gap-6 sm:grid-cols-3">
         <ListBox title="포함" items={q.includes} />
@@ -177,6 +187,85 @@ export default function QuoteSheet({ answers }: { answers: Answers }) {
         </table>
       </section>
     </article>
+  );
+}
+
+// 천 원 단위로 보여줘요
+const won1k = (n: number) => formatWon(Math.round(n / 1000) * 1000);
+
+function StandardBox({ s }: { s: StandardComparison }) {
+  const below = s.percentBelowMin > 0;
+  // 막대 길이: 대가기준 최대값을 100%로
+  const pct = (n: number) => `${Math.max(4, Math.min(100, (n / s.standardTotal.max) * 100))}%`;
+  return (
+    <section className="mt-8 rounded-2xl bg-tint p-5 sm:p-6">
+      <h2 className="text-sm font-semibold">공공 디자인 대가기준과 비교</h2>
+      <p className="mt-1 text-xs text-soft">
+        디자이너 경력 {s.careerYears}년 → {GRADE_LABEL[s.grade]} ({GRADE_YEARS[s.grade]}) ·{" "}
+        {WAGE_SOURCE.publisher} {WAGE_SOURCE.appliesTo} 노임단가 · 금액은 모두 VAT 별도
+      </p>
+
+      <dl className="mt-4 grid gap-3 sm:grid-cols-3">
+        <Stat label={`하루 인건비 (노임단가 · ${FIELD_LABEL[s.mainField]})`} value={won1k(s.dayWage)} />
+        <Stat
+          label="대가기준 하루 금액 (제경비·창작료 포함)"
+          value={`${won1k(s.dayStandard.min)} – ${won1k(s.dayStandard.max)}`}
+        />
+        <Stat label="이 견적의 일단가" value={formatWon(s.myDayRate)} strong />
+      </dl>
+
+      <div className="mt-5 space-y-2 text-xs">
+        <div>
+          <div className="flex justify-between text-soft">
+            <span>대가기준으로 계산 ({formatDays(s.days)})</span>
+            <span>
+              {won1k(s.standardTotal.min)} – {won1k(s.standardTotal.max)}
+            </span>
+          </div>
+          <div className="mt-1 h-2.5 rounded-full bg-white">
+            <div className="h-2.5 rounded-full bg-foreground/30" style={{ width: pct(s.standardTotal.max) }} />
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between">
+            <span className="font-medium">이 견적 ({formatDays(s.days)}, 급행 할증 제외)</span>
+            <span className="font-semibold">{won1k(s.myTotal)}</span>
+          </div>
+          <div className="mt-1 h-2.5 rounded-full bg-white">
+            <div className="h-2.5 rounded-full bg-accent" style={{ width: pct(s.myTotal) }} />
+          </div>
+        </div>
+      </div>
+
+      <p className="mt-4 text-sm">
+        {below ? (
+          <>
+            같은 작업을 공공 대가기준으로 계산한 최저 금액보다{" "}
+            <span className="font-semibold">약 {s.percentBelowMin}% 낮아요.</span>
+          </>
+        ) : (
+          <>공공 대가기준으로 계산한 금액 범위 안에 있어요.</>
+        )}
+      </p>
+
+      <p className="mt-3 text-[11px] leading-relaxed text-soft">
+        노임단가는 디자이너 인건비만 계산한 금액이에요. 공공 대가기준은 인건비에 제경비(110–120%)와
+        창작료(20–40%)를 더해 계산해요 (직접경비 제외). 등급은 경력 연차로만 정했고, 작업 종류는 브랜딩 →
+        시각(B.I), 웹 → 서비스·경험, 상세페이지·인쇄 → 시각(E.G), 패키지 → 패키지 분야로 비교했어요. 출처:{" "}
+        <a href={WAGE_SOURCE.url} className="underline" target="_blank" rel="noreferrer">
+          디자인대가기준종합정보시스템
+        </a>
+      </p>
+    </section>
+  );
+}
+
+function Stat({ label, value, strong }: { label: string; value: string; strong?: boolean }) {
+  return (
+    <div className={`rounded-xl px-4 py-3 ${strong ? "bg-accent/10" : "bg-white"}`}>
+      <dt className="text-[11px] text-soft">{label}</dt>
+      <dd className={`mt-1 text-base ${strong ? "font-bold text-accent" : "font-semibold"}`}>{value}</dd>
+    </div>
   );
 }
 
