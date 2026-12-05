@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웹사이트 제작반 | Flow Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lora:ital,wght@1,600&family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 단정하고 자신 있는 1인 스튜디오의 강의 랜딩. 짧은 존댓말.
+   IDEA: 블랙 화면 위 블루 설계 도면 — 격자, 원, 궤도가 '기준을 세운다'는 메시지를 그림으로.
+   PICTURE: 히어로의 움직이는 점 격자 + 회전하는 기하 도형, 해결책 섹션의 노트북 둘레를 도는 도구 아이콘.
+   COLOUR/TYPE: 블랙 #07080B + 블루 #2F6BFF, 밝은 섹션 #F4F6F8 / Pretendard + Bebas Neue·Montserrat(영문 라벨).
+   LAYOUT: Figma 초안 순서 그대로, 1328px 컨테이너, 다크·라이트 밴드 교차. 600px 이하 한 줄로 쌓기. */
+@font-face{font-family:Pretendard;src:url(fonts/PretendardVariable.subset.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--p:#2F6BFF;--pl:#6B95FF;--pd:#1D4ED8;--bd:#07080B;--bl:#F4F6F8;--w:#fff;--t:#252525;--max:1328px}
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{margin:0;background:var(--w);color:var(--t);font:17px/1.6 Pretendard,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;letter-spacing:-.02em;overflow-x:clip;word-break:keep-all}
+h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;cursor:pointer}
+.wrap{width:min(var(--max),100% - 2*max(5vw,20px));margin-inline:auto}
+.band{padding-block:clamp(88px,10vw,160px)}
+.dark{background:var(--bd);color:#fff}.light{background:var(--bl)}
+.eb{font:700 15px/1 Pretendard,sans-serif;letter-spacing:.4em;color:var(--pd);text-transform:uppercase}.dark .eb{color:var(--pl)}
+.h2{font-size:clamp(32px,3.6vw,50px);font-weight:700;line-height:1.3;letter-spacing:-.03em;text-wrap:balance}
+.lead{font-size:clamp(16px,1.2vw,19px);opacity:.68;line-height:1.7}
+.head{display:grid;gap:18px;justify-items:center;text-align:center;margin-bottom:clamp(44px,5vw,64px)}
+.btn{display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:0 32px;border-radius:999px;border:0;font-weight:700;font-size:18px;text-decoration:none;transition:transform .2s,background .2s}
+.btn:hover{transform:translateY(-2px)}.btn:focus-visible,a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--pl);outline-offset:3px}
+.btn-p{background:var(--p);color:#fff}.btn-d{background:var(--bd);color:#fff}.btn-o{border:1.5px solid var(--p);color:var(--pl);background:transparent}
+.rv{opacity:0;transform:translateY(24px);transition:opacity .8s ease,transform .8s ease}.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<!-- ============ GNB ============ -->
+<style>
+.gnb{position:fixed;inset:0 0 auto;z-index:50;border-bottom:1px solid transparent;transition:background .3s,border-color .3s,color .3s}
+.gnb.solid{background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border-bottom-color:rgba(255,255,255,.12)}
+.gnb.solid.lt{background:rgba(255,255,255,.6);border-bottom-color:rgba(7,8,11,.06)}
+.gnb .wrap{display:flex;align-items:center;justify-content:space-between;height:84px;color:#fff;gap:20px;transition:color .3s}
+.gnb.lt .wrap{color:var(--t)}
+.logo{font:800 20px/1 Montserrat,sans-serif;letter-spacing:.2em;text-decoration:none;white-space:nowrap}
+.menu{display:flex;gap:44px;font-size:16px;font-weight:500}.menu a{text-decoration:none;opacity:.85}.menu a:hover{opacity:1;color:var(--pl)}
+.gnb .btn{min-height:48px;padding:0 24px;font-size:16px}
+@media(max-width:900px){.menu{display:none}}
+</style>
+<header class="gnb" id="gnb"><div class="wrap">
+  <a class="logo" href="#top">FLOW STUDIO</a>
+  <nav class="menu" aria-label="주요 메뉴"><a href="#way">과정 소개</a><a href="#curriculum">커리큘럼</a><a href="#price">수강료</a><a href="#faq">FAQ</a></nav>
+  <a class="btn btn-p" href="#apply">신청하기</a>
+</div></header>
+
+<!-- ============ HERO ============ -->
+<style>
+.hero{position:relative;min-height:max(100svh,720px);display:grid;place-items:center;overflow:hidden;background:var(--bd);color:#fff;isolation:isolate}
+.hero canvas,.hero .glow,.hero .vig{position:absolute;inset:0;width:100%;height:100%}
+.hero .glow{--gx:50%;--gy:55%;background:radial-gradient(420px circle at var(--gx) var(--gy),rgba(47,107,255,.2),rgba(47,107,255,.06) 45%,transparent 70%);opacity:0;transition:opacity .6s ease;z-index:-3;pointer-events:none}
+.hero .glow.on{opacity:1}
+.hero canvas{z-index:-2}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero .vig{background:radial-gradient(75% 70% at 50% 52%,transparent 55%,rgba(7,8,11,.9));z-index:-1;pointer-events:none}
+.hero-in{position:relative;display:grid;justify-items:center;text-align:center;gap:34px;padding:140px 20px 100px}
+.badge{display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);font-size:15px;font-weight:600}
+.badge i{width:8px;height:8px;border-radius:50%;background:var(--p);box-shadow:0 0 12px var(--p)}
+.hero h1{display:grid;gap:4px;font-weight:700;line-height:1.2;letter-spacing:-.035em}
+.hero h1 .l1{font-size:clamp(30px,4.2vw,60px);font-weight:300;opacity:.85}
+.hero h1 .l3{font-size:clamp(34px,5.4vw,78px);font-weight:800}
+.hero h1 em{font-style:normal;color:var(--pl)}
+.wd{display:inline-block;white-space:nowrap}.ch{display:inline-block;opacity:0;transform:translateY(.4em);animation:up .7s cubic-bezier(.2,.7,.2,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+.hero .sub{font-size:clamp(16px,1.3vw,20px);opacity:.62;line-height:1.75}
+.shiny{position:relative;display:inline-flex;align-items:center;gap:12px;padding:20px 40px;border-radius:999px;background:var(--bd);color:#fff;font-weight:700;font-size:18px;text-decoration:none;box-shadow:0 10px 40px rgba(47,107,255,.35);isolation:isolate}
+.shiny::before{content:"";position:absolute;inset:-1.5px;border-radius:inherit;z-index:-1;background:conic-gradient(from var(--a),var(--p),transparent 25%,transparent 75%,var(--p));animation:rot 3s linear infinite}
+.shiny::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bd);z-index:-1}
+.shiny b{color:var(--pl)}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+@keyframes rot{to{--a:360deg}}
+.cta-row{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+.more{display:inline-flex;align-items:center;gap:12px;padding:20px 40px;border-radius:999px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.04);color:#fff;font-weight:700;font-size:18px;text-decoration:none;transition:background .3s,border-color .3s}
+.more b{opacity:.6}.more:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.4)}
+@media(max-width:480px){.cta-row .shiny,.cta-row .more{padding:18px 26px;font-size:16px}}
+.checks{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 34px;padding-top:12px;font-size:16px;font-weight:500}
+.checks span{opacity:.72}.checks b{color:var(--pl);margin-right:8px}
+</style>
+<section class="hero" id="top">
+  <div class="glow"></div>
+  <canvas id="dots" aria-hidden="true"></canvas>
+  <div class="vig"></div>
+  <div class="hero-in">
+    <span class="badge"><i></i>LEVEL 02 · 코딩 몰라도 하는 웹사이트 제작반</span>
+    <h1 id="hl"><span class="l1">AI가 찍어낸 홈페이지 말고,</span><span class="l3"><em>4주 만에</em> 내 사업다운 홈페이지</span></h1>
+    <p class="sub">기획, 디자인, 제작, 배포까지 내 사업으로 직접 실습해요.<br>AI가 만든 결과물이 좋은지 스스로 고르는 기준까지 가져가요.</p>
+    <div class="cta-row">
+      <a class="shiny" href="#apply">수강 신청하기 <b>→</b></a>
+      <a class="more" href="#curriculum">커리큘럼 먼저 보기 <b>↓</b></a>
+    </div>
+    <div class="checks"><span><b>✓</b>코딩 몰라도 OK</span><span><b>✓</b>내 사업으로 실습</span><span><b>✓</b>4주 · 16시간</span><span><b>✓</b>수강료 50만 원</span></div>
+  </div>
+</section>
+
+<!-- ============ MARQUEE (wave ribbon) ============ -->
+<style>
+.mq{position:relative;overflow:hidden;background:linear-gradient(var(--bd) 50%,#fff 50%);margin-block:-1px}
+.mq svg{display:block;width:max(100%,1000px);height:auto;margin-left:50%;transform:translateX(-50%)}
+.mq .rib{fill:none;stroke:var(--p);stroke-width:78}
+.mq text{font:italic 600 34px Lora,Georgia,serif;fill:#fff;letter-spacing:.01em;white-space:pre}
+</style>
+<div class="mq" role="img" aria-label="No more AI slop · Build your own website in 4 weeks, no code · New class open">
+  <svg viewBox="0 0 1440 200" aria-hidden="true">
+    <path id="mqPath" class="rib" d="M-260 100Q-80 40 100 100T460 100T820 100T1180 100T1540 100T1900 100"/>
+    <text dominant-baseline="central"><textPath href="#mqPath" id="mqText">No more AI slop  •  Build your website in 4 weeks, no code  •  Learn with your own business  •  New class now open  •  </textPath></text>
+  </svg>
+</div>
+
+<!-- ============ PROBLEM ============ -->
+<style>
+.prob{background:linear-gradient(#fff,#E7EBFD);padding-bottom:0;overflow:hidden}
+.prob .eb{letter-spacing:.06em;text-transform:none}
+.prob-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,446px);gap:24px;align-items:end;max-width:1080px;margin-inline:auto}
+.bubbles{display:grid;gap:36px;padding-bottom:110px;justify-items:end}
+.bubble{background:#fff;border-radius:16px;padding:26px 44px;text-align:center;font-size:clamp(17px,1.4vw,21px);font-weight:600;line-height:1.65;box-shadow:8px 8px 0 rgba(37,37,37,.06),0 18px 40px rgba(47,107,255,.08);max-width:560px}
+.bubble:nth-child(2){margin-right:-24px}
+.bubble em{font-style:normal;color:var(--p)}
+.prob-row img{width:100%;height:auto;display:block}
+@media(max-width:760px){.prob-row{grid-template-columns:1fr}.bubbles{justify-items:center;padding-bottom:0}.bubble:nth-child(2){margin:0}.prob-row img{max-width:300px;margin-inline:auto}}
+</style>
+<section class="band prob" id="problem"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">problem</p><h2 class="h2">웹사이트 필요하지만 초기 비용이 너무 부담되시죠?</h2><p class="lead">AI가 홈페이지를 빨리 만들어 주는 건 맞아요. 하지만 무엇을 남기고 무엇을 버릴지는 아무도 정해주지 않아요.</p></div>
+  <div class="prob-row">
+    <div class="bubbles">
+      <p class="bubble" data-aos="zoom-in">웹사이트 만들고 싶지만<br>초기 투자 비용이 너무 많이 드니까<br>결국 <em>저가형 디자인과 타협</em>하게 돼요.</p>
+      <p class="bubble" data-aos="zoom-in"><em>유지보수도 걱정</em>이에요. 구축비도 버거운데<br>유지보수비까지 매달 나가요.</p>
+    </div>
+    <img src="img/problem.png" width="446" height="514" alt="턱을 괴고 고민하는 사장님 캐릭터" loading="lazy">
+  </div>
+</div></section>
+
+<!-- ============ PAIN (scroll trigger) ============ -->
+<style>
+#pain{padding:0}
+.pain-scroll{height:300vh;position:relative}
+.pain-stick{position:sticky;top:0;height:100vh;display:grid;align-items:center}
+.pain{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:clamp(24px,4vw,56px);max-width:1000px;margin-inline:auto}
+.pain-txt{display:grid;gap:14px;align-content:center;min-height:15em}
+.pain-txt .stack{display:grid}
+.pain-txt .stack>*{grid-area:1/1}
+.pain .eb{font-size:13px;letter-spacing:.06em}
+.pain .dots{display:flex;gap:8px;margin-bottom:4px}
+.pain .dots i{width:24px;height:3px;border-radius:2px;background:currentColor;opacity:.15;transition:opacity .4s,width .4s}
+.pain .dots i.on{opacity:1;width:40px;background:var(--p)}
+.pain h3{font-size:clamp(22px,2.1vw,30px);font-weight:600;line-height:1.5;margin:0}
+.pain .ln{transition:opacity .4s,transform .4s}
+.pain mark{display:inline-block;margin-top:6px;color:inherit;font-weight:700;padding:0 8px;background:linear-gradient(rgba(47,107,255,.32),rgba(47,107,255,.32)) no-repeat 0 0/0% 100%;clip-path:inset(0 100% 0 0);transition:clip-path .7s steps(14,end),background-size .7s ease-out}
+.pain .item{opacity:0;pointer-events:none}
+.pain .item .ln{transform:translateY(10px)}
+.pain .item.on{opacity:1;pointer-events:auto}
+.pain .item.on .ln{transform:none}
+.pain .item.on mark{clip-path:inset(0 0 0 0);background-size:100% 100%;transition-delay:.25s}
+.pain .item{transition:opacity .2s}
+.pain .item.on{transition:opacity .35s .2s}
+.pain>*{min-width:0}
+.pain-desc{font-size:16px;opacity:.65;margin:0}
+.pain-img{position:relative;margin:0;aspect-ratio:666/431;border-radius:20px;overflow:hidden}
+.pain-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transform:scale(1.03);transition:opacity .3s,transform .8s}
+.pain-img img.on{transition:opacity .5s .15s,transform .8s .15s}
+.pain-img img.on{opacity:1;transform:none}
+@media(max-width:760px){.pain{grid-template-columns:1fr;gap:20px}.pain-img{order:-1}.pain-txt{min-height:11em}}
+@media(prefers-reduced-motion:reduce){.pain *{transition:none!important}}
+</style>
+<section class="band" id="pain"><div class="pain-scroll" id="painScroll"><div class="pain-stick"><div class="wrap">
+  <div class="pain">
+    <div class="pain-txt">
+      <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
+      <div class="stack">
+        <div class="item on"><p class="eb">PAIN 01</p><h3><span class="ln">AI로 뚝딱 만들었더니</span><br><mark>남의 가게 같아요</mark></h3><p class="pain-desc ln">어디서 본 듯한 레이아웃과 누구에게나 맞는 문구.<br>우리 가게만의 이야기와 분위기가 보이지 않아요.</p></div>
+        <div class="item"><p class="eb">PAIN 02</p><h3><span class="ln">챗GPT에 우리 동네 맛집을 물어보면</span><br><mark>우리 가게가 안 나와요</mark></h3><p class="pain-desc ln">AI 검색은 글로 정리된 페이지를 잘 읽어요.<br>사진 위주 SNS만으로는 잘 잡히지 않아요.</p></div>
+        <div class="item"><p class="eb">PAIN 03</p><h3><span class="ln">가격 하나 바꾸는데</span><br><mark>외주 답장을 기다려요</mark></h3><p class="pain-desc ln">맡겨서 만들면 메뉴 하나, 영업시간 하나 고칠 때도<br>연락하고 기다려야 해요.</p></div>
+      </div>
+    </div>
+    <figure class="pain-img">
+      <img class="on" src="img/illust1.png" width="666" height="431" alt="비슷비슷한 템플릿 홈페이지들 옆에 우리 카페다운 홈페이지가 놓인 일러스트">
+      <img src="img/illust2.png" width="666" height="431" alt="AI 맛집 추천 화면에 우리 가게가 빠져 있는 일러스트" loading="lazy">
+      <img src="img/illust3.png" width="666" height="431" alt="가격 수정 요청 후 답장을 기다리는 채팅 일러스트" loading="lazy">
+    </figure>
+  </div>
+</div></div></div></section>
+<script>
+(() => {
+  const box = document.getElementById('painScroll'); if (!box) return;
+  const items = box.querySelectorAll('.item'), imgs = box.querySelectorAll('.pain-img img'), dots = box.querySelectorAll('.dots i');
+  let cur = 0;
+  const set = i => { if (i === cur) return; cur = i; [items, imgs, dots].forEach(l => l.forEach((el, k) => el.classList.toggle('on', k === i))); };
+  const tick = () => { const r = box.getBoundingClientRect(), span = box.offsetHeight - innerHeight; const p = Math.min(.999, Math.max(0, -r.top / span)); set(Math.floor(p * items.length)); };
+  addEventListener('scroll', () => requestAnimationFrame(tick), { passive: true }); tick();
+})();
+</script>
+
+<!-- ============ SOLUTION (orbit) ============ -->
+<style>
+.sol{background:var(--bl);position:relative;overflow:hidden;min-height:100vh;min-height:100svh;display:flex;flex-direction:column;justify-content:flex-end;padding-top:clamp(96px,12vh,140px);padding-bottom:0}
+.sol .head{margin-bottom:clamp(44px,6vh,80px)}
+.floor{position:absolute;left:-20%;right:-20%;bottom:-10px;height:58%;background-image:linear-gradient(rgba(37,37,37,.09) 1px,transparent 1px),linear-gradient(90deg,rgba(37,37,37,.09) 1px,transparent 1px);background-size:80px 80px;transform:perspective(700px) rotateX(62deg);transform-origin:bottom;-webkit-mask-image:linear-gradient(transparent,#000 40%);mask-image:linear-gradient(transparent,#000 40%)}
+.stage{margin-top:clamp(28px,4vh,56px);--R:clamp(200px,calc(100vh - 600px),330px);--below:clamp(70px,10vh,110px);--c:clamp(64px,calc(var(--R) * .25),84px);position:relative;width:min(784px,100%);margin-inline:auto;height:calc(var(--R) + var(--c) / 2 + 10px + var(--below))}
+.win{position:absolute;inset:0 0 auto;height:calc(var(--R) + var(--c) / 2 + 10px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+.orbit{position:absolute;left:50%;top:calc(var(--c) / 2 + 10px);width:calc(var(--R) * 2);height:calc(var(--R) * 2);margin-left:calc(var(--R) * -1);border-radius:50%;border:2px solid rgba(107,128,255,.22);animation:spin 40s linear infinite}
+.slot{position:absolute;left:50%;top:50%;width:var(--c);height:var(--c);margin:calc(var(--c) / -2);transform:rotate(var(--a)) translateX(var(--R)) rotate(calc(var(--a) * -1))}
+.chip{width:100%;height:100%;border-radius:24px;background:#E8E9FB;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 10px 28px rgba(51,64,153,.12);display:grid;place-items:center;animation:spin 40s linear infinite reverse}
+.chip img{width:66%;height:66%;mix-blend-mode:darken;border-radius:18px}
+.stage:hover .orbit,.stage:hover .chip{animation-duration:120s}
+.laptop{position:absolute;left:50%;bottom:calc(var(--below) * .55);width:min(calc(var(--R) * 1.12),72%);height:auto;transform:translateX(-50%);animation:float 4s ease-in-out infinite alternate;filter:drop-shadow(0 24px 30px rgba(29,78,216,.18))}
+@keyframes float{to{translate:0 -8px}}
+@media(max-width:700px){.stage{--R:200px;--c:64px;--below:60px}.chip{border-radius:18px}.chip img{border-radius:12px}}
+@media(max-width:440px){.stage{--R:150px;--c:52px}.chip{border-radius:14px}}
+</style>
+<section class="band sol" id="solution">
+  <div class="floor" aria-hidden="true"></div>
+  <div class="wrap" style="position:relative">
+    <div class="head" data-aos="fade-up"><p class="eb">SOLUTION</p><h2 class="h2">AI는 손을 빌려줄 뿐<br>결정은 내가 해요.</h2><p class="lead">4주 동안 기획부터 배포까지, 강사 없이도 다시 만들 수 있는 기준을 함께 가져가요.</p></div>
+    <div class="stage" aria-label="노트북 둘레를 도는 AI·디자인 도구 아이콘">
+      <div class="win"><div class="orbit">
+        <div class="slot" style="--a:0deg"><div class="chip"><img src="img/ic-gemini.png" alt="Gemini"></div></div>
+        <div class="slot" style="--a:30deg"><div class="chip"><img src="img/ic-chatgpt.png" alt="ChatGPT"></div></div>
+        <div class="slot" style="--a:60deg"><div class="chip"><img src="img/ic-claude.png" alt="Claude"></div></div>
+        <div class="slot" style="--a:90deg"><div class="chip"><img src="img/ic-figma.png" alt="Figma"></div></div>
+        <div class="slot" style="--a:120deg"><div class="chip"><img src="img/ic-ai.png" alt="Illustrator"></div></div>
+        <div class="slot" style="--a:150deg"><div class="chip"><img src="img/ic-notion.png" alt="Notion"></div></div>
+        <div class="slot" style="--a:180deg"><div class="chip"><img src="img/ic-gemini.png" alt=""></div></div>
+        <div class="slot" style="--a:210deg"><div class="chip"><img src="img/ic-chatgpt.png" alt=""></div></div>
+        <div class="slot" style="--a:240deg"><div class="chip"><img src="img/ic-claude.png" alt=""></div></div>
+        <div class="slot" style="--a:270deg"><div class="chip"><img src="img/ic-figma.png" alt=""></div></div>
+        <div class="slot" style="--a:300deg"><div class="chip"><img src="img/ic-ai.png" alt=""></div></div>
+        <div class="slot" style="--a:330deg"><div class="chip"><img src="img/ic-notion.png" alt=""></div></div>
+      </div></div>
+      <img class="laptop" src="img/laptop.png" width="576" height="413" alt="화면에 반짝이는 별이 뜬 노트북">
+    </div>
+  </div>
+</section>
+
+<!-- ============ WAY ============ -->
+<style>
+.ways{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.way{background:var(--bl);border-radius:20px;padding:36px;display:grid;gap:14px;align-content:start;min-height:320px}
+.way .n{font:40px/1 "Bebas Neue",sans-serif;color:var(--pd)}
+.way h3{font-size:24px;font-weight:700;line-height:1.35}.way p{font-size:16px;opacity:.65}
+.way{transition:background .5s,color .5s,transform .5s}.way .n,.way p{transition:color .5s,opacity .5s}
+.way.hl{background:var(--bd);color:#fff;transform:translateY(-6px)}.way.hl .n{color:var(--pl)}.way.hl p{opacity:.75}
+@media(max-width:1000px){.ways{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.ways{grid-template-columns:1fr}.way{min-height:0}}
+</style>
+<section class="band" id="way"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">FLOW STUDIO WAY</p><h2 class="h2">모든 수업에 들어가는 4가지 원칙</h2></div>
+  <div class="ways">
+    <article class="way" data-aos="fade-up"><span class="n">01</span><h3>내 사업으로 실습해요</h3><p>가상의 예제를 따라 하지 않아요. 처음부터 내 홈페이지를 만들어요.</p></article>
+    <article class="way" data-aos="fade-up"><span class="n">02</span><h3>결과물을 완성해요</h3><p>도구 사용법만 배우고 끝나지 않아요. 실제로 접속되는 페이지가 남아요.</p></article>
+    <article class="way" data-aos="fade-up"><span class="n">03</span><h3>판단 기준을 배워요</h3><p>AI가 만든 결과물이 좋은지 스스로 가려내는 눈을 길러요. 디자인도, 기획도요.</p></article>
+    <article class="way" data-aos="fade-up"><span class="n">04</span><h3>혼자 다시 만들어요</h3><p>수업이 끝난 뒤에도 강사 없이 혼자 제작할 수 있게 순서를 정리해요.</p></article>
+  </div>
+</div></section>
+
+<!-- ============ PROCESS ============ -->
+<style>
+.proc .eb{letter-spacing:.6em}
+.circles{display:flex;justify-content:center;align-items:center}
+.circle{flex:none;width:clamp(260px,25vw,440px);aspect-ratio:1;border-radius:50%;border:1px dashed rgba(255,255,255,.3);display:grid;place-content:center;justify-items:center;text-align:center;gap:12px;padding:40px;position:relative}
+.circle+.circle{margin-left:-1px}
+.circle::before{content:"";position:absolute;inset:-1px;border-radius:50%;border:1.5px solid var(--p);opacity:0;transition:opacity .6s ease;pointer-events:none}
+.circle.on::before{opacity:1}
+.circle .n{font-size:15px;opacity:.6;transition:color .6s,opacity .6s}.circle.on .n{color:var(--pl);opacity:1}
+.circle h3{font-size:clamp(22px,2vw,30px);font-weight:700;transition:color .6s}.circle.on h3{color:var(--pl)}
+.orb{position:absolute;inset:-1px;border-radius:50%;pointer-events:none;transform:rotate(135deg);opacity:0;transition:opacity .4s ease}
+.orb::after{content:"";position:absolute;left:50%;top:-4px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:var(--p);box-shadow:0 0 12px var(--p)}
+.circle.on .orb{opacity:1;animation:orbit var(--step,3.6s) linear infinite}
+@keyframes orbit{from{transform:rotate(135deg)}to{transform:rotate(495deg)}}
+.circle ul{margin:0;padding:0;list-style:none;font-size:15px;opacity:.75;display:grid;gap:4px}
+.circle li::before{content:"· "}
+.plus{position:absolute;left:-17px;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;background:var(--p);color:#fff;display:grid;place-items:center;font-size:16px;z-index:1}
+@media(max-width:900px){.circles{flex-direction:column}.circle+.circle{margin:-1px 0 0}.plus{left:50%;top:-17px;margin:0 0 0 -17px}}
+</style>
+<section class="band dark proc" id="process"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">WE MAKE</p><h2 class="h2">이렇게 만들어요</h2><p class="lead">기획, 디자인, 제작·운영을 4주 동안 차례로 진행해요.</p></div>
+  <div class="circles" data-aos="zoom-in">
+    <div class="circle on"><i class="orb"></i><span class="n">01</span><h3>기획하기</h3><ul><li>1주차 · 목적, 고객, 페이지 구조</li><li>내 사업에 맞는 홈페이지 설계도 완성</li></ul></div>
+    <div class="circle"><i class="orb"></i><span class="plus">+</span><span class="n">02</span><h3>디자인하기</h3><ul><li>2주차 · 레퍼런스, 이미지, 카피라이팅</li><li>AI 결과물을 고르는 판단 기준 익히기</li></ul></div>
+    <div class="circle"><i class="orb"></i><span class="plus">+</span><span class="n">03</span><h3>만들고 운영하기</h3><ul><li>3주차 · 말로 지시해서 웹사이트 만들고 고치기</li><li>4주차 · 모바일 검수, 배포, 문의 연결</li></ul></div>
+  </div>
+</div></section>
+<script>
+/* Process circles: active step cycles 01 → 02 → 03, dot orbits the active circle once per step */
+(() => {
+  const STEP = 3600, wrap = document.querySelector('.circles'), cs = [...wrap.children];
+  wrap.style.setProperty('--step', STEP + 'ms');
+  let i = 0, t = null;
+  const go = n => { cs.forEach((c, k) => c.classList.toggle('on', k === n)); i = n; };
+  const tick = () => { go((i + 1) % cs.length); t = setTimeout(tick, STEP); };
+  const start = () => { clearTimeout(t); cs.forEach(c => c.classList.remove('on')); void wrap.offsetWidth; go(0); t = setTimeout(tick, STEP); };
+  const stop = () => { clearTimeout(t); t = null; };
+  new IntersectionObserver(([e]) => e.isIntersecting ? start() : stop(), { threshold: .35 }).observe(wrap);
+})();
+</script>
+
+<!-- ============ OUTCOMES ============ -->
+<style>
+#outcomes{padding-top:0}
+#outcomes .row-head{justify-content:center;text-align:center}
+.chev{display:block;width:150px;height:auto;margin:0 auto clamp(48px,5vw,72px)}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;perspective:1000px}
+.out-in{--mx:50%;--my:50%;position:relative;height:100%;border-radius:20px;padding:40px 36px;display:grid;gap:12px;align-content:start;background:linear-gradient(160deg,rgba(255,255,255,.06),rgba(255,255,255,.015));transform-style:preserve-3d;transition:transform .5s cubic-bezier(.2,.7,.2,1);will-change:transform}
+.out-in::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;background:linear-gradient(150deg,rgba(255,255,255,.22),rgba(255,255,255,.04) 40%,rgba(47,107,255,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
+.out-in::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(260px circle at var(--mx) var(--my),rgba(107,149,255,.16),transparent 70%);opacity:0;transition:opacity .4s;pointer-events:none}
+.out:hover .out-in{transition-duration:.12s}.out:hover .out-in::after{opacity:1}
+.out .n{font:14px/1 Montserrat,sans-serif;font-weight:700;color:var(--pl)}
+.out h3{font-size:22px;font-weight:700}.out p{font-size:16px;opacity:.6}
+.row-head{display:flex;justify-content:space-between;align-items:end;gap:20px;flex-wrap:wrap;margin-bottom:48px}
+@media(max-width:900px){.outs{grid-template-columns:1fr}}
+</style>
+<section class="band dark" id="outcomes"><div class="wrap">
+  <svg class="chev" data-aos="fade-down" viewBox="0 0 166 70" aria-hidden="true">
+    <defs>
+      <linearGradient id="chevA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2F6BFF" stop-opacity="0"/><stop offset="1" stop-color="#3B8BFF"/></linearGradient>
+      <linearGradient id="chevB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6B95FF" stop-opacity="0"/><stop offset="1" stop-color="#8FB4FF"/></linearGradient>
+    </defs>
+    <path d="M0 0h166L83 62Z" fill="url(#chevA)" opacity=".55"/>
+    <path d="M30 0h106L83 40Z" fill="url(#chevB)" opacity=".7"/>
+  </svg>
+  <div class="row-head" data-aos="fade-up"><h2 class="h2">4주 뒤, 손에 남는 것</h2></div>
+  <div class="outs">
+    <article class="out" data-aos="fade-up"><div class="out-in"><span class="n">01</span><h3>실제 접속 가능한 1페이지 홈페이지</h3><p>모바일 검수와 문의 연결까지 끝낸 페이지</p></div></article>
+    <article class="out" data-aos="fade-up"><div class="out-in"><span class="n">02</span><h3>AI 결과물을 고르는 판단 기준</h3><p>좋은 디자인과 기획을 스스로 가려내요</p></div></article>
+    <article class="out" data-aos="fade-up"><div class="out-in"><span class="n">03</span><h3>혼자 다시 만드는 방법</h3><p>강사 없이도 재현할 수 있는 작업 순서</p></div></article>
+  </div>
+</div></section>
+
+<!-- ============ SELECTED WORK ============ -->
+<style>
+.work{border-top:1px solid rgba(255,255,255,.06)}
+.work-head{display:flex;justify-content:space-between;align-items:end;gap:32px;flex-wrap:wrap;margin-bottom:64px}
+.pill{display:inline-block;font:500 13px/1 Montserrat,sans-serif;letter-spacing:.18em;color:var(--pl);padding:8px 14px;border-radius:999px;background:rgba(47,107,255,.1);border:1px solid rgba(47,107,255,.3);margin-bottom:22px}
+.work-head h2{font-size:clamp(32px,3.6vw,52px);line-height:1.25;letter-spacing:-.03em;font-weight:400}.work-head h2 b{display:block;font-weight:700}
+.work-head p{max-width:440px;font-size:16px;font-weight:300;opacity:.6;line-height:1.7}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:48px 24px}
+.card{text-decoration:none;display:grid;gap:20px}
+.shot{position:relative;aspect-ratio:4/3;border-radius:20px;overflow:hidden;border:1px solid rgba(255,255,255,.1);background:#14161c;transition:border-color .3s}
+.shot img{position:absolute;left:0;top:0;width:100%;height:auto;display:block;filter:brightness(.92);transition:filter .5s}
+.shot.static img{height:100%;object-fit:cover;transition:transform .7s,filter .5s}
+.card:hover .shot{border-color:rgba(47,107,255,.5)}.card:hover .shot img{filter:none}.card:hover .shot.static img{transform:scale(1.03)}
+.shot.scroll img{transform:translateY(0);transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .5s}
+.card:hover .shot.scroll img{transform:translateY(var(--dist,0));transition:transform var(--dur,16s) linear,filter .5s}
+.meta{display:flex;justify-content:space-between;align-items:start;gap:16px}
+.meta .nm{font:700 20px/1.3 Montserrat,Pretendard,sans-serif;letter-spacing:.06em}.meta .nm small{font:500 15px Pretendard,sans-serif;opacity:.5;letter-spacing:-.02em;margin-left:8px}
+.meta .tg{font:500 14px Montserrat,Pretendard,sans-serif;opacity:.45;margin-top:4px}
+.cat{flex:none;font-size:13px;font-weight:600;color:var(--pl);padding:6px 12px;border-radius:999px;background:rgba(47,107,255,.12);border:1px solid rgba(47,107,255,.3)}
+.morebtn{display:flex;width:max-content;margin:64px auto 0;gap:8px;align-items:center;min-height:52px;padding:0 28px;border-radius:999px;border:1px solid rgba(255,255,255,.18);font-weight:600;text-decoration:none}
+.morebtn b{color:var(--pl)}
+button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.shot.layer{background:#2a231f}
+.shot.layer .kv{position:absolute;left:0;top:0;height:100%;aspect-ratio:1930/1366}
+.shot.layer .kv img{position:absolute;filter:none}
+.shot.layer .kv-bg{left:0;top:0;width:100%;height:100%}
+.shot.layer .kv-fg{left:12.3%;top:16.3%;width:146%;height:auto;max-width:none;transform:translateX(0);transition:transform 1.2s cubic-bezier(.2,.7,.2,1);filter:drop-shadow(0 14px 24px rgba(0,0,0,.35))}
+.card:hover .shot.layer .kv-fg{transform:translateX(-44%);transition:transform 5s cubic-bezier(.45,0,.25,1)}
+@media(prefers-reduced-motion:reduce){.shot.layer .kv-fg{transition:none!important}}
+.card.extra:not(.shown){display:none}
+.shot.hpan img{width:auto;height:100%;max-width:none;transform:translateX(0);transition:transform 1.2s cubic-bezier(.2,.7,.2,1),filter .5s}
+.card:hover .shot.hpan img{transform:translateX(var(--dist,0));transition:transform var(--dur,6s) linear,filter .5s}
+.note{font-size:13px;opacity:.45;margin-top:16px;text-align:center}
+@media(max-width:760px){.grid2{grid-template-columns:1fr}}
+</style>
+<section class="band dark work" id="work"><div class="wrap">
+  <div class="work-head" data-aos="fade-up">
+    <div><span class="pill">SELECTED WORK</span><h2>제 작업을 소개할게요.<b>템플릿 없이 컨셉에 맞춘 디자인</b></h2></div>
+    <p>템플릿에 글자만 바꿔 끼운 사이트가 아니에요.<br>강사가 실제로 디자인하고 운영 중인 사이트를 직접 눌러 보세요.</p>
+  </div>
+  <div class="grid2" id="works"></div>
+  <button class="morebtn" type="button" id="moreWorks" aria-expanded="false">포트폴리오 더보기 <b></b></button>
+</div></section>
+
+<!-- ============ INSTRUCTOR ============ -->
+<style>
+.ins{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(40px,6vw,96px);align-items:center}
+.ins img{width:100%;height:auto;border-radius:24px;display:block;box-shadow:0 24px 60px -12px rgba(47,107,255,.22),0 8px 24px rgba(47,107,255,.1)}
+.ins h2{font-size:clamp(30px,3vw,44px);font-weight:700;margin:20px 0 22px}
+.ins ul{margin:0 0 28px;padding:0;list-style:none;display:grid;gap:8px;font-weight:500;opacity:.8}.ins li::before{content:"·  "}
+.qa{background:#fff;border-radius:16px;padding:26px 28px;display:grid;gap:8px}.qa+.qa{margin-top:16px}
+.qa b{color:var(--pd)}.qa p{font-size:16px;opacity:.75}
+@media(max-width:900px){.ins{grid-template-columns:1fr}.ins img{max-width:420px}}
+</style>
+<section class="band light" id="instructor"><div class="wrap ins">
+  <img data-aos="fade-right" src="img/instructor.jpg" width="520" height="640" alt="FLOW STUDIO 노트북 앞에 앉은 고양이 캐릭터들" loading="lazy">
+  <div data-aos="fade-up">
+    <p class="eb">INSTRUCTOR</p>
+    <h2>Flow Studio 대표 소현</h2>
+    <ul><li>실무 6년 차 웹 디자이너·퍼블리셔</li><li>1인 웹스튜디오 Flow Studio 운영</li><li>서양화 전공, 소상공인 AI 활용 강의·스터디 진행</li></ul>
+    <div class="qa"><b>Q. 왜 내 사업으로 실습하나요?</b><p>가상의 예제로는 쓸 수 있는 홈페이지가 남지 않아요. 처음부터 내 사업으로 만들어야 끝나고 바로 써요.</p></div>
+    <div class="qa"><b>Q. AI가 있는데 왜 배워야 하나요?</b><p>AI는 빠르지만 기준이 없어요. 무엇을 남기고 버릴지 고르는 눈을 같이 길러요.</p></div>
+  </div>
+</div></section>
+
+<!-- ============ STATS + REVIEWS ============ -->
+<style>
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;margin-bottom:clamp(80px,8vw,120px)}
+.stats p{font-size:16px;font-weight:500;opacity:.6}
+.stats strong{display:block;font-variant-numeric:tabular-nums;font-size:clamp(40px,4.4vw,60px);font-weight:800;color:var(--pl);letter-spacing:-.03em;margin-top:8px}
+.revs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.rev{background:rgba(255,255,255,.06);border-radius:20px;padding:32px;display:grid;gap:16px;align-content:start;border:1px solid rgba(255,255,255,.06)}
+.tag{justify-self:start;background:var(--p);color:#fff;font-size:13px;font-weight:700;padding:4px 10px;border-radius:6px}
+.rev q{font-size:19px;font-weight:700;line-height:1.5;quotes:none}.rev .who{font-size:15px;opacity:.5;margin-top:auto}
+.rev{height:100%;display:flex;flex-direction:column}.rev .tag{align-self:flex-start}
+@media(max-width:900px){.revs{grid-template-columns:1fr}}@media(max-width:560px){.stats{grid-template-columns:1fr;gap:28px}}
+</style>
+<section class="band dark" id="stats"><div class="wrap">
+  <div class="stats" data-aos="fade-up">
+    <div><p>실무 경력</p><strong data-n="6" data-u="년">6년</strong></div>
+    <div><p>제작·운영한 사이트</p><strong data-n="40" data-u="개">40개</strong></div>
+    <div><p>함께한 수강생</p><strong data-n="20" data-u="명">20명</strong></div>
+  </div>
+  <div class="head" data-aos="fade-up"><p class="eb">REVIEW</p><h2 class="h2">먼저 만들어 본 분들의 이야기</h2></div>
+  <div class="revs">
+    <article class="rev" data-aos="fade-up"><span class="tag">베이커리</span><q>코딩을 하나도 몰랐는데 4주 만에 우리 가게 홈페이지가 생겼어요. 이제 메뉴가 바뀌면 제가 직접 고쳐요.</q><span class="who">김O현 · 30대</span></article>
+    <article class="rev" data-aos="fade-up"><span class="tag">플라워숍</span><q>AI가 만들어 준 것 중에 뭘 골라야 할지 기준이 생긴 게 제일 커요. 결과물이 확실히 달라졌어요.</q><span class="who">이O은 · 40대</span></article>
+    <article class="rev" data-aos="fade-up"><span class="tag">필라테스 스튜디오</span><q>외주 견적만 300만 원 받았었는데, 직접 만들고 문의 연결까지 끝냈어요. 예약 문의가 늘었어요.</q><span class="who">박O준 · 30대</span></article>
+    <article class="rev" data-aos="fade-up"><span class="tag">네일숍</span><q>인스타만 하다가 홈페이지를 만드니 검색으로 찾아오는 손님이 생겼어요. 가격표도 바로 바꿔요.</q><span class="who">최O영 · 20대</span></article>
+    <article class="rev" data-aos="fade-up"><span class="tag">동네 카페</span><q>템플릿처럼 안 보여서 좋아요. 우리 카페 분위기가 그대로 담겨서 손님들이 먼저 칭찬해 줘요.</q><span class="who">정O민 · 30대</span></article>
+    <article class="rev" data-aos="fade-up"><span class="tag">공방</span><q>수업 일정이 바뀔 때마다 외주에 연락했는데, 이제 10분이면 직접 수정해요. 마음이 편해졌어요.</q><span class="who">한O서 · 50대</span></article>
+  </div>
+</div></section>
+
+<!-- ============ CURRICULUM (tabs) ============ -->
+<style>
+.cur{display:grid;grid-template-columns:minmax(0,440px) minmax(0,760px);justify-content:space-between;gap:48px}
+.cur h2{font-size:clamp(34px,3.4vw,48px);line-height:1.3;font-weight:700;margin:20px 0}
+.cur .lead{font-size:17px}
+.tabs{display:flex;gap:4px;padding:6px;background:#fff;border:1px solid rgba(0,0,0,.08);border-radius:999px;margin-bottom:32px}
+.tabs button{flex:1;min-height:52px;border:0;border-radius:999px;background:transparent;font-size:16px;font-weight:500;color:rgba(37,37,37,.55);white-space:nowrap;padding:0 12px}
+.tabs button[aria-selected=true]{background:var(--bd);color:#fff;font-weight:700}
+.panel h3{font-size:22px;font-weight:700;margin:6px 0 28px}.panel .lb{font-size:13px;font-weight:700;color:var(--pd);letter-spacing:.04em}
+.steps{list-style:none;margin:0;padding:0;display:grid}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:24px;padding-bottom:28px;position:relative}
+.steps li:not(:last-child)::before,.steps li:not(:last-child)::after{content:"";position:absolute;left:21px;top:48px;bottom:6px;width:2px;background:rgba(7,8,11,.08)}
+.steps li:not(:last-child)::after{background:var(--p);transform:scaleY(0);transform-origin:top;transition:transform var(--fill,1.6s) linear}
+.steps li.on:not(:last-child)::after,.steps li.done:not(:last-child)::after{transform:scaleY(1)}
+.steps li.done:not(:last-child)::after{transition-duration:.3s}
+.steps .num{position:relative;width:44px;height:44px;border-radius:50%;background:#E3E6EC;color:rgba(37,37,37,.45);display:grid;place-items:center;font-weight:700;transition:background .4s,color .4s,box-shadow .4s,transform .4s}
+.steps li.done .num{background:var(--bd);color:var(--pl)}
+.steps li.on .num{background:var(--p);color:#fff;transform:scale(1.08);box-shadow:0 0 0 6px rgba(47,107,255,.15),0 8px 24px rgba(47,107,255,.35)}
+.steps li.on .num::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--p);animation:ping 1.6s ease-out infinite}
+@keyframes ping{from{transform:scale(1);opacity:.6}to{transform:scale(1.7);opacity:0}}
+.steps li>div{transition:opacity .4s,transform .4s}
+.steps li:not(.on):not(.done)>div{opacity:.45}
+.steps li.on>div{transform:translateX(4px)}
+.steps li.on b{color:var(--pd)}
+.steps b{display:block;font-size:20px;transition:color .4s}.steps div span{font-size:16px;opacity:.6}
+.result{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--bd);color:#fff;border-radius:14px;padding:18px 24px}
+.result b{color:var(--pl);font-size:14px}.result span{font-weight:600}
+@media(max-width:1000px){.cur{grid-template-columns:1fr}}
+@media(max-width:600px){.tabs{overflow-x:auto;border-radius:16px}.tabs button{flex:none}}
+</style>
+<section class="band light" id="curriculum"><div class="wrap cur">
+  <div data-aos="fade-up"><p class="eb">CURRICULUM</p><h2>4주 16시간<br>트랙별 커리큘럼</h2><p class="lead">만들고 싶은 결과물에 맞춰 트랙을 골라요.<br>세 트랙 모두 코딩을 모르는 분을 기준으로 해요.</p></div>
+  <div data-aos="fade-up">
+    <div class="tabs" role="tablist" aria-label="제작반 트랙" id="tabs"></div>
+    <div id="panels"></div>
+  </div>
+</div></section>
+
+<!-- ============ RECOMMEND ============ -->
+<style>
+.recs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+.rec{position:relative;overflow:hidden;background:var(--bd);color:#fff;border-radius:20px;padding:40px;min-height:180px}
+.rec p{font-size:18px;font-weight:500;opacity:.65}.rec b{display:block;font-size:clamp(22px,2vw,28px);margin-top:6px}
+.rec::after{content:"";position:absolute;right:-60px;bottom:-80px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(47,107,255,.12),rgba(47,107,255,.04) 70%);transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.rec .ic{position:absolute;right:26px;bottom:20px;width:clamp(84px,8vw,112px);height:auto;aspect-ratio:1;z-index:1;fill:none;stroke:var(--pl);stroke-width:2.2px;stroke-linecap:round;stroke-linejoin:round;transition:transform .5s cubic-bezier(.2,.7,.2,1),stroke .3s}
+.rec .ic *{vector-effect:non-scaling-stroke}
+.rec:hover::after{transform:scale(1.12)}.rec:hover .ic{transform:translateY(-4px) rotate(-6deg);stroke:#fff}
+@media(max-width:700px){.recs{grid-template-columns:1fr}}
+</style>
+<section class="band" id="recommend"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">FOR YOU</p><h2 class="h2">이런 분께 추천해요</h2></div>
+  <div class="recs">
+    <div class="rec" data-aos="fade-up"><p>홈페이지가 아직 없는</p><b>매장·1인 사업자</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5 5 4.5h14l1.5 5"/><path d="M3.5 9.5a2.8 2.8 0 0 0 5.67 0 2.8 2.8 0 0 0 5.66 0 2.8 2.8 0 0 0 5.67 0"/><path d="M5 12v7.5h14V12"/><path d="M10 19.5v-4.5h4v4.5"/></svg></div>
+    <div class="rec" data-aos="fade-up"><p>인스타·네이버 플레이스만</p><b>운영 중인 사장님</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><path d="M12 13.8s-3-2.6-3-4.8a3 3 0 0 1 6 0c0 2.2-3 4.8-3 4.8Z"/><circle cx="12" cy="9" r=".9"/></svg></div>
+    <div class="rec" data-aos="fade-up"><p>외주 없이</p><b>직접 고치고 싶은 분</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.8 17.2a1.6 1.6 0 0 0 2.3 2.3l5.7-5.7a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.3-.6-.6-2.3Z"/><path d="M18 14.5v5M15.5 17h5"/></svg></div>
+    <div class="rec" data-aos="fade-up"><p>코딩 경험이</p><b>전혀 없는 분</b><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="M12 3.5 13 6l2.5 1-2.5 1-1 2.5L11 8 8.5 7 11 6Z"/><path d="M12 14.5v6"/></svg></div>
+  </div>
+</div></section>
+
+<!-- ============ PRICE ============ -->
+<style>
+.price{max-width:760px;margin-inline:auto;background:#fff;color:var(--t);border-radius:28px;padding:clamp(36px,5vw,64px);display:grid;justify-items:center;gap:20px;text-align:center}
+.price h3{font-size:22px;font-weight:700}
+.price s{opacity:.4;font-weight:500;font-size:20px}
+.price .amt{font-size:clamp(48px,5vw,64px);font-weight:800;letter-spacing:-.03em;line-height:1.1;color:var(--p);background:linear-gradient(100deg,var(--pd),var(--p) 55%,var(--pl));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;padding-inline:.04em}
+.price .per{opacity:.55;font-weight:500}
+.inc{width:100%;background:var(--bl);border-radius:16px;padding:24px 28px;display:grid;gap:10px;text-align:left;font-weight:500;list-style:none;margin:0}
+.inc li::before{content:"✓  ";color:var(--pd);font-weight:700}
+.price .when{color:var(--pd);font-weight:600;font-size:16px}
+.price .btn{width:100%;justify-content:center}
+#price{position:relative;overflow:hidden;isolation:isolate}
+#price::before{content:"";position:absolute;inset:auto -10% -30% -10%;height:70%;background:radial-gradient(50% 60% at 50% 100%,rgba(47,107,255,.2),transparent 70%);z-index:-2;pointer-events:none}
+#price .fx{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;filter:blur(2px)}
+#price .price{box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06),0 0 120px rgba(47,107,255,.18)}
+</style>
+<section class="band dark" id="price"><canvas class="fx" id="priceFx" aria-hidden="true"></canvas><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">PRICE</p><h2 class="h2">수강료</h2></div>
+  <div class="price" data-aos="zoom-in">
+    <h3>LEVEL 02 · 웹사이트 제작반 · 4주</h3>
+    <s>외주로 맡기면 약 3,000,000원</s>
+    <p class="amt">500,000원</p>
+    <p class="per">주 1회 4시간 × 4주 · 총 16시간</p>
+    <ul class="inc"><li>4주 16시간 실습 수업</li><li>실제 접속 가능한 1페이지 홈페이지</li><li>혼자 다시 만들 수 있는 작업 가이드</li></ul>
+    <p class="when">2027년 1월 9일(토) 개강 · 6명 모집</p>
+    <a class="btn btn-d" href="#apply">수강 신청하기</a>
+  </div>
+</div></section>
+
+<!-- ============ FAQ ============ -->
+<style>
+.faq{max-width:1000px;margin-inline:auto;display:grid;gap:16px}
+.faq details{background:var(--bl);border-radius:20px;transition:background .3s}
+.faq details[open]{background:var(--bd);color:#fff}
+.faq summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:16px;padding:26px 32px;font-size:19px;font-weight:700;cursor:pointer;min-height:44px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";font-size:26px;font-weight:500;opacity:.4}.faq details[open] summary::after{content:"−";color:var(--pl);opacity:1}
+.faq details p{padding:0 32px 26px;font-size:16px;opacity:.75}
+</style>
+<section class="band" id="faq"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">FAQ</p><h2 class="h2">자주 묻는 질문</h2></div>
+  <div class="faq" data-aos="fade-up">
+    <details open><summary>Q. 코딩을 전혀 몰라도 되나요?</summary><p>네. 코딩을 모르는 분을 기준으로 만든 과정이에요.</p></details>
+    <details><summary>Q. 기초반을 먼저 들어야 하나요?</summary><p>AI 채팅을 써본 적이 있다면 충분해요. AI가 처음이라면 LEVEL 01 기초반을 추천해요. 기초반은 지금 준비 중이에요.</p></details>
+    <details><summary>Q. 도구 요금은 따로 드나요?</summary><p>수업에서 쓰는 AI 도구는 무료 플랜으로 충분해요. 도메인 등 운영 비용은 각자 부담이에요.</p></details>
+    <details><summary>Q. 무엇을 준비하면 되나요?</summary><p>노트북과 내 사업 자료(로고, 사진, 소개 글)면 충분해요.</p></details>
+    <details><summary>Q. 수업은 어디서 하나요?</summary><p>안양 평촌역 인근 스터디룸에서 소규모로 진행해요. 자세한 장소는 신청 후 안내드려요.</p></details>
+  </div>
+</div></section>
+
+<!-- ============ CTA ============ -->
+<style>
+.cta{position:relative;overflow:hidden;text-align:center}
+.cta::before{content:"";position:absolute;inset:0;background:radial-gradient(50% 70% at 50% 100%,rgba(47,107,255,.35),transparent 70%)}
+.cta .wrap{position:relative;display:grid;justify-items:center;gap:36px}
+.cta h2{font-size:clamp(34px,3.8vw,54px);font-weight:700;line-height:1.3;letter-spacing:-.03em}
+.cta h2 em{font-style:normal;color:var(--pl)}
+.typer .wd{display:inline-block;white-space:nowrap}.typer .ch{opacity:0;position:relative}.typer .ch.ty-on{opacity:1}
+.typer .ch.ty-cur::after{content:"";position:absolute;width:3px;height:1em;margin:.15em 0 0 4px;background:var(--pl);animation:caret .8s steps(1) infinite}
+@keyframes caret{50%{opacity:0}}
+.cta-btn{min-height:60px;padding:0 40px;box-shadow:0 10px 36px rgba(47,107,255,.45)}
+.cta-btn b{transition:transform .25s}.cta-btn:hover{background:#4A80FF}.cta-btn:hover b{transform:translateX(4px)}
+</style>
+<section class="band dark cta"><div class="wrap" data-aos="fade-up">
+  <h2 class="typer" aria-label="이제 AI 티 나는 홈페이지 말고 내 손님에게 맞춰 만드세요">이제 AI 티 나는 홈페이지 말고<br><em>내 손님</em>에게 맞춰 만드세요</h2>
+  <a class="btn btn-p cta-btn" href="#apply">수강 신청하기 <b>→</b></a>
+</div></section>
+
+<!-- ============ APPLY FORM ============ -->
+<style>
+.form{max-width:720px;margin-inline:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px;align-items:end}
+.form label{display:grid;gap:10px;font-size:15px;font-weight:600}
+.form label em{font-style:normal;color:var(--pd)}
+.form input,.form select{width:100%;min-height:56px;padding:0 20px;border-radius:10px;border:1px solid rgba(37,37,37,.08);background:#fff;font:16px Pretendard,sans-serif;color:var(--t)}
+.form>.btn{min-height:56px;border-radius:10px;background:#07080B;color:#fff}
+.agree-row,.form .err,#ok{grid-column:1/-1}
+.agree-row{display:flex;align-items:center;gap:12px;margin-top:-6px}
+.agree-row .detail{font-size:14px;opacity:.5;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:600px){.form{grid-template-columns:1fr}}
+.form select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23252525' stroke-opacity='.5' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 20px center}
+.form .agree{display:flex;align-items:center;gap:10px;font-weight:400;opacity:.8;min-height:44px}
+.form .agree input{width:20px;min-height:20px;accent-color:var(--p)}
+.form .btn{justify-content:center}
+.form .err{color:#C62828;font-size:14px;font-weight:500;min-height:1em}
+.form .ok{background:#fff;border:1px solid rgba(47,107,255,.3);border-radius:12px;padding:18px 20px;font-size:15px}
+</style>
+<section class="band light" id="apply"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">APPLY</p><h2 class="h2">수강 신청</h2><p class="lead">남겨주시면 24시간 안에 연락드려요.</p></div>
+  <form class="form" data-aos="fade-up" id="form" novalidate>
+    <label><span>관심 과정 <em>*</em></span><select name="track" required><option value="">선택</option><option>Track B · 웹사이트</option><option>Track A · SNS 콘텐츠</option><option>Track C · 인쇄 홍보물</option><option disabled>LEVEL 01 · 기초반 (준비 중)</option><option disabled>LEVEL 03 · 효율화반 (준비 중)</option></select></label>
+    <label><span>이름 <em>*</em></span><input name="name" autocomplete="name" required></label>
+    <label><span>연락처 <em>*</em></span><input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="010-0000-0000" required></label>
+    <button class="btn btn-d" type="submit">신청하기</button>
+    <div class="agree-row"><label class="agree"><input type="checkbox" name="agree" required>개인정보 수집 · 이용에 동의</label><a class="detail" href="#privacy">자세히 보기</a></div>
+    <p class="err" id="err" aria-live="polite"></p>
+    <div id="ok" aria-live="polite"></div>
+  </form>
+</div></section>
+
+<!-- ============ LINEUP ============ -->
+<style>
+.levels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.lv{background:var(--bl);border-radius:20px;padding:40px;display:grid;gap:12px;align-content:start;min-height:340px}
+.lv .k{font:28px/1 "Bebas Neue",sans-serif;letter-spacing:.1em;color:var(--pd)}
+.lv h3{font-size:30px;font-weight:700}.lv .s{font-weight:500;opacity:.7}
+.lv ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:16px;opacity:.75}.lv li::before{content:"·  "}
+.lv .ex{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:var(--pd);background:rgba(47,107,255,.1);padding:2px 8px;border-radius:999px}
+.lv .soon{justify-self:start;font-size:13px;font-weight:700;color:#fff;background:var(--pd);padding:4px 10px;border-radius:999px}
+.lv.on{background:var(--bd);color:#fff;border:1.5px solid var(--p)}.lv.on .k{color:var(--pl)}.lv.on .now{color:var(--pl);font-weight:700;opacity:1}
+@media(max-width:900px){.levels{grid-template-columns:1fr}.lv{min-height:0}}
+</style>
+<section class="band" id="lineup"><div class="wrap">
+  <div class="head" data-aos="fade-up"><p class="eb">FLOW STUDIO CLASS</p><h2 class="h2">다음 단계로 이어지는 과정</h2><p class="lead">웹사이트 제작반은 코딩을 모르는 분을 기준으로, 4주 16시간 · 50만 원이에요.</p></div>
+  <div class="levels">
+    <article class="lv" data-aos="fade-up"><span class="k">LEVEL 01</span><span class="soon">준비 중</span><h3>기초반</h3><p class="s">AI 기초 개념 이해하기</p><ul><li>프롬프트 작성법과 컨텍스트 윈도우</li><li>하네스 개념 · AI가 일하는 구조</li><li>깃(Git)으로 작업 기록 남기기</li></ul></article>
+    <article class="lv on" data-aos="fade-up"><span class="k">LEVEL 02</span><h3>제작반</h3><p class="s">외주 없이 직접 제작하기</p><ul><li>Track A · SNS 콘텐츠</li><li class="now">Track B · 웹사이트 ← 지금 보는 과정</li><li>Track C · 인쇄 홍보물</li></ul></article>
+    <article class="lv" data-aos="fade-up"><span class="k">LEVEL 03</span><span class="soon">준비 중</span><h3>효율화반</h3><p class="s">반복되는 업무에서 벗어나기</p><ul><li>반복 업무를 하네스로 자동화하기</li><li>API를 연결해 나만의 서비스 만들기 <small class="ex">EX. 챗봇 만들기</small></li><li>내 사업에 맞는 업무 시스템 만들기</li></ul></article>
+  </div>
+</div></section>
+
+<!-- ============ FOOTER ============ -->
+<style>
+.foot{background:var(--bd);color:#fff;padding:72px 0}
+.foot .wrap{display:grid;gap:20px}
+.foot p{font-size:14px;opacity:.55;line-height:1.8}.foot small{font-size:13px;opacity:.35}
+</style>
+<footer class="foot"><div class="wrap">
+  <a class="logo" href="#top">FLOW STUDIO</a>
+  <p>Flow Studio | 대표 소현 | 사업자등록번호 123-45-67890<br>주소 경기도 안양시 동안구 시민대로 000, 0층 | 이메일 hello@flowstudio.kr | 연락처 010-0000-0000</p>
+  <small>© 2026 Flow Studio. All rights reserved.</small>
+</div></footer>
+
+<script>
+{
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* GNB background on scroll */
+const gnb = document.getElementById('gnb');
+const darkSecs = () => [...document.querySelectorAll('.hero,.dark')];
+const onScroll = () => {
+  gnb.classList.toggle('solid', scrollY > 40);
+  /* dark text when the strip under the GNB is a light section */
+  const y = gnb.offsetHeight / 2;
+  const onDark = darkSecs().some(el => { const r = el.getBoundingClientRect(); return r.top <= y && r.bottom > y; });
+  gnb.classList.toggle('lt', !onDark);
+};
+addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+/* Hero headline: letter-by-letter reveal */
+let d = 0;
+const splitInto = (target, text) => text.split(/( )/).forEach(w => {
+  if (!w) return;
+  if (w === ' ') { target.appendChild(document.createTextNode(' ')); d += 30; return; }
+  const wd = document.createElement('span'); wd.className = 'wd';
+  for (const c of w) {
+    const s = document.createElement('span');
+    s.className = 'ch'; s.textContent = c;
+    s.style.animationDelay = (reduce ? 0 : d) + 'ms'; d += 30;
+    wd.appendChild(s);
+  }
+  target.appendChild(wd);
+});
+for (const line of document.querySelectorAll('#hl > span')) {
+  const nodes = [...line.childNodes]; line.textContent = '';
+  for (const n of nodes) {
+    if (n.nodeType === 3) splitInto(line, n.textContent);
+    else { const el = n.cloneNode(false); line.appendChild(el); splitInto(el, n.textContent); }
+  }
+  d += 120;
+}
+
+/* Hero dot grid: ripple + mouse glow */
+const cv = document.getElementById('dots'), ctx = cv.getContext('2d');
+let W = 0, H = 0, dpr = 1, mx = -999, my = -999;
+const size = () => { dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); };
+const heroEl = cv.parentElement;
+const glow = heroEl.querySelector('.glow');
+let gx = -999, gy = -999, inside = false;
+heroEl.addEventListener('pointermove', e => {
+  const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top;
+  if (!inside) { inside = true; gx = mx; gy = my; glow.classList.add('on'); }
+});
+heroEl.addEventListener('pointerleave', () => { inside = false; glow.classList.remove('on'); });
+const draw = t => {
+  ctx.clearRect(0, 0, W, H);
+  /* glow + dot highlight share one eased point so they trail the cursor together */
+  if (inside) { const k = reduce ? 1 : .12; gx += (mx - gx) * k; gy += (my - gy) * k; glow.style.setProperty('--gx', gx + 'px'); glow.style.setProperty('--gy', gy + 'px'); }
+  const fade = inside ? 1 : 0;
+  const step = 28, cx = W / 2, cy = H * .55;
+  for (let y = step / 2; y < H; y += step) for (let x = step / 2; x < W; x += step) {
+    const dist = Math.hypot(x - cx, y - cy);
+    const wave = reduce ? 0 : Math.max(0, Math.sin(dist / 60 - t / 900)) ** 6 * .18;
+    const md = Math.hypot(x - gx, y - gy), m = md < 180 ? (1 - md / 180) ** 1.5 * .55 * fade : 0;
+    const a = Math.min(.1 + wave + m, .8);
+    ctx.fillStyle = `rgba(255,255,255,${a})`;
+    const s = 2 + m * 1.6; ctx.fillRect(x - s / 2, y - s / 2, s, s);
+  }
+};
+let vis = true;
+new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(cv);
+const loop = t => { if (vis) draw(t); if (!reduce) requestAnimationFrame(loop); };
+const ro = new ResizeObserver(() => { size(); draw(0); }); ro.observe(cv);
+requestAnimationFrame(loop);
+
+/* Wave marquee: text slides along the ribbon path */
+(() => {
+  const tp = document.getElementById('mqText'), path = document.getElementById('mqPath'), box = tp.closest('.mq');
+  const unit = tp.textContent;
+  let U = 0, off = 0, last = 0, vis = true, hover = false;
+  const fill = () => {
+    tp.textContent = unit; U = tp.getComputedTextLength();
+    if (!U) return;
+    tp.textContent = unit.repeat(Math.ceil(path.getTotalLength() / U) + 2);
+  };
+  const tick = t => {
+    const dt = last ? t - last : 0; last = t;
+    if (vis && !hover && U) { off = (off + dt * .06) % U; tp.setAttribute('startOffset', -off); }
+    requestAnimationFrame(tick);
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fill(); if (!reduce) requestAnimationFrame(tick); });
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(box);
+  box.addEventListener('mouseenter', () => { hover = true; });
+  box.addEventListener('mouseleave', () => { hover = false; });
+})();
+
+/* Outcome cards: slight tilt toward the cursor */
+if (!reduce && matchMedia('(hover: hover)').matches) document.querySelectorAll('.out').forEach(card => {
+  const el = card.querySelector('.out-in');
+  card.addEventListener('pointermove', e => {
+    const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    el.style.transform = `rotateX(${(.5 - y) * 8}deg) rotateY(${(x - .5) * 10}deg) translateZ(0)`;
+    el.style.setProperty('--mx', x * 100 + '%'); el.style.setProperty('--my', y * 100 + '%');
+  });
+  card.addEventListener('pointerleave', () => { el.style.transform = ''; });
+});
+
+/* Price: soft blurred particles rising like heat haze */
+(() => {
+  const cv = document.getElementById('priceFx'); if (!cv) return;
+  const ctx = cv.getContext('2d');
+  let W = 0, H = 0, dpr = 1, vis = false, parts = [];
+  const N = () => Math.round(Math.min(45, W / 34));
+  const spawn = (fresh) => ({
+    x: Math.random() * W, y: fresh ? Math.random() * H : H + 10,
+    r: 1.2 + Math.random() * 2.4, v: .12 + Math.random() * .3,
+    sw: 10 + Math.random() * 30, ph: Math.random() * Math.PI * 2, f: .4 + Math.random() * .8,
+    blue: Math.random() < .45
+  });
+  const size = () => {
+    dpr = Math.min(devicePixelRatio || 1, 2); W = cv.clientWidth; H = cv.clientHeight;
+    cv.width = W * dpr; cv.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    parts = Array.from({ length: N() }, () => spawn(true));
+  };
+  const draw = t => {
+    ctx.clearRect(0, 0, W, H);
+    /* particles: rise, sway, twinkle, fade toward the top */
+    ctx.globalCompositeOperation = 'lighter';
+    for (const p of parts) {
+      p.y -= p.v; const x = p.x + Math.sin(t * .001 * p.f + p.ph) * p.sw;
+      if (p.y < -10) Object.assign(p, spawn(false));
+      const life = Math.min(1, p.y / (H * .6)), tw = .55 + .45 * Math.sin(t * .003 * p.f + p.ph);
+      const a = Math.max(0, life) * tw * .28, R = p.r * 9;
+      const g = ctx.createRadialGradient(x, p.y, 0, x, p.y, R);
+      const c = p.blue ? '120,160,255' : '255,255,255';
+      g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(.5, `rgba(${c},${a * .3})`); g.addColorStop(1, `rgba(${c},0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, p.y, R, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  };
+  const loop = t => { if (vis) draw(t); requestAnimationFrame(loop); };
+  new ResizeObserver(() => { size(); draw(0); }).observe(cv);
+  new IntersectionObserver(([e]) => { vis = e.isIntersecting; }).observe(cv);
+  if (!reduce) requestAnimationFrame(loop);
+})();
+
+/* Portfolio */
+const works = [
+  { en: 'DONGHAE', kr: '동해형씨', tg: 'Save the sea with pets', cat: '반려동물 · 친환경', img: 'img/web/pf16.jpg', w: 1304, h: 9175, scroll: true },
+  { en: 'KUKMIN VISION CLUB', kr: '국민비전클럽', tg: 'Together for a better vision', cat: '종교 · 단체', img: 'img/web/pf11-bg.jpg', fg: 'img/web/pf11-card.png', w: 1930, h: 1366, layer: true },
+  { en: 'CHEORIGO', kr: '처리고', tg: 'Food waste, handled on site', cat: '친환경 · 제조', img: 'img/web/pf5.jpg', w: 1000, h: 7235, scroll: true },
+  { en: 'SB TAX', kr: 'SB 세무회계', tg: 'Tax advice that stays with you', cat: '세무 · 회계', img: 'img/web/pf13.jpg', w: 1000, h: 4668, scroll: true },
+  { en: 'EOS SIGN DESIGN', kr: '이오스 사인디자인', tg: 'Signs that change sales', cat: '간판 · 디자인', img: 'img/web/pf10.jpg', w: 1000, h: 5807, scroll: true },
+  { en: 'ASSESSTO', kr: '어세스토', tg: 'Hiring decisions backed by data', cat: 'HR · SaaS', img: 'img/web/pf14.jpg', w: 1000, h: 3058, scroll: true },
+  { en: 'EOS PAYMENTS', kr: '이오스 페이먼츠', tg: 'Safer, faster payments', cat: '결제 · 핀테크', img: 'img/web/pf15.jpg', w: 1304, h: 5015, scroll: true },
+  { en: 'GUNTOO', kr: '건투', tg: 'Wishing you Guntoo', cat: '스포츠 용품', img: 'img/pf2.jpg', w: 1000, h: 2168, scroll: true },
+  { en: 'GH PARTNERS', kr: 'GH 파트너스', tg: 'Innovation beyond limits', cat: '금융', img: 'img/pf3.jpg', w: 1000, h: 4231, scroll: true },
+  { en: 'MYUNG SUN', kr: '명선교회', tg: 'Love God, love neighbors', cat: '종교 · 단체', img: 'img/pf4.jpg', w: 1000, h: 2862, scroll: true },
+  { en: 'EHC', kr: '환경보건통합정보시스템', tg: 'Environmental health for everyone', cat: '공공기관', img: 'img/web/pf6.jpg', w: 818, h: 2185, scroll: true },
+  { en: 'SUJI BANGJU', kr: '수지방주교회', tg: 'A church for the neighborhood', cat: '종교 · 단체', img: 'img/web/pf7.jpg', w: 1000, h: 2103, scroll: true },
+  { en: 'ENV RELIEF', kr: '환경피해구제 통합지원 서비스', tg: 'One-stop relief support', cat: '공공기관', img: 'img/web/pf8.jpg', w: 1000, h: 1692, scroll: true },
+  { en: 'OHJIC', kr: '오직', tg: 'Digital tools for churches', cat: 'IT 서비스', img: 'img/web/pf9.jpg', w: 1000, h: 3424, scroll: true },
+  { en: 'KIDS SPACE', kr: '어린이활동공간', tg: 'Safer spaces for children', cat: '공공기관', img: 'img/web/pf12.jpg', w: 1000, h: 1533, scroll: true },
+];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+document.getElementById('works').innerHTML = works.map((w, i) => `
+  <a class="card${i >= 8 ? ' extra' : ''}" data-aos="fade-up" href="#work">
+    ${w.layer ? `<div class="shot layer"><div class="kv"><img class="kv-bg" src="${w.img}" alt="${esc(w.en)} 사이트 화면" loading="lazy"><img class="kv-fg" src="${w.fg}" alt="" aria-hidden="true" loading="lazy"></div></div>` : `<div class="shot ${w.scroll ? 'scroll' : 'static'}" data-r="${w.h / w.w}"><img src="${w.img}" width="${w.w}" height="${w.h}" alt="${esc(w.en)} 사이트 화면" loading="lazy"></div>`}
+    <div class="meta"><div><p class="nm">${esc(w.en)}<small>${esc(w.kr)}</small></p><p class="tg">${esc(w.tg)}</p></div><span class="cat">${esc(w.cat)}</span></div>
+  </a>`).join('');
+const fitShots = () => {
+  for (const s of document.querySelectorAll('.shot.scroll')) {
+    const bw = s.clientWidth, bh = s.clientHeight, ih = bw * +s.dataset.r;
+    const dist = Math.max(0, ih - bh);
+    s.style.setProperty('--dist', -dist + 'px');
+    s.style.setProperty('--dur', Math.max(8, dist / 70) + 's');
+  }
+};
+const fitPans = () => {
+  for (const s of document.querySelectorAll('.shot.hpan')) {
+    const img = s.querySelector('img'), iw = s.clientHeight * img.naturalWidth / img.naturalHeight;
+    const dist = Math.max(0, iw - s.clientWidth);
+    s.style.setProperty('--dist', -dist + 'px'); s.style.setProperty('--dur', Math.max(4, dist / 70) + 's');
+  }
+};
+document.querySelectorAll('.shot.hpan img').forEach(i => i.complete ? fitPans() : i.addEventListener('load', fitPans));
+new ResizeObserver(fitPans).observe(document.getElementById('works'));
+(() => {
+  const PAGE = 8, btn = document.getElementById('moreWorks'), label = btn.firstChild, cnt = btn.querySelector('b');
+  const hidden = () => document.querySelectorAll('#works .card.extra:not(.shown)');
+  const sync = () => { const n = hidden().length; label.textContent = n ? '포트폴리오 더보기 ' : '접기 '; cnt.textContent = n ? '+' + Math.min(PAGE, n) : '−'; btn.setAttribute('aria-expanded', !n); };
+  if (!hidden().length) { btn.remove(); return; }
+  sync();
+  btn.addEventListener('click', () => {
+    const h = [...hidden()];
+    if (h.length) { h.slice(0, PAGE).forEach(c => c.classList.add('shown')); fitShots(); fitPans(); if (window.AOS) AOS.refresh(); }
+    else { document.querySelectorAll('#works .card.shown').forEach(c => c.classList.remove('shown')); document.getElementById('work').scrollIntoView({ block: 'start' }); }
+    sync();
+  });
+})();
+const ro2 = new ResizeObserver(fitShots); ro2.observe(document.getElementById('works'));
+
+/* Curriculum tabs */
+const tracks = [
+  { id: 'a', tab: 'Track A · SNS 콘텐츠', goal: '매번 디자인을 외주 맡기지 않고 직접 홍보하기', steps: [['우리 브랜드의 디자인 방향', '레퍼런스 수집, 컬러, 서체'], ['AI 이미지 제작', '제품 연출 사진, 이미지 만들고 고치기'], ['SNS 콘텐츠 제작', '홍보 이미지, 카드뉴스'], ['콘텐츠 제작 시스템', '다시 쓰는 디자인 템플릿 만들기']], out: 'SNS 콘텐츠 3종 · 브랜드 비주얼 가이드 · 재사용 템플릿' },
+  { id: 'b', tab: 'Track B · 웹사이트', goal: '코딩 없이 내 사업의 홈페이지를 직접 만들고 배포하기', steps: [['홈페이지 기획', '목적, 고객, 페이지 구조'], ['홈페이지 디자인', '레퍼런스, 이미지, 카피라이팅'], ['AI 웹사이트 제작', '말로 지시해서 웹사이트 만들고 고치기'], ['실제 홈페이지 운영', '모바일 검수, 배포, 문의 연결']], out: '실제 접속 가능한 1페이지 홈페이지' },
+  { id: 'c', tab: 'Track C · 인쇄 홍보물', goal: '내 사업에 필요한 오프라인 홍보물을 직접 만들기', steps: [['디자인과 인쇄 기초', '판형, 해상도, 컬러, 재단'], ['이미지와 문구 제작', 'AI 이미지, 홍보 카피'], ['홍보물 디자인', '메뉴판, 리플렛, 전단지 중 선택'], ['인쇄 발주', '최종 검수, 인쇄용 파일 만들기']], out: '실제 인쇄 가능한 홍보물 · 수정용 템플릿' },
+];
+const tabsEl = document.getElementById('tabs'), panelsEl = document.getElementById('panels');
+tabsEl.innerHTML = tracks.map(t => `<button role="tab" id="tab-${t.id}" aria-controls="pn-${t.id}" aria-selected="false" tabindex="-1">${t.tab}</button>`).join('');
+panelsEl.innerHTML = tracks.map(t => `<div class="panel" role="tabpanel" id="pn-${t.id}" aria-labelledby="tab-${t.id}" hidden>
+  <p class="lb">${t.tab.toUpperCase().replace(' · ', ' — ')}</p><h3>${t.goal}</h3>
+  <ol class="steps">${t.steps.map((s, i) => `<li><span class="num">${i + 1}</span><div><b>${i + 1}주차 · ${s[0]}</b><span>${s[1]}</span></div></li>`).join('')}</ol>
+  <div class="result"><b>최종 결과물</b><span>${t.out}</span></div></div>`).join('');
+const select = id => {
+  for (const t of tracks) {
+    const on = t.id === id, b = document.getElementById('tab-' + t.id);
+    b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+    document.getElementById('pn-' + t.id).hidden = !on;
+  }
+  try { localStorage.setItem('fs-track', id); } catch (e) {}
+  if (typeof runSteps === 'function') runSteps();
+};
+tabsEl.addEventListener('click', e => { const b = e.target.closest('button'); if (b) select(b.id.slice(4)); });
+tabsEl.addEventListener('keydown', e => {
+  if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+  const ids = tracks.map(t => t.id), cur = ids.indexOf(document.activeElement.id.slice(4));
+  const nx = ids[(cur + (e.key === 'ArrowRight' ? 1 : ids.length - 1)) % ids.length];
+  select(nx); document.getElementById('tab-' + nx).focus();
+});
+/* Curriculum steps: highlight week 1 → 4 in order, then loop */
+const STEP_MS = 1600; let stepT = null, curVis = false;
+panelsEl.style.setProperty('--fill', STEP_MS + 'ms');
+function runSteps() {
+  clearTimeout(stepT);
+  const panel = panelsEl.querySelector('.panel:not([hidden])'); if (!panel) return;
+  const lis = [...panel.querySelectorAll('.steps li')];
+  panelsEl.querySelectorAll('.steps li').forEach(li => li.classList.remove('on', 'done'));
+  if (!curVis) return;
+  let k = 0;
+  const next = () => {
+    lis.forEach((li, j) => { li.classList.toggle('done', j < k); li.classList.toggle('on', j === k); });
+    if (k < lis.length) { k++; stepT = setTimeout(next, STEP_MS); }
+    else stepT = setTimeout(() => runSteps(), STEP_MS * 1.5);
+  };
+  next();
+}
+new IntersectionObserver(([e]) => { curVis = e.isIntersecting; runSteps(); }, { threshold: .3 }).observe(panelsEl);
+let saved = 'b'; try { saved = localStorage.getItem('fs-track') || 'b'; } catch (e) {}
+select(tracks.some(t => t.id === saved) ? saved : 'b');
+
+/* Reveal on scroll + count up */
+const io = new IntersectionObserver(es => {
+  for (const e of es) if (e.isIntersecting) {
+    e.target.classList.add('in'); io.unobserve(e.target);
+  }
+}, { threshold: .15 });
+
+/* Stats: count up from 0 each time the row comes into view (staggered) */
+const nums = [...document.querySelectorAll('[data-n]')];
+if (!reduce && nums.length) {
+  let raf = 0;
+  const set = (n, v) => { n.textContent = v + n.dataset.u; };
+  nums.forEach(n => set(n, 0));
+  const run = () => {
+    cancelAnimationFrame(raf);
+    const t0 = performance.now(), DUR = 2000, GAP = 180;
+    const tick = t => {
+      let busy = false;
+      nums.forEach((n, i) => {
+        const p = Math.min(1, Math.max(0, (t - t0 - i * GAP) / DUR));
+        set(n, Math.round(+n.dataset.n * (1 - (1 - p) ** 4)));
+        if (p < 1) busy = true;
+      });
+      if (busy) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  };
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting) run(); else { cancelAnimationFrame(raf); nums.forEach(n => set(n, 0)); }
+  }, { threshold: .6 }).observe(nums[0].closest('.stats'));
+}
+for (const el of document.querySelectorAll('.rv')) io.observe(el);
+
+/* Form (no backend yet) */
+const form = document.getElementById('form'), err = document.getElementById('err'), ok = document.getElementById('ok');
+form.addEventListener('submit', e => {
+  e.preventDefault(); ok.innerHTML = '';
+  const f = form.elements;
+  if (!f.track.value) { err.textContent = '관심 과정을 선택해 주세요.'; f.track.focus(); return; }
+  if (!f.name.value.trim()) { err.textContent = '이름을 입력해 주세요.'; f.name.focus(); return; }
+  if (!/^[0-9\-+\s]{9,}$/.test(f.tel.value.trim())) { err.textContent = '연락처를 확인해 주세요.'; f.tel.focus(); return; }
+  if (!f.agree.checked) { err.textContent = '개인정보 수집·이용에 동의해 주세요.'; f.agree.focus(); return; }
+  err.textContent = '';
+  ok.innerHTML = '<p class="ok">입력은 확인했어요. 아직 접수 기능이 연결되지 않아서 내용은 전송되지 않았어요. 실제 페이지에서는 이 자리에 구글 폼이나 Tally 같은 접수 도구를 연결해요.</p>';
+});
+}
+</script>
+<script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
+<script>
+/* AOS: stagger siblings, then init */
+document.querySelectorAll('[data-aos]').forEach(el => {
+  if (el.hasAttribute('data-aos-delay')) return;
+  const sib = [...el.parentElement.children].filter(c => c.hasAttribute('data-aos'));
+  if (sib.length > 1) el.setAttribute('data-aos-delay', Math.min(sib.indexOf(el), 4) * 100);
+});
+if (window.AOS) AOS.init({ duration: 800, easing: 'ease-out-cubic', once: true, offset: 80, disable: () => matchMedia('(prefers-reduced-motion: reduce)').matches });
+else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('data-aos'));
+</script>
+<button class="totop" id="toTop" type="button" aria-label="맨 위로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<style>
+.totop{position:fixed;right:clamp(16px,3vw,32px);bottom:clamp(16px,3vw,32px);z-index:90;width:52px;height:52px;border-radius:50%;border:0;background:var(--p);color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 24px rgba(47,107,255,.35);opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .3s,transform .3s,visibility .3s,background .2s}
+.totop.on{opacity:1;visibility:visible;transform:none}
+.totop:hover{background:var(--pd)}
+.totop svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+</style>
+<script>
+(() => {
+  const b = document.getElementById('toTop');
+  const t = () => b.classList.toggle('on', scrollY > 600);
+  addEventListener('scroll', t, { passive: true }); t();
+  b.addEventListener('click', () => scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+})();
+</script>
+<script>
+(() => {
+  const cards = [...document.querySelectorAll('.ways .way')]; if (!cards.length) return;
+  let i = -1, timer = null, hold = false;
+  const set = k => { i = k; cards.forEach((c, n) => c.classList.toggle('hl', n === k)); };
+  const next = () => { if (!hold) set((i + 1) % cards.length); };
+  const start = () => { if (timer) return; next(); timer = setInterval(next, 2200); };
+  const stop = () => { clearInterval(timer); timer = null; };
+  new IntersectionObserver(([e]) => e.isIntersecting ? start() : stop(), { threshold: .4 }).observe(cards[0].parentElement);
+  cards.forEach((c, n) => { c.addEventListener('mouseenter', () => { hold = true; set(n); }); c.addEventListener('mouseleave', () => { hold = false; }); });
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { stop(); set(2); }
+})();
+</script>
+<script>
+(() => {
+  const h = document.querySelector('.cta .typer'); if (!h) return;
+  const wrap = n => { [...n.childNodes].forEach(c => {
+    if (c.nodeType === 3) { const f = document.createDocumentFragment();
+      c.textContent.split(/( )/).forEach(w => { if (!w) return; if (w === ' ') { f.appendChild(document.createTextNode(' ')); return; }
+        const wd = document.createElement('span'); wd.className = 'wd'; wd.setAttribute('aria-hidden', 'true');
+        [...w].forEach(t => { const sp = document.createElement('span'); sp.className = 'ch'; sp.textContent = t; wd.appendChild(sp); }); f.appendChild(wd); });
+      c.replaceWith(f); }
+    else if (c.nodeType === 1 && c.tagName !== 'BR') wrap(c);
+  }); };
+  wrap(h);
+  const chs = [...h.querySelectorAll('.ch')];
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { chs.forEach(c => c.classList.add('ty-on')); return; }
+  const run = () => { let i = 0; const step = () => {
+    chs.forEach(c => c.classList.remove('ty-cur'));
+    if (i < chs.length) { chs[i].classList.add('ty-on', 'ty-cur'); i++; setTimeout(step, chs[i - 1].parentNode.lastChild === chs[i - 1] ? 140 : 75); }
+    else chs[chs.length - 1].classList.add('ty-cur');
+  }; step(); };
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(); } }, { threshold: .6 });
+  io.observe(h);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# 페이지에서 안 쓰는 원본 이미지 (웹용은 img/web/)
+img/pf1.jpg
+img/pf10.png
+img/pf11.png
+img/pf11-bg.png
+img/pf11-card.png
+img/pf12.png
+img/pf13.png
+img/pf14.png
+img/pf15.png
+img/pf16.png
+img/pf5.jpg
+img/pf6.png
+img/pf7.jpg
+img/pf8.png
+img/pf9.jpg
+img/web/pf11.jpg
+index.backup.html
+.DS_Store
+Thumbs.db
