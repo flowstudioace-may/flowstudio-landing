@@ -1,0 +1,5 @@
+{
+  "rewrites": [
+    { "source": "/", "has": [{ "type": "host", "value": "flowstudio-designer.vercel.app" }], "destination": "/designer/index.html" }
+  ]
+}
