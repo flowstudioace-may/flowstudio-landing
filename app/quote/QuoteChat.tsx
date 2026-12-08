@@ -1,0 +1,324 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import type { Answers } from "@/lib/pricing";
+import { activeQuestions, answerLabel, type Question } from "@/lib/questions";
+import QuoteSheet from "./QuoteSheet";
+
+const GREETING =
+  "안녕하세요, FLOW STUDIO 견적 도우미 플로우예요. 저는 AI가 아니라 정해진 질문을 드리는 도우미예요. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.";
+
+const STORY_RETRY = "조금만 더 알려주세요. 누구를 위한, 어떤 느낌의 브랜드인지 적어 주시면 시안 방향을 잡기 좋아요.";
+
+type Phase = "chat" | "quote";
+
+export default function QuoteChat() {
+  const [answers, setAnswers] = useState<Answers>({});
+  const [helps, setHelps] = useState<Record<string, string>>({});
+  const [phase, setPhase] = useState<Phase>("chat");
+  const bottomRef = useRef<HTMLDivElement>(null);
+
+  const questions = activeQuestions(answers);
+  const current = questions.find((q) => !(q.id in answers));
+  const answeredCount = questions.filter((q) => q.id in answers).length;
+  const progress = Math.round((answeredCount / questions.length) * 100);
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [answers, helps, phase]);
+
+  const answer = (q: Question, value: string | string[]) => {
+    setAnswers((prev) => ({ ...prev, [q.id]: value }));
+  };
+
+  const edit = (q: Question) => {
+    setPhase("chat");
+    setAnswers((prev) => {
+      const next = { ...prev };
+      delete next[q.id];
+      if (q.id === "brand_story") delete next.brand_story_unclear;
+      return next;
+    });
+    setHelps((prev) => {
+      const next = { ...prev };
+      delete next[q.id];
+      return next;
+    });
+  };
+
+  const restart = () => {
+    setAnswers({});
+    setHelps({});
+    setPhase("chat");
+  };
+
+  if (phase === "quote") {
+    return (
+      <div className="mx-auto w-full max-w-3xl px-4 py-8">
+        <QuoteSheet answers={answers} />
+        <div className="no-print mt-6 flex flex-wrap gap-3">
+          <button
+            onClick={() => setPhase("chat")}
+            className="rounded-full border border-line px-5 py-2.5 text-sm hover:bg-tint"
+          >
+            답변 고치기
+          </button>
+          <button
+            onClick={() => window.print()}
+            className="rounded-full border border-line px-5 py-2.5 text-sm hover:bg-tint"
+          >
+            인쇄·PDF로 저장
+          </button>
+          <button onClick={restart} className="px-3 py-2.5 text-sm text-soft underline">
+            처음부터 다시
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4">
+      {/* 진행률 */}
+      <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
+        <div className="flex items-center justify-between text-xs text-soft">
+          <span>견적 질문</span>
+          <span>{current ? `${progress}%` : "100%"}</span>
+        </div>
+        <div className="mt-2 h-1 overflow-hidden rounded-full bg-tint">
+          <div
+            className="h-full bg-accent transition-all duration-500"
+            style={{ width: `${current ? progress : 100}%` }}
+          />
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 pb-10">
+        <Bot>{GREETING}</Bot>
+
+        {questions.map((q) => {
+          const isCurrent = q === current;
+          const answered = q.id in answers;
+          if (!answered && !isCurrent) return null;
+          // 답을 고치는 중이면, 고치는 질문 뒤의 답은 잠시 숨겨요 (답은 그대로 남아 있어요)
+          if (current && questions.indexOf(q) > questions.indexOf(current)) return null;
+          return (
+            <div key={q.id} className="flex flex-col gap-3">
+              <Bot>{q.text}</Bot>
+              {helps[q.id] && <Bot>{helps[q.id]}</Bot>}
+              {answered && (
+                <User onEdit={() => edit(q)}>{answerLabel(q, answers[q.id])}</User>
+              )}
+              {isCurrent && (
+                <AnswerInput
+                  key={q.id}
+                  question={q}
+                  onAnswer={(v) => answer(q, v)}
+                  onHelp={(text) => setHelps((prev) => ({ ...prev, [q.id]: text }))}
+                  onStoryRetry={() => setHelps((prev) => ({ ...prev, [q.id]: STORY_RETRY }))}
+                  storyRetried={helps[q.id] === STORY_RETRY}
+                  onStoryUnclear={() => setAnswers((prev) => ({ ...prev, brand_story_unclear: "yes" }))}
+                />
+              )}
+            </div>
+          );
+        })}
+
+        {!current && (
+          <Summary answers={answers} questions={questions} onConfirm={() => setPhase("quote")} />
+        )}
+        <div ref={bottomRef} />
+      </div>
+    </div>
+  );
+}
+
+function Bot({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="max-w-[85%] self-start rounded-2xl rounded-tl-sm border border-line bg-tint px-4 py-3 text-[15px] leading-relaxed">
+      {children}
+    </div>
+  );
+}
+
+function User({ children, onEdit }: { children: React.ReactNode; onEdit: () => void }) {
+  return (
+    <div className="flex items-center gap-2 self-end">
+      <button onClick={onEdit} className="text-xs text-soft underline-offset-2 hover:underline">
+        수정
+      </button>
+      <div className="max-w-[80vw] rounded-2xl rounded-tr-sm bg-foreground px-4 py-3 text-[15px] text-background sm:max-w-md">
+        {children}
+      </div>
+    </div>
+  );
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function AnswerInput({
+  question: q,
+  onAnswer,
+  onHelp,
+  onStoryRetry,
+  storyRetried,
+  onStoryUnclear,
+}: {
+  question: Question;
+  onAnswer: (v: string | string[]) => void;
+  onHelp: (text: string) => void;
+  onStoryRetry: () => void;
+  storyRetried: boolean;
+  onStoryUnclear: () => void;
+}) {
+  const [text, setText] = useState("");
+  const [picked, setPicked] = useState<string[]>([]);
+  const [error, setError] = useState("");
+
+  if (q.type === "single") {
+    return (
+      <div className="flex flex-wrap justify-end gap-2">
+        {q.options!.map((o) => (
+          <Chip key={o.value} onClick={() => (o.help ? onHelp(o.help) : onAnswer(o.value))}>
+            {o.label}
+          </Chip>
+        ))}
+      </div>
+    );
+  }
+
+  if (q.type === "multi") {
+    const toggle = (v: string) => {
+      setPicked((prev) => {
+        if (v === "none") return prev.includes("none") ? [] : ["none"];
+        const base = prev.filter((x) => x !== "none");
+        return base.includes(v) ? base.filter((x) => x !== v) : [...base, v];
+      });
+    };
+    return (
+      <div className="flex flex-col items-end gap-3">
+        <div className="flex flex-wrap justify-end gap-2">
+          {q.options!.map((o) => (
+            <Chip key={o.value} active={picked.includes(o.value)} onClick={() => toggle(o.value)}>
+              {o.label}
+            </Chip>
+          ))}
+        </div>
+        <button
+          disabled={picked.length === 0}
+          onClick={() => onAnswer(picked)}
+          className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-30"
+        >
+          다음
+        </button>
+      </div>
+    );
+  }
+
+  const submit = () => {
+    const v = text.trim();
+    if (!v) return setError("내용을 적어 주세요.");
+    if (q.type === "email" && !EMAIL_RE.test(v)) return setError("이메일 형식을 확인해 주세요.");
+    // 브랜드 소개가 너무 짧으면 한 번만 다시 묻고, 그래도 짧으면 받은 그대로 저장 (06 문서 3-6)
+    if (q.id === "brand_story" && v.length < 10) {
+      if (!storyRetried) {
+        setText("");
+        setError("");
+        return onStoryRetry();
+      }
+      onStoryUnclear();
+    }
+    onAnswer(v);
+  };
+
+  return (
+    <div className="flex flex-col items-end gap-2">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          submit();
+        }}
+        className="flex w-full max-w-md gap-2"
+      >
+        <input
+          autoFocus
+          type={q.type === "email" ? "email" : "text"}
+          value={text}
+          onChange={(e) => {
+            setText(e.target.value);
+            setError("");
+          }}
+          placeholder={q.placeholder}
+          className="min-w-0 flex-1 rounded-full border border-line bg-tint px-4 py-2.5 text-[15px] text-foreground outline-none placeholder:text-soft focus:border-foreground"
+        />
+        <button type="submit" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white">
+          보내기
+        </button>
+      </form>
+      {q.skipLabel && (
+        <button onClick={() => onAnswer("")} className="text-sm text-soft underline">
+          {q.skipLabel}
+        </button>
+      )}
+      {error && <p className="text-sm text-accent">{error}</p>}
+    </div>
+  );
+}
+
+function Chip({
+  children,
+  onClick,
+  active,
+}: {
+  children: React.ReactNode;
+  onClick: () => void;
+  active?: boolean;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-full border px-4 py-2 text-sm transition ${
+        active
+          ? "border-foreground bg-foreground text-background"
+          : "border-line bg-tint hover:border-foreground"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function Summary({
+  answers,
+  questions,
+  onConfirm,
+}: {
+  answers: Answers;
+  questions: Question[];
+  onConfirm: () => void;
+}) {
+  const name = String(answers.client_name ?? "");
+  return (
+    <div className="flex flex-col gap-3">
+      <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 위 답변의 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
+      <div className="rounded-2xl border border-line bg-tint p-5">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          {questions
+            .filter((q) => q.id !== "client_name" && q.id !== "email")
+            .map((q) => (
+              <div key={q.id} className="contents">
+                <dt className="text-soft">{q.summaryLabel}</dt>
+                <dd>{answerLabel(q, answers[q.id])}</dd>
+              </div>
+            ))}
+        </dl>
+      </div>
+      <button
+        onClick={onConfirm}
+        className="self-end rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white"
+      >
+        맞아요, 견적 받을게요
+      </button>
+    </div>
+  );
+}

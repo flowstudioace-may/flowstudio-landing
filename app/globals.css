@@ -1,0 +1,131 @@
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css");
+@import "tailwindcss";
+
+/* FLOW STUDIO 색 — docs/컬러.json (Flow Studio Landing) 테마 */
+:root {
+  --background: #f4f6f8; /* neutral.surface */
+  --background-tint: #e8e9fb; /* accent.chip */
+  --foreground: #252525; /* neutral.text */
+  --foreground-soft: rgba(37, 37, 37, 0.65); /* neutral.text 65% */
+  --line: #e3e6ec; /* neutral.line */
+  --accent: #2f6bff; /* primary.base */
+  --accent-hover: #4a80ff; /* primary.hover */
+  --accent-dark: #1d4ed8; /* primary.dark */
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-tint: var(--background-tint);
+  --color-foreground: var(--foreground);
+  --color-soft: var(--foreground-soft);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-dark: var(--accent-dark);
+  --font-display: var(--font-montserrat), "Pretendard Variable", Pretendard, sans-serif;
+  --font-accent: var(--font-lora), Georgia, serif;
+  --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
+    "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  word-break: keep-all;
+}
+
+/* 어두운 테마: 홈·포트폴리오처럼 <main className="dark-page">가 있는 화면은 메뉴·푸터까지 어둡게 바뀌어요 */
+body:has(.dark-page) {
+  --background: #07080b;
+  --background-tint: rgba(255, 255, 255, 0.04);
+  --foreground: #ffffff;
+  --foreground-soft: rgba(255, 255, 255, 0.58);
+  --line: rgba(255, 255, 255, 0.1);
+  color-scheme: dark;
+}
+
+/* 견적서는 어두운 화면 안에서도 흰 종이처럼 보여요 (글자색을 밝은 테마로 되돌림) */
+.paper {
+  --background: #f4f6f8;
+  --background-tint: #e8e9fb;
+  --foreground: #252525;
+  --foreground-soft: rgba(37, 37, 37, 0.65);
+  --line: #e3e6ec;
+  color: var(--foreground);
+  color-scheme: light;
+}
+
+/* 그라데이션 글자 (강조 문장) */
+.text-grad {
+  background: linear-gradient(90deg, #a99bff 0%, #6b95ff 45%, #36c2ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 오로라 배경 카드 */
+.aurora {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 100%, rgba(54, 194, 255, 0.55), transparent 55%),
+    radial-gradient(90% 80% at 15% 110%, rgba(47, 107, 255, 0.55), transparent 60%),
+    radial-gradient(80% 70% at 0% 0%, rgba(84, 52, 180, 0.6), transparent 60%),
+    #0d0f1a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* 첫 화면 뒤 은은한 빛 */
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 50% 55%, rgba(47, 107, 255, 0.22), transparent 70%),
+    radial-gradient(30% 30% at 62% 40%, rgba(169, 155, 255, 0.14), transparent 70%);
+}
+
+/* 견적 버튼 주변으로 은은하게 퍼지는 빛 */
+.fab-ping {
+  animation: fab-ping 2.4s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+@keyframes fab-ping {
+  75%,
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab-ping {
+    animation: none;
+    opacity: 0;
+  }
+}
+
+/* 흐르는 슬로건 띠 */
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 40s linear infinite;
+}
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+}

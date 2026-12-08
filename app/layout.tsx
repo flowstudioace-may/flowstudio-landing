@@ -1,0 +1,44 @@
+import type { Metadata } from "next";
+import { Lora, Montserrat } from "next/font/google";
+import { Suspense } from "react";
+import CursorRipple from "./CursorRipple";
+import QuoteFab from "./QuoteFab";
+import SiteHeader from "./SiteHeader";
+import "./globals.css";
+
+// 브랜드 글꼴: 영문 라벨·슬로건은 Montserrat, 강조 단어는 Lora 이탤릭 (docs/컬러.json)
+const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
+const lora = Lora({ subsets: ["latin"], style: "italic", weight: "600", variable: "--font-lora", display: "swap" });
+
+export const metadata: Metadata = {
+  // 배포 주소 (공유 미리보기 이미지 주소를 만들 때 써요)
+  metadataBase: new URL("https://flowstudio-web.vercel.app"),
+  title: {
+    default: "FLOW STUDIO · 1인 웹스튜디오",
+    template: "%s · FLOW STUDIO",
+  },
+  description: "실무 6년 차 웹 디자이너가 운영하는 1인 웹스튜디오 FLOW STUDIO. 포트폴리오를 보고 몇 가지 질문에 답하면 견적서를 바로 받을 수 있어요.",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html lang="ko" className={`h-full antialiased ${montserrat.variable} ${lora.variable}`}>
+      <body className="min-h-full flex flex-col">
+        {/* 나중에 /q/[번호] 같은 주소가 생겨도 빌드가 멈추지 않도록 Suspense로 감싸요 */}
+        <Suspense fallback={<div className="h-14 border-b border-line" />}>
+          <SiteHeader />
+        </Suspense>
+        {children}
+        <Suspense>
+          <QuoteFab />
+        </Suspense>
+        <CursorRipple />
+        <footer className="no-print border-t border-line">
+          <div className="mx-auto max-w-6xl px-4 py-8 text-xs text-soft sm:px-6">
+            © FLOW STUDIO
+          </div>
+        </footer>
+      </body>
+    </html>
+  );
+}
