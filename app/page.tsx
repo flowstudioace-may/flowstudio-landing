@@ -34,21 +34,23 @@ const btnLine =
 export default function Home() {
   return (
     <main className="dark-page flex-1">
-      {/* 첫 화면 */}
+      {/* 첫 화면: 슬로건 */}
       <section className="relative isolate overflow-hidden">
         <div className="hero-glow -z-10" />
-        <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-5xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
-          <p className="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs text-soft">
-            1인 웹스튜디오 · Flow Studio
+        <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-6xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
+          <p className="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 font-display text-[11px] font-semibold tracking-[0.25em] text-soft">
+            FLOW STUDIO
           </p>
-          <h1 className="mt-8 text-4xl font-semibold leading-[1.2] tracking-tight sm:text-6xl">
-            <span className="inline-block">템플릿 말고,</span>{" "}
-            <span className="inline-block">우리 손님에게 맞춘</span>
+          <h1 className="mt-8 font-display text-[clamp(2.4rem,7vw,5.75rem)] font-bold leading-[1.05] tracking-[-0.03em]">
+            We dive into
             <br />
-            <span className="text-grad inline-block pb-1">브랜드다운 웹사이트</span>
+            your business
+            <br />
+            to make it{" "}
+            <em className="text-grad pr-2 font-accent font-semibold italic">flow</em>
           </h1>
-          <p className="mt-6 max-w-md text-soft">
-            기획부터 디자인, 퍼블리싱까지 한 사람이 끝까지 만들어요.
+          <p className="mt-8 max-w-md text-soft">
+            사업을 깊이 들여다보고, 손님이 자연스럽게 흘러가는 웹사이트를 만들어요.
           </p>
           <div className="mt-10 flex flex-wrap justify-center gap-3">
             <Link href="/quote" className={btnSolid}>
@@ -61,16 +63,33 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 한 문장 소개 */}
-      <section className="mx-auto max-w-3xl px-4 py-28 text-center sm:px-6 md:py-40">
-        <h2 className="text-3xl font-semibold leading-snug tracking-tight sm:text-4xl">
-          디자인이 어려운 게 아니에요
+      {/* 흐르는 슬로건 띠 */}
+      <div aria-hidden className="overflow-hidden border-y border-line py-5">
+        <div className="marquee">
+          {[0, 1].map((k) => (
+            <p key={k} className="flex shrink-0 items-center font-display text-2xl font-semibold tracking-tight text-white/25 sm:text-3xl">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <span key={i} className="flex items-center">
+                  <span className="px-8">We dive into your business to make it</span>
+                  <span className="font-accent text-[#6b95ff] italic">flow</span>
+                  <span className="pl-8 text-[#2f6bff]">✦</span>
+                </span>
+              ))}
+            </p>
+          ))}
+        </div>
+      </div>
+
+      {/* 원칙 */}
+      <section className="mx-auto max-w-4xl px-4 py-28 text-center sm:px-6 md:py-40">
+        <p className="font-display text-xs font-semibold tracking-[0.3em] text-[#6b95ff]">PRINCIPLE</p>
+        <h2 className="mt-8 text-[clamp(1.9rem,4.6vw,3.5rem)] font-semibold leading-[1.3] tracking-tight">
+          복잡한 것들을 단순하게,
           <br />
-          <span className="text-grad">우리다움을 찾는 게 어려워요</span>
+          <span className="text-grad">단순한 것들을 감각적으로.</span>
         </h2>
         <p className="mx-auto mt-8 max-w-lg leading-relaxed text-soft">
-          Flow Studio는 브랜드 이야기와 손님을 먼저 들어요. 템플릿이 아닌 그 브랜드만의 컨셉을 잡고, 디자인한 사람이 직접
-          화면으로 옮겨요.
+          브랜드 이야기와 손님을 먼저 듣고, 꼭 필요한 것만 남겨요. 남은 것은 그 브랜드다운 감각으로 다듬어요.
         </p>
       </section>
 
@@ -111,16 +130,19 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 대표 작업 */}
+      {/* 프로젝트 */}
       <section className="mx-auto max-w-6xl px-4 pb-28 sm:px-6 md:pb-40">
         <div className="flex flex-wrap items-end justify-between gap-4">
-          <h2 className="text-3xl font-semibold tracking-tight sm:text-4xl">최근 작업</h2>
+          <div>
+            <p className="font-display text-xs font-semibold tracking-[0.3em] text-[#6b95ff]">PROJECTS</p>
+            <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">프로젝트</h2>
+          </div>
           <Link href="/portfolio" className="text-sm text-soft transition hover:text-white">
             전체 보기 →
           </Link>
         </div>
-        <div className="mt-12 grid gap-x-8 gap-y-14 sm:grid-cols-2">
-          {WORKS.slice(0, 4).map((w) => (
+        <div className="mt-10 grid gap-1 sm:grid-cols-2">
+          {WORKS.slice(0, 6).map((w) => (
             <WorkCard key={w.en} work={w} />
           ))}
         </div>
