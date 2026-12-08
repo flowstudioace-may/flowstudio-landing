@@ -1,3 +1,4 @@
+import HeroDots from "./HeroDots";
 import Image from "next/image";
 import Link from "next/link";
 import { PROJECTS } from "@/lib/projects";
@@ -36,7 +37,8 @@ export default function Home() {
     <main className="dark-page flex-1">
       {/* 첫 화면: 슬로건 */}
       <section className="relative isolate overflow-hidden">
-        <div className="hero-glow -z-10" />
+        <div className="hero-glow -z-10 opacity-60" />
+        <HeroDots />
         <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-6xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
           <p className="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 font-display text-[11px] font-semibold tracking-[0.25em] text-soft">
             FLOW STUDIO

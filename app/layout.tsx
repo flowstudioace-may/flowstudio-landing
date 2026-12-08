@@ -12,7 +12,7 @@ const lora = Lora({ subsets: ["latin"], style: "italic", weight: "600", variable
 
 export const metadata: Metadata = {
   // 배포 주소 (공유 미리보기 이미지 주소를 만들 때 써요)
-  metadataBase: new URL("https://flowstudio-web.vercel.app"),
+  metadataBase: new URL("https://flowstudio-landing-fawn.vercel.app"),
   title: {
     default: "FLOW STUDIO · 1인 웹스튜디오",
     template: "%s · FLOW STUDIO",

@@ -96,3 +96,22 @@ export const STUDIO_PROFILE = {
 ## 주의
 
 비밀 키(`.env.local`, API 키, 비밀번호)는 코드나 GitHub에 올리지 않아요. `.env.local`은 `.gitignore`로 제외돼 있어요.
+
+## 사이트 구조 (2026.12 합침)
+
+원래 저장소가 두 개였어요. 클래스 사이트(이 저장소, 정적 HTML)와 회사 사이트(`flowstudio_web`, Next.js)를 하나로 합쳤어요.
+
+**합친 이유**
+- **메뉴를 하나로:** 홈·포트폴리오·클래스·견적을 2depth 공통 메뉴로 묶었어요. 그런데 사이트가 두 주소로 나뉘어 있으면 메뉴를 누를 때마다 다른 사이트로 넘어가요. 한 주소 안에 있으면 손님이 길을 잃지 않아요.
+- **배포를 하나로:** 버셀 프로젝트 하나만 관리하면 되고, main에 올리면 전부 한 번에 반영돼요.
+- **브랜드를 하나로:** FLOW STUDIO 회사 사이트 안에 클래스가 들어가는 구조예요. 그래서 로고, 견적 버튼, 디자인이 어느 화면에서나 같아요.
+
+| 주소 | 화면 | 파일 |
+|---|---|---|
+| `/` | 홈 (내 소개) | `app/page.tsx` |
+| `/portfolio` | 포트폴리오 | `app/portfolio/` |
+| `/quote` | 견적 문의 | `app/quote/` |
+| `/class` | 웹사이트 제작반 (예전 `/`) | `public/class/index.html` |
+| `/class/designer` | 디자이너 원데이클래스 (예전 `/designer/`) | `public/class/designer/index.html` |
+
+예전 주소 `/designer`로 들어오면 `/class/designer`로 자동으로 넘어가요.
