@@ -142,9 +142,23 @@ export default function Home() {
           </Link>
         </div>
         <div className="mt-10 grid gap-1 sm:grid-cols-2">
-          {PROJECTS.filter((p) => p.featured).map((p) => (
-            <ProjectCard key={p.slug} project={p} />
-          ))}
+          {PROJECTS.filter((p) => p.featured)
+            .slice(0, 4)
+            .map((p) => (
+              <ProjectCard key={p.slug} project={p} />
+            ))}
+        </div>
+        <div className="mt-12 flex justify-center">
+          <Link
+            href="/portfolio"
+            className="group inline-flex items-center gap-3 rounded-full border border-white/20 px-8 py-4 text-sm font-semibold transition hover:border-white/50 hover:bg-white/5"
+          >
+            포트폴리오 더보기
+            <span className="font-display text-xs text-soft">+{PROJECTS.length - 4}</span>
+            <span aria-hidden className="transition group-hover:translate-x-1">
+              →
+            </span>
+          </Link>
         </div>
       </section>
 
