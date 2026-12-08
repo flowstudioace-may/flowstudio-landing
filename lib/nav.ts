@@ -1,4 +1,5 @@
 // 사이트 메뉴 (2depth)
+// 견적 문의는 메뉴 대신 오른쪽 아래 떠 있는 버튼(app/QuoteFab.tsx)으로 보여줘요.
 // 클래스 사이트(flowstudio-landing)의 메뉴도 같은 구조예요. 메뉴를 바꾸면 그쪽 index.html, designer/index.html도 같이 바꿔 주세요.
 
 /** 수업(Class) 사이트 주소 */
@@ -19,5 +20,4 @@ export const NAV: NavItem[] = [
       { href: `${CLASS_URL}/designer/`, label: "디자이너 원데이클래스", desc: "하루 과정" },
     ],
   },
-  { label: "견적 문의", href: "/quote" },
 ];

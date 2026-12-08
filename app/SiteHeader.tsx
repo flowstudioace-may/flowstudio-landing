@@ -102,15 +102,6 @@ export default function SiteHeader() {
                   </div>
                 </div>
               </div>
-            ) : item.href === "/quote" ? (
-              <Link
-                key={item.href}
-                href={item.href}
-                aria-current={isActive(item.href) ? "page" : undefined}
-                className="rounded-full bg-accent px-4 py-2 font-semibold text-white transition hover:bg-accent-hover"
-              >
-                {item.label}
-              </Link>
             ) : (
               <Link
                 key={item.href}
@@ -159,15 +150,6 @@ export default function SiteHeader() {
                 </a>
               ))}
             </div>
-          ) : item.href === "/quote" ? (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={closeAll}
-              className="mt-5 block rounded-full bg-accent py-3.5 text-center font-semibold text-white"
-            >
-              {item.label}
-            </Link>
           ) : (
             <Link
               key={item.href}

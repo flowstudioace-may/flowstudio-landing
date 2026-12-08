@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import QuoteFab from "./QuoteFab";
 import SiteHeader from "./SiteHeader";
 import "./globals.css";
 
@@ -20,6 +21,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
         </Suspense>
         {children}
+        <Suspense>
+          <QuoteFab />
+        </Suspense>
         <footer className="no-print border-t border-line">
           <div className="mx-auto max-w-6xl px-4 py-8 text-xs text-soft sm:px-6">
             © FLOW STUDIO
