@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { WORKS } from "@/lib/portfolio";
-import WorkCard from "../WorkCard";
+import { PROJECTS } from "@/lib/projects";
+import ProjectCard from "../ProjectCard";
 
 export const metadata: Metadata = {
   title: "포트폴리오",
-  description: "FLOW STUDIO가 디자인하고 직접 만든 웹사이트 작업이에요.",
+  description: "FLOW STUDIO의 웹·앱·키오스크·디자인 시스템 프로젝트예요.",
 };
 
 export default function PortfolioPage() {
@@ -15,22 +15,22 @@ export default function PortfolioPage() {
         <div className="hero-glow -z-10 opacity-60" />
         <div className="mx-auto max-w-3xl px-4 pb-20 pt-24 text-center sm:px-6 md:pb-28 md:pt-32">
           <p className="mx-auto w-fit rounded-full border border-white/15 bg-white/5 px-4 py-1.5 font-display text-[11px] font-semibold tracking-[0.25em] text-soft">
-            PROJECTS · {WORKS.length}
+            PROJECTS · {PROJECTS.length}
           </p>
           <h1 className="mt-8 text-4xl font-semibold leading-[1.2] tracking-tight sm:text-5xl">
-            템플릿 없이,
+            복잡한 문제를
             <br />
-            <span className="text-grad">컨셉에 맞춰 만든 사이트</span>
+            <span className="text-grad">단순하고 감각적으로</span>
           </h1>
           <p className="mx-auto mt-6 max-w-md text-soft">
-            브랜드마다 컨셉을 먼저 잡고 디자인했어요. 타일에 마우스를 올리면 사이트 전체 화면을 볼 수 있어요.
+            웹사이트, 앱, 키오스크, 디자인 시스템까지. 표지를 누르면 프로젝트 장표를 볼 수 있어요.
           </p>
         </div>
       </section>
 
       <section className="mx-auto grid max-w-6xl gap-1 px-4 pb-28 sm:grid-cols-2 sm:px-6 md:pb-40">
-        {WORKS.map((w, i) => (
-          <WorkCard key={w.en} work={w} priority={i < 2} />
+        {PROJECTS.map((p, i) => (
+          <ProjectCard key={p.slug} project={p} priority={i < 2} />
         ))}
         {/* 마지막 칸: 견적 안내 타일 */}
         <Link

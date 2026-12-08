@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Lora, Montserrat } from "next/font/google";
 import { Suspense } from "react";
+import CursorRipple from "./CursorRipple";
 import QuoteFab from "./QuoteFab";
 import SiteHeader from "./SiteHeader";
 import "./globals.css";
@@ -10,6 +11,8 @@ const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat
 const lora = Lora({ subsets: ["latin"], style: "italic", weight: "600", variable: "--font-lora", display: "swap" });
 
 export const metadata: Metadata = {
+  // 배포 주소 (공유 미리보기 이미지 주소를 만들 때 써요)
+  metadataBase: new URL("https://flowstudio-web.vercel.app"),
   title: {
     default: "FLOW STUDIO · 1인 웹스튜디오",
     template: "%s · FLOW STUDIO",
@@ -29,6 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense>
           <QuoteFab />
         </Suspense>
+        <CursorRipple />
         <footer className="no-print border-t border-line">
           <div className="mx-auto max-w-6xl px-4 py-8 text-xs text-soft sm:px-6">
             © FLOW STUDIO

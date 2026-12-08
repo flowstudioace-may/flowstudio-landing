@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
-import { WORKS } from "@/lib/portfolio";
-import WorkCard from "./WorkCard";
+import { PROJECTS } from "@/lib/projects";
+import ProjectCard from "./ProjectCard";
 
 const PROFILE = [
   "실무 6년 차 웹 디자이너·퍼블리셔",
@@ -142,8 +142,8 @@ export default function Home() {
           </Link>
         </div>
         <div className="mt-10 grid gap-1 sm:grid-cols-2">
-          {WORKS.slice(0, 6).map((w) => (
-            <WorkCard key={w.en} work={w} />
+          {PROJECTS.filter((p) => p.featured).map((p) => (
+            <ProjectCard key={p.slug} project={p} />
           ))}
         </div>
       </section>
