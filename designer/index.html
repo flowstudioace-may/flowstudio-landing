@@ -57,11 +57,11 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 </style>
 <header class="gnb" id="gnb"><div class="wrap">
   <a class="logo" href="https://flowstudio-web.vercel.app/">FLOW STUDIO</a>
-  <nav class="menu" aria-label="주요 메뉴"><a href="https://flowstudio-web.vercel.app/">홈</a><a href="https://flowstudio-web.vercel.app/portfolio">포트폴리오</a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="https://flowstudio-landing-fawn.vercel.app/">웹사이트 제작반<small>4주 16시간 과정</small></a><a href="https://flowstudio-landing-fawn.vercel.app/designer/" aria-current="page">디자이너 원데이클래스<small>하루 과정</small></a></div></div><a href="https://flowstudio-web.vercel.app/quote">견적 문의</a></nav>
+  <nav class="menu" aria-label="주요 메뉴"><a href="https://flowstudio-web.vercel.app/">홈</a><a href="https://flowstudio-web.vercel.app/portfolio">포트폴리오</a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="https://flowstudio-landing-fawn.vercel.app/">웹사이트 제작반<small>4주 16시간 과정</small></a><a href="https://flowstudio-landing-fawn.vercel.app/designer/" aria-current="page">디자이너 원데이클래스<small>하루 과정</small></a></div></div></nav>
   <a class="btn btn-p" href="#apply">신청하기</a>
   <button class="hbg" id="hbg" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
 </div>
-<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="https://flowstudio-web.vercel.app/">홈</a><a href="https://flowstudio-web.vercel.app/portfolio">포트폴리오</a><p class="mgrp">클래스</p><a class="sub" href="https://flowstudio-landing-fawn.vercel.app/">웹사이트 제작반</a><a class="sub" href="https://flowstudio-landing-fawn.vercel.app/designer/" aria-current="page">디자이너 원데이클래스</a><a href="https://flowstudio-web.vercel.app/quote">견적 문의</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
+<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="https://flowstudio-web.vercel.app/">홈</a><a href="https://flowstudio-web.vercel.app/portfolio">포트폴리오</a><p class="mgrp">클래스</p><a class="sub" href="https://flowstudio-landing-fawn.vercel.app/">웹사이트 제작반</a><a class="sub" href="https://flowstudio-landing-fawn.vercel.app/designer/" aria-current="page">디자이너 원데이클래스</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
 </header>
 <nav class="snav" id="snav" aria-label="이 페이지 바로가기"><a href="#problem"><span>고민</span></a><a href="#way"><span>수업 소개</span></a><a href="#work"><span>포트폴리오</span></a><a href="#curriculum"><span>타임테이블</span></a><a href="#price"><span>수강료</span></a><a href="#faq"><span>FAQ</span></a><a href="#apply"><span>신청</span></a></nav>
 <style>
@@ -1110,5 +1110,21 @@ else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('d
   addEventListener('resize', upd); upd();
 })();
 </script>
+<a class="qfab" href="https://flowstudio-web.vercel.app/quote"><span class="qfab-t"><b>견적 받기</b><small>질문에 답하면 바로 나와요</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
+<style>
+/* ===== 견적 CTA (우측 하단) ===== */
+.qfab{position:fixed;right:clamp(16px,3vw,32px);bottom:clamp(16px,3vw,32px);z-index:91;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 20px;border-radius:999px;background:linear-gradient(90deg,#2f6bff,#36a8ff);color:#fff;text-decoration:none;box-shadow:0 12px 32px -6px rgba(47,107,255,.6);outline:1px solid rgba(255,255,255,.2);transition:transform .2s,box-shadow .2s;isolation:isolate}
+.qfab::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(47,107,255,.3);z-index:-1;animation:qping 2.4s cubic-bezier(0,0,.2,1) infinite}
+@keyframes qping{75%,100%{transform:scale(1.25);opacity:0}}
+.qfab:hover{transform:translateY(-2px);box-shadow:0 16px 40px -6px rgba(47,107,255,.75)}
+.qfab-t{display:grid;line-height:1.25}.qfab-t b{font-size:15px}.qfab-t small{font-size:12px;opacity:.75}
+.qfab i{display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#2f6bff;transition:transform .2s}.qfab:hover i{transform:translateX(2px)}
+.qfab svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+/* 맨 위로 버튼은 견적 버튼 위로 */
+.totop{bottom:calc(clamp(16px,3vw,32px) + 72px)!important;right:calc(clamp(16px,3vw,32px) + 4px)!important;width:48px!important;height:48px!important;background:rgba(7,8,11,.72)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.25)!important;outline:1px solid rgba(255,255,255,.14)}
+.totop:hover{background:rgba(7,8,11,.9)!important}
+@media(max-width:600px){.qfab{padding:8px 8px 8px 18px}.qfab-t small{display:none}.qfab i{width:32px;height:32px}.totop{bottom:calc(16px + 60px)!important;right:20px!important;width:40px!important;height:40px!important}}
+@media print{.qfab{display:none}}
+</style>
 </body>
 </html>
