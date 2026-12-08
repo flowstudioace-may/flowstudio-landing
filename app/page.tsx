@@ -143,7 +143,7 @@ export default function Home() {
             전체 보기 →
           </Link>
         </div>
-        <div className="mt-10 grid gap-1 sm:grid-cols-2">
+        <div className="mt-10 grid gap-3 sm:grid-cols-2">
           {PROJECTS.filter((p) => p.featured)
             .slice(0, 4)
             .map((p) => (

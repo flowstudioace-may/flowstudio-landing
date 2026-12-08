@@ -1,12 +1,13 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { Answers } from "@/lib/pricing";
 import { activeQuestions, answerLabel, type Question } from "@/lib/questions";
 import QuoteSheet from "./QuoteSheet";
 
 const GREETING =
-  "안녕하세요, FLOW STUDIO 견적 도우미 플로우예요. 저는 AI가 아니라 정해진 질문을 드리는 도우미예요. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.";
+  "안녕하세요, 소현 designer예요. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요. 이 대화는 정해진 질문 순서대로 진행돼요.";
 
 const STORY_RETRY = "조금만 더 알려주세요. 누구를 위한, 어떤 느낌의 브랜드인지 적어 주시면 시안 방향을 잡기 좋아요.";
 
@@ -94,7 +95,7 @@ export default function QuoteChat() {
       </div>
 
       <div className="flex flex-col gap-3 pb-10">
-        <Bot>{GREETING}</Bot>
+        <Bot first>{GREETING}</Bot>
 
         {questions.map((q) => {
           const isCurrent = q === current;
@@ -133,10 +134,23 @@ export default function QuoteChat() {
   );
 }
 
-function Bot({ children }: { children: React.ReactNode }) {
+function Bot({ children, first = false }: { children: React.ReactNode; first?: boolean }) {
   return (
-    <div className="max-w-[85%] self-start rounded-2xl rounded-tl-sm border border-line bg-tint px-4 py-3 text-[15px] leading-relaxed">
-      {children}
+    <div className="flex max-w-[85%] items-start gap-2.5 self-start">
+      {/* 프로필 사진 (public/chat-avatar.webp) */}
+      <Image
+        src="/chat-avatar.webp"
+        alt=""
+        width={36}
+        height={36}
+        className="mt-0.5 size-9 shrink-0 rounded-full ring-1 ring-white/15"
+      />
+      <div className="flex flex-col gap-1">
+        {first && <p className="font-display text-xs font-semibold text-soft">소현 designer</p>}
+        <div className="rounded-2xl rounded-tl-sm border border-line bg-tint px-4 py-3 text-[15px] leading-relaxed">
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

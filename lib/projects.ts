@@ -20,6 +20,8 @@ export type Project = {
   slides: number;
   /** 메인 화면에 보여줄지 */
   featured: boolean;
+  /** 표지에서 제품 화면 확대 배율 (1 = 원본, 크면 오른쪽 중심으로 확대) */
+  coverZoom?: number;
 };
 
 export const PROJECTS: Project[] = [
@@ -42,6 +44,7 @@ export const PROJECTS: Project[] = [
     role: "화면 정의서 · UI · 일러스트 · 모션 (디자인 60%)",
     slides: 7,
     featured: true,
+    coverZoom: 1.5,
   },
   {
     slug: "aladin",
@@ -52,6 +55,7 @@ export const PROJECTS: Project[] = [
     role: "디자인 100%",
     slides: 7,
     featured: false,
+    coverZoom: 1.5,
   },
   {
     slug: "env-health",
@@ -72,6 +76,7 @@ export const PROJECTS: Project[] = [
     role: "디자인 100%",
     slides: 12,
     featured: true,
+    coverZoom: 1.2,
   },
 ];
 

@@ -9,8 +9,11 @@ export default function ProjectCard({ project, priority = false }: { project: Pr
       href={`/portfolio/${project.slug}`}
       className="group relative block aspect-square overflow-hidden bg-[#14161c]"
     >
-      {/* 제품 화면을 1.5배 키워 오른쪽에 두고, 제목은 왼쪽 아래에 — 시선이 두 방향으로 나뉘어요 */}
-      <div className="absolute inset-0 origin-[20%_45%] scale-150">
+      {/* coverZoom만큼 제품 화면을 키워 오른쪽에 두고, 제목은 왼쪽 아래에 */}
+      <div
+        className="absolute inset-0 origin-[20%_45%]"
+        style={{ transform: `scale(${project.coverZoom ?? 1})` }}
+      >
         <Image
           src={coverOf(project)}
           alt={`${project.title} 표지`}

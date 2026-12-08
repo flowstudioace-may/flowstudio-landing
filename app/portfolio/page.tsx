@@ -28,7 +28,7 @@ export default function PortfolioPage() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-1 px-4 pb-28 sm:grid-cols-2 sm:px-6 md:pb-40">
+      <section className="mx-auto grid max-w-6xl gap-3 px-4 pb-28 sm:grid-cols-2 sm:px-6 md:pb-40">
         {PROJECTS.map((p, i) => (
           <ProjectCard key={p.slug} project={p} priority={i < 2} />
         ))}
