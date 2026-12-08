@@ -80,7 +80,7 @@ export default function QuoteChat() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4">
       {/* 진행률 */}
-      <div className="sticky top-0 z-10 bg-background/90 py-4 backdrop-blur">
+      <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
         <div className="flex items-center justify-between text-xs text-soft">
           <span>견적 질문</span>
           <span>{current ? `${progress}%` : "100%"}</span>

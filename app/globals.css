@@ -33,6 +33,114 @@ body {
   word-break: keep-all;
 }
 
+/* 어두운 테마: 홈·포트폴리오처럼 <main className="dark-page">가 있는 화면은 메뉴·푸터까지 어둡게 바뀌어요 */
+body:has(.dark-page) {
+  --background: #07080b;
+  --background-tint: rgba(255, 255, 255, 0.04);
+  --foreground: #ffffff;
+  --foreground-soft: rgba(255, 255, 255, 0.58);
+  --line: rgba(255, 255, 255, 0.1);
+  color-scheme: dark;
+}
+
+/* 그라데이션 글자 (강조 문장) */
+.text-grad {
+  background: linear-gradient(90deg, #a99bff 0%, #6b95ff 45%, #36c2ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 오로라 배경 카드 */
+.aurora {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 100%, rgba(54, 194, 255, 0.55), transparent 55%),
+    radial-gradient(90% 80% at 15% 110%, rgba(47, 107, 255, 0.55), transparent 60%),
+    radial-gradient(80% 70% at 0% 0%, rgba(84, 52, 180, 0.6), transparent 60%),
+    #0d0f1a;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+/* 첫 화면 뒤 은은한 빛 */
+.hero-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(40% 45% at 50% 55%, rgba(47, 107, 255, 0.22), transparent 70%),
+    radial-gradient(30% 30% at 62% 40%, rgba(169, 155, 255, 0.14), transparent 70%);
+}
+
+/* 포트폴리오 카드: 마우스를 올리면 긴 사이트 화면이 스크롤돼요 */
+.shot {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: #14161c;
+  container-type: size;
+  transition: border-color 0.3s;
+}
+.shot img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.work-card:hover .shot {
+  border-color: rgba(47, 107, 255, 0.5);
+}
+.shot.scroll img {
+  transform: translateY(0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.work-card:hover .shot.scroll img {
+  /* 이미지 높이만큼 올리고, 카드 높이만큼 다시 내려서 맨 아래에서 멈춰요 */
+  transform: translateY(calc(-100% + 100cqh));
+  transition: transform var(--dur, 12s) linear;
+}
+.shot.layer {
+  background: #2a231f;
+}
+.shot.layer .kv {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  aspect-ratio: 1930 / 1366;
+}
+.shot.layer .kv-bg {
+  left: -1%;
+  top: -1%;
+  width: 102%;
+  height: 102%;
+  max-width: none;
+}
+.shot.layer .kv-fg {
+  left: 12.3%;
+  top: 16.3%;
+  width: 146%;
+  height: auto;
+  max-width: none;
+  transform: translateX(0);
+  transition: transform 1.2s cubic-bezier(0.2, 0.7, 0.2, 1);
+  filter: drop-shadow(0 14px 24px rgba(0, 0, 0, 0.35));
+}
+.work-card:hover .shot.layer .kv-fg {
+  transform: translateX(-44%);
+  transition: transform 5s cubic-bezier(0.45, 0, 0.25, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .shot img {
+    transition: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
