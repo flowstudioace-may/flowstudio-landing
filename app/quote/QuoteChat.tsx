@@ -135,7 +135,7 @@ export default function QuoteChat() {
 
 function Bot({ children }: { children: React.ReactNode }) {
   return (
-    <div className="max-w-[85%] self-start rounded-2xl rounded-tl-sm bg-white px-4 py-3 text-[15px] leading-relaxed shadow-sm">
+    <div className="max-w-[85%] self-start rounded-2xl rounded-tl-sm border border-line bg-tint px-4 py-3 text-[15px] leading-relaxed">
       {children}
     </div>
   );
@@ -249,7 +249,7 @@ function AnswerInput({
             setError("");
           }}
           placeholder={q.placeholder}
-          className="min-w-0 flex-1 rounded-full border border-line bg-white px-4 py-2.5 text-[15px] outline-none focus:border-foreground"
+          className="min-w-0 flex-1 rounded-full border border-line bg-tint px-4 py-2.5 text-[15px] text-foreground outline-none placeholder:text-soft focus:border-foreground"
         />
         <button type="submit" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white">
           보내기
@@ -280,7 +280,7 @@ function Chip({
       className={`rounded-full border px-4 py-2 text-sm transition ${
         active
           ? "border-foreground bg-foreground text-background"
-          : "border-line bg-white hover:border-foreground"
+          : "border-line bg-tint hover:border-foreground"
       }`}
     >
       {children}
@@ -301,7 +301,7 @@ function Summary({
   return (
     <div className="flex flex-col gap-3">
       <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 위 답변의 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
-      <div className="rounded-2xl border border-line bg-white p-5">
+      <div className="rounded-2xl border border-line bg-tint p-5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           {questions
             .filter((q) => q.id !== "client_name" && q.id !== "email")

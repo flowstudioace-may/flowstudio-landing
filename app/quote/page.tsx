@@ -7,7 +7,7 @@ export const metadata: Metadata = {
 
 export default function QuotePage() {
   return (
-    <main className="flex flex-1 flex-col">
+    <main className="dark-page flex flex-1 flex-col">
       <QuoteChat />
     </main>
   );

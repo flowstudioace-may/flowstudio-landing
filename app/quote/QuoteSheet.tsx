@@ -36,7 +36,7 @@ export default function QuoteSheet({ answers }: { answers: Answers }) {
   const name = String(answers.client_name ?? "");
 
   return (
-    <article className="rounded-3xl bg-white p-6 shadow-sm sm:p-10">
+    <article className="paper rounded-3xl bg-white p-6 shadow-sm sm:p-10">
       {/* 상태 안내 */}
       <div
         className={`no-print mb-8 rounded-2xl px-5 py-4 text-sm leading-relaxed ${

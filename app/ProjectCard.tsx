@@ -9,16 +9,20 @@ export default function ProjectCard({ project, priority = false }: { project: Pr
       href={`/portfolio/${project.slug}`}
       className="group relative block aspect-square overflow-hidden bg-[#14161c]"
     >
-      <Image
-        src={coverOf(project)}
-        alt={`${project.title} 표지`}
-        fill
-        sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 640px"
-        priority={priority}
-        className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
-      />
-      {/* 표지 글자가 잘 보이도록 아래쪽을 어둡게 */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent transition duration-500 group-hover:from-black/90 group-hover:via-black/40" />
+      {/* 제품 화면을 1.5배 키워 오른쪽에 두고, 제목은 왼쪽 아래에 — 시선이 두 방향으로 나뉘어요 */}
+      <div className="absolute inset-0 origin-[20%_45%] scale-150">
+        <Image
+          src={coverOf(project)}
+          alt={`${project.title} 표지`}
+          fill
+          sizes="(max-width: 640px) 150vw, (max-width: 1280px) 75vw, 960px"
+          priority={priority}
+          className="object-cover transition duration-700 ease-out group-hover:scale-[1.04]"
+        />
+      </div>
+      {/* 표지 글자가 잘 보이도록 왼쪽 아래를 어둡게 */}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-transparent transition duration-500 group-hover:from-black/90" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/60 via-black/10 to-transparent" />
 
       <div className="absolute inset-x-0 bottom-0 p-6 text-white sm:p-8">
         <div className="flex flex-wrap gap-1.5">

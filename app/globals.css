@@ -45,6 +45,17 @@ body:has(.dark-page) {
   color-scheme: dark;
 }
 
+/* 견적서는 어두운 화면 안에서도 흰 종이처럼 보여요 (글자색을 밝은 테마로 되돌림) */
+.paper {
+  --background: #f4f6f8;
+  --background-tint: #e8e9fb;
+  --foreground: #252525;
+  --foreground-soft: rgba(37, 37, 37, 0.65);
+  --line: #e3e6ec;
+  color: var(--foreground);
+  color-scheme: light;
+}
+
 /* 그라데이션 글자 (강조 문장) */
 .text-grad {
   background: linear-gradient(90deg, #a99bff 0%, #6b95ff 45%, #36c2ff 100%);
