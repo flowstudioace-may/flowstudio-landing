@@ -1,7 +1,8 @@
-import HeroDots from "./HeroDots";
 import Image from "next/image";
 import Link from "next/link";
 import { PROJECTS } from "@/lib/projects";
+import HeroWave from "./HeroWave";
+import LiveClock from "./LiveClock";
 import ProjectCard from "./ProjectCard";
 
 const PROFILE = [
@@ -26,42 +27,71 @@ const STEPS = [
   },
 ];
 
-// 버튼 모양 두 가지
+// 잡지처럼 번호를 붙인 섹션 이름표
+function SectionLabel({ no, name }: { no: string; name: string }) {
+  return (
+    <p className="inline-flex items-center gap-3 font-display text-[11px] tracking-[0.2em] text-white/55 uppercase">
+      <span className="text-[#6b95ff]">({no})</span>
+      <span className="h-px w-8 bg-white/25" />
+      {name}
+    </p>
+  );
+}
+
+// 버튼 모양
 const btnSolid =
   "rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#07080b] transition hover:bg-white/85";
-const btnLine =
-  "rounded-full border border-white/20 px-7 py-3.5 text-sm font-semibold text-white transition hover:border-white/50";
 
 export default function Home() {
   return (
     <main className="dark-page flex-1">
-      {/* 첫 화면: 슬로건 */}
-      <section className="relative isolate overflow-hidden">
-        <div className="hero-glow -z-10 opacity-60" />
-        <HeroDots />
-        <div className="mx-auto flex min-h-[calc(100svh-3.5rem)] max-w-6xl flex-col items-center justify-center px-4 py-24 text-center sm:px-6">
-          <p className="rounded-full border border-white/15 bg-white/5 px-4 py-1.5 font-display text-[11px] font-semibold tracking-[0.25em] text-soft">
-            FLOW STUDIO
-          </p>
-          <h1 className="mt-8 font-display text-[clamp(2.4rem,7vw,5.75rem)] font-bold leading-[1.05] tracking-[-0.03em]">
-            We dive into
+      {/* 첫 화면: 작은 정보줄 + 글자 물결 + 화면을 꽉 채우는 로고 */}
+      <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
+        <HeroWave className="absolute inset-0 -z-10" />
+
+        <div className="grid grid-cols-2 gap-4 px-4 pt-5 font-display text-[11px] leading-[1.45] text-white/75 sm:px-6 md:grid-cols-4">
+          <p>
+            Independent web studio
             <br />
-            your business
-            <br />
-            to make it{" "}
-            <em className="text-grad pr-2 font-accent font-semibold italic">flow</em>
-          </h1>
-          <p className="mt-8 max-w-md text-soft">
-            사업을 깊이 들여다보고, 손님이 자연스럽게 흘러가는 웹사이트를 만들어요.
+            <span className="text-white/45">디자인부터 퍼블리싱까지</span>
           </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-3">
-            <Link href="/quote" className={btnSolid}>
-              견적 받기
-            </Link>
-            <Link href="/portfolio" className={btnLine}>
-              포트폴리오 보기
-            </Link>
-          </div>
+          <p className="hidden md:block">
+            Seoul, Korea
+            <br />
+            <span className="text-white/45">(remote, anywhere)</span>
+          </p>
+          <p className="hidden items-center gap-2 md:flex md:self-start">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="fab-ping absolute inset-0 rounded-full bg-[#6b95ff]" />
+              <span className="relative h-1.5 w-1.5 rounded-full bg-[#6b95ff]" />
+            </span>
+            <LiveClock /> KST
+          </p>
+          <Link href="/quote" className="justify-self-end transition hover:text-white">
+            견적 받기 ↗
+          </Link>
+        </div>
+
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-16 text-center">
+          <p className="max-w-xs text-sm leading-relaxed text-white/70">
+            사업을 깊이 들여다보고,
+            <br />
+            손님이 자연스럽게 흘러가는 웹사이트를 만들어요.
+          </p>
+          <span className="font-display text-[10px] tracking-[0.35em] text-white/40">(SCROLL)</span>
+        </div>
+
+        <h1 className="select-none whitespace-nowrap px-3 font-display text-[15.4vw] font-bold leading-[0.8] tracking-[-0.06em] sm:px-5">
+          Flow Studio<sup className="ml-[0.04em] align-top text-[0.28em] font-medium tracking-normal">®</sup>
+        </h1>
+
+        <div className="mx-4 mt-4 grid grid-cols-[1fr_auto] gap-4 border-t border-white/15 py-3 font-display text-[11px] text-white/70 sm:mx-6 md:grid-cols-3">
+          <span>
+            We dive into your business to make it{" "}
+            <em className="font-accent text-[13px] text-[#6b95ff] italic">flow</em>
+          </span>
+          <span className="hidden text-center md:block">Web Design · Publishing · Branding</span>
+          <span className="text-right">(6 yrs of practice)</span>
         </div>
       </section>
 
@@ -84,7 +114,7 @@ export default function Home() {
 
       {/* 원칙 */}
       <section className="mx-auto max-w-4xl px-4 py-28 text-center sm:px-6 md:py-40">
-        <p className="font-display text-xs font-semibold tracking-[0.3em] text-[#6b95ff]">PRINCIPLE</p>
+        <SectionLabel no="01" name="Principle" />
         <h2 className="mt-8 text-[clamp(1.9rem,4.6vw,3.5rem)] font-semibold leading-[1.3] tracking-tight">
           복잡한 것들을 단순하게,
           <br />
@@ -136,7 +166,7 @@ export default function Home() {
       <section className="mx-auto max-w-6xl px-4 pb-28 sm:px-6 md:pb-40">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="font-display text-xs font-semibold tracking-[0.3em] text-[#6b95ff]">PROJECTS</p>
+            <SectionLabel no="02" name="Selected work" />
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">프로젝트</h2>
           </div>
           <Link href="/portfolio" className="text-sm text-soft transition hover:text-white">

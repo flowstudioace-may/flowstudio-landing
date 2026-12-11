@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Lora, Montserrat } from "next/font/google";
 import { Suspense } from "react";
-import CursorRipple from "./CursorRipple";
+import WaveCursor from "./WaveCursor";
 import QuoteFab from "./QuoteFab";
 import SiteHeader from "./SiteHeader";
 import "./globals.css";
@@ -32,7 +32,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Suspense>
           <QuoteFab />
         </Suspense>
-        <CursorRipple />
+        <WaveCursor />
         <footer className="no-print border-t border-line">
           <div className="mx-auto max-w-6xl px-4 py-8 text-xs text-soft sm:px-6">
             © FLOW STUDIO
