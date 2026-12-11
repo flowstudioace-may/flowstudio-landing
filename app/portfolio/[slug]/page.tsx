@@ -5,7 +5,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PROJECTS, coverOf, slidesOf } from "@/lib/projects";
 
-// 프로젝트 상세: 표지를 누르면 오는 화면. 장표를 위에서 아래로 이어서 보여줘요.
+// 프로젝트 상세: 포트폴리오 패널을 누르면 오는 화면.
+// 장표 표지(01)를 화면 가득 먼저 보여주고, 제목·기간·역할 다음에 나머지 장표를 이어서 보여줘요.
 
 export function generateStaticParams() {
   return PROJECTS.map((p) => ({ slug: p.slug }));
@@ -39,15 +40,32 @@ async function ProjectDetail({ params }: { params: PageProps<"/portfolio/[slug]"
   if (index < 0) notFound();
   const p = PROJECTS[index];
   const next = PROJECTS[(index + 1) % PROJECTS.length];
+  const slides = slidesOf(p);
 
   return (
     <>
-      {/* 제목 영역 */}
-      <section className="mx-auto max-w-6xl px-4 pb-12 pt-16 sm:px-6 md:pb-16 md:pt-24">
-        <Link href="/portfolio" className="text-sm text-soft transition hover:text-white">
+      {/* 장표 표지: 포트폴리오 패널에서 누르면 같은 표지로 이어져요 */}
+      <section className="relative">
+        <Image
+          src={slides[0]}
+          alt={`${p.title} 장표 표지`}
+          width={1920}
+          height={1080}
+          sizes="100vw"
+          priority
+          className="h-auto w-full"
+        />
+        <Link
+          href="/portfolio"
+          className="absolute top-4 left-4 rounded-full bg-black/55 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/75 sm:top-6 sm:left-6"
+        >
           ← 포트폴리오
         </Link>
-        <div className="mt-10 flex flex-wrap gap-1.5">
+      </section>
+
+      {/* 제목 영역 */}
+      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+        <div className="flex flex-wrap gap-1.5">
           {p.tags.map((t) => (
             <span
               key={t}
@@ -71,17 +89,16 @@ async function ProjectDetail({ params }: { params: PageProps<"/portfolio/[slug]"
         </dl>
       </section>
 
-      {/* 장표 */}
+      {/* 나머지 장표 */}
       <section className="mx-auto grid max-w-6xl gap-2 px-4 sm:px-6" aria-label="프로젝트 장표">
-        {slidesOf(p).map((src, i) => (
+        {slides.slice(1).map((src, i) => (
           <Image
             key={src}
             src={src}
-            alt={`${p.title} 장표 ${i + 1}`}
+            alt={`${p.title} 장표 ${i + 2}`}
             width={1920}
             height={1080}
             sizes="(max-width: 1200px) 100vw, 1152px"
-            priority={i === 0}
             className="h-auto w-full"
           />
         ))}

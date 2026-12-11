@@ -11,6 +11,9 @@
   --accent: #2f6bff; /* primary.base */
   --accent-hover: #4a80ff; /* primary.hover */
   --accent-dark: #1d4ed8; /* primary.dark */
+
+  /* 브랜드 그라데이션 — 강조할 글자·막대에 써요 (파랑 → 하늘 → 흰빛 → 연보라) */
+  --GRA_1: linear-gradient(90deg, #4f7be0 0%, #5fb2ff 34%, #eef3ff 62%, #c9cbf8 82%, #a9abee 100%);
 }
 
 @theme inline {
@@ -24,6 +27,7 @@
   --color-accent-dark: var(--accent-dark);
   --font-display: var(--font-montserrat), "Pretendard Variable", Pretendard, sans-serif;
   --font-accent: var(--font-lora), Georgia, serif;
+  --font-script: var(--font-great-vibes), cursive;
   --font-sans: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont,
     "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
 }
@@ -56,12 +60,17 @@ body:has(.dark-page) {
   color-scheme: light;
 }
 
-/* 그라데이션 글자 (강조 문장) */
+/* 그라데이션 글자 (강조 문장) — GRA_1 */
 .text-grad {
-  background: linear-gradient(90deg, #a99bff 0%, #6b95ff 45%, #36c2ff 100%);
+  background: var(--GRA_1);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* 그라데이션 바탕 (막대·점 등) — GRA_1 */
+.bg-gra-1 {
+  background: var(--GRA_1);
 }
 
 /* 오로라 배경 카드 */
@@ -113,28 +122,27 @@ html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
   }
 }
 
-/* 흐르는 슬로건 띠 */
-.marquee {
-  display: flex;
-  width: max-content;
-  animation: marquee 40s linear infinite;
-}
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .marquee {
-    animation: none;
-  }
-}
-
 @media print {
   .no-print {
     display: none !important;
   }
   body {
     background: #fff;
+  }
+}
+
+/* Principle 이름표가 바뀔 때 살짝 올라오며 나타나요 */
+.principle-in {
+  animation: principle-in 0.6s ease-out both;
+}
+@keyframes principle-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .principle-in {
+    animation: none;
   }
 }

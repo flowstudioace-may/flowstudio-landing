@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Lora, Montserrat } from "next/font/google";
+import { Great_Vibes, Lora, Montserrat } from "next/font/google";
 import { Suspense } from "react";
 import WaveCursor from "./WaveCursor";
 import QuoteFab from "./QuoteFab";
@@ -8,6 +8,8 @@ import "./globals.css";
 
 // 브랜드 글꼴: 영문 라벨·슬로건은 Montserrat, 강조 단어는 Lora 이탤릭 (docs/컬러.json)
 const montserrat = Montserrat({ subsets: ["latin"], variable: "--font-montserrat", display: "swap" });
+// "flow" 단어만 쓰는 스크립트체
+const greatVibes = Great_Vibes({ subsets: ["latin"], weight: "400", variable: "--font-great-vibes", display: "swap" });
 const lora = Lora({ subsets: ["latin"], style: "italic", weight: "600", variable: "--font-lora", display: "swap" });
 
 export const metadata: Metadata = {
@@ -22,7 +24,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`h-full antialiased ${montserrat.variable} ${lora.variable}`}>
+    <html lang="ko" className={`h-full antialiased ${montserrat.variable} ${lora.variable} ${greatVibes.variable}`}>
       <body className="min-h-full flex flex-col">
         {/* 나중에 /q/[번호] 같은 주소가 생겨도 빌드가 멈추지 않도록 Suspense로 감싸요 */}
         <Suspense fallback={<div className="h-14 border-b border-line" />}>

@@ -1,16 +1,9 @@
-import Image from "next/image";
 import Link from "next/link";
 import { PROJECTS } from "@/lib/projects";
 import HeroWave from "./HeroWave";
 import LiveClock from "./LiveClock";
-import ProjectCard from "./ProjectCard";
-
-const PROFILE = [
-  "실무 6년 차 웹 디자이너·퍼블리셔",
-  "1인 웹스튜디오 Flow Studio 운영",
-  "서양화 전공",
-  "소상공인 AI 활용 강의·스터디 진행",
-];
+import PrincipleScroll from "./PrincipleScroll";
+import StackedWork from "./StackedWork";
 
 const STEPS = [
   {
@@ -45,126 +38,40 @@ const btnSolid =
 export default function Home() {
   return (
     <main className="dark-page flex-1">
-      {/* 첫 화면: 작은 정보줄 + 글자 물결 + 화면을 꽉 채우는 로고 */}
+      {/* 첫 화면: 작은 정보줄 + 숫자 파동 + 화면을 꽉 채우는 로고 */}
       <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
         <HeroWave className="absolute inset-0 -z-10" />
 
-        <div className="grid grid-cols-2 gap-4 px-4 pt-5 font-display text-[11px] leading-[1.45] text-white/75 sm:px-6 md:grid-cols-4">
-          <p>
-            Independent web studio
-            <br />
-            <span className="text-white/45">디자인부터 퍼블리싱까지</span>
+        <div className="flex items-start justify-between gap-4 px-4 pt-5 font-display text-[11px] leading-[1.45] text-white/60 sm:px-6">
+          <p>Independent web studio</p>
+          <p className="flex items-center gap-2">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#6b95ff]" />
+            Seoul <LiveClock />
           </p>
-          <p className="hidden md:block">
-            Seoul, Korea
-            <br />
-            <span className="text-white/45">(remote, anywhere)</span>
-          </p>
-          <p className="hidden items-center gap-2 md:flex md:self-start">
-            <span className="relative flex h-1.5 w-1.5">
-              <span className="fab-ping absolute inset-0 rounded-full bg-[#6b95ff]" />
-              <span className="relative h-1.5 w-1.5 rounded-full bg-[#6b95ff]" />
-            </span>
-            <LiveClock /> KST
-          </p>
-          <Link href="/quote" className="justify-self-end transition hover:text-white">
-            견적 받기 ↗
-          </Link>
         </div>
 
-        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-16 text-center">
-          <p className="max-w-xs text-sm leading-relaxed text-white/70">
-            사업을 깊이 들여다보고,
-            <br />
-            손님이 자연스럽게 흘러가는 웹사이트를 만들어요.
-          </p>
-          <span className="font-display text-[10px] tracking-[0.35em] text-white/40">(SCROLL)</span>
-        </div>
+        <div className="flex-1" />
 
-        <h1 className="select-none whitespace-nowrap px-3 font-display text-[15.4vw] font-bold leading-[0.8] tracking-[-0.06em] sm:px-5">
+        <h1 className="select-none whitespace-nowrap pr-3 pl-[calc(1rem-0.08em)] font-display text-[15.4vw] font-bold leading-[0.8] tracking-[-0.06em] sm:pr-5 sm:pl-[calc(1.5rem-0.08em)]">
           Flow Studio<sup className="ml-[0.04em] align-top text-[0.28em] font-medium tracking-normal">®</sup>
         </h1>
 
         <div className="mx-4 mt-4 grid grid-cols-[1fr_auto] gap-4 border-t border-white/15 py-3 font-display text-[11px] text-white/70 sm:mx-6 md:grid-cols-3">
           <span>
             We dive into your business to make it{" "}
-            <em className="font-accent text-[13px] text-[#6b95ff] italic">flow</em>
+            <em className="text-grad px-0.5 font-script text-[17px] not-italic">flow</em>
           </span>
           <span className="hidden text-center md:block">Web Design · Publishing · Branding</span>
           <span className="text-right">(6 yrs of practice)</span>
         </div>
       </section>
 
-      {/* 흐르는 슬로건 띠 */}
-      <div aria-hidden className="overflow-hidden border-y border-line py-5">
-        <div className="marquee">
-          {[0, 1].map((k) => (
-            <p key={k} className="flex shrink-0 items-center font-display text-2xl font-semibold tracking-tight text-white/25 sm:text-3xl">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <span key={i} className="flex items-center">
-                  <span className="px-8">We dive into your business to make it</span>
-                  <span className="font-accent text-[#6b95ff] italic">flow</span>
-                  <span className="pl-8 text-[#2f6bff]">✦</span>
-                </span>
-              ))}
-            </p>
-          ))}
-        </div>
-      </div>
+      {/* 원칙: 스크롤하면 문장이 바뀌어요 */}
+      <PrincipleScroll />
 
-      {/* 원칙 */}
-      <section className="mx-auto max-w-4xl px-4 py-28 text-center sm:px-6 md:py-40">
-        <SectionLabel no="01" name="Principle" />
-        <h2 className="mt-8 text-[clamp(1.9rem,4.6vw,3.5rem)] font-semibold leading-[1.3] tracking-tight">
-          복잡한 것들을 단순하게,
-          <br />
-          <span className="text-grad">단순한 것들을 감각적으로.</span>
-        </h2>
-        <p className="mx-auto mt-8 max-w-lg leading-relaxed text-soft">
-          브랜드 이야기와 손님을 먼저 듣고, 꼭 필요한 것만 남겨요. 남은 것은 그 브랜드다운 감각으로 다듬어요.
-        </p>
-      </section>
-
-      {/* 내 소개 */}
-      <section className="mx-auto grid max-w-6xl items-center gap-10 px-4 pb-28 sm:px-6 md:grid-cols-2 md:gap-16 md:pb-40">
-        <div>
-          <h2 className="text-3xl font-semibold leading-snug tracking-tight sm:text-4xl">
-            안녕하세요,
-            <br />
-            Flow Studio 대표 소현이에요
-          </h2>
-          <p className="mt-5 text-sm leading-relaxed text-soft">
-            디자인한 사람이 직접 만들어요.
-            <br />
-            그래서 시안과 결과물이 달라지지 않아요.
-          </p>
-        </div>
-        <div className="aurora rounded-3xl p-7 sm:p-9">
-          <div className="flex items-center gap-4">
-            <Image
-              src="/instructor.jpg"
-              alt="Flow Studio 대표 소현"
-              width={520}
-              height={640}
-              sizes="64px"
-              className="h-16 w-16 rounded-full object-cover object-top"
-            />
-            <div>
-              <p className="font-semibold">소현</p>
-              <p className="text-sm text-white/70">Flow Studio 대표</p>
-            </div>
-          </div>
-          <ul className="mt-8 grid gap-2.5 text-[15px] text-white/90">
-            {PROFILE.map((p) => (
-              <li key={p}>{p}</li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      {/* 프로젝트 */}
-      <section className="mx-auto max-w-6xl px-4 pb-28 sm:px-6 md:pb-40">
-        <div className="flex flex-wrap items-end justify-between gap-4">
+      {/* 프로젝트: 스크롤할수록 화면 가득 쌓이는 패널 */}
+      <section className="pb-28 md:pb-40">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-4 px-4 pb-10 sm:px-6">
           <div>
             <SectionLabel no="02" name="Selected work" />
             <h2 className="mt-3 text-3xl font-semibold tracking-tight sm:text-4xl">프로젝트</h2>
@@ -173,14 +80,8 @@ export default function Home() {
             전체 보기 →
           </Link>
         </div>
-        <div className="mt-10 grid gap-3 sm:grid-cols-2">
-          {PROJECTS.filter((p) => p.featured)
-            .slice(0, 4)
-            .map((p) => (
-              <ProjectCard key={p.slug} project={p} />
-            ))}
-        </div>
-        <div className="mt-12 flex justify-center">
+        <StackedWork projects={PROJECTS.filter((p) => p.featured).slice(0, 4)} />
+        <div className="mt-12 flex justify-center px-4">
           <Link
             href="/portfolio"
             className="group inline-flex items-center gap-3 rounded-full border border-white/20 px-8 py-4 text-sm font-semibold transition hover:border-white/50 hover:bg-white/5"

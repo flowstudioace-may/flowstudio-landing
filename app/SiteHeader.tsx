@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -53,9 +54,18 @@ export default function SiteHeader() {
 
   return (
     <header className="no-print sticky top-0 z-30 border-b border-line bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link href="/" onClick={closeAll} className="shrink-0 text-sm font-bold tracking-[0.2em]">
-          FLOW STUDIO
+      {/* 폭 제한 없이 양옆 여백만 둬요 → 로고가 첫 화면 글자들과 같은 왼쪽 선(키라인)에 맞춰져요 */}
+      <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
+        <Link href="/" onClick={closeAll} aria-label="FLOW STUDIO 홈" className="shrink-0">
+          {/* 흰색 로고. 밝은 화면(어두운 테마가 아닌 곳)에서는 검게 뒤집어 보여요 */}
+          <Image
+            src="/logo-white.png"
+            alt="FLOW STUDIO"
+            width={143}
+            height={81}
+            priority
+            className="h-8 w-auto [body:not(:has(.dark-page))_&]:invert"
+          />
         </Link>
 
         {/* PC 메뉴 */}
@@ -83,7 +93,7 @@ export default function SiteHeader() {
                 </button>
                 <div
                   id="dd-class"
-                  className={`absolute left-1/2 top-full -translate-x-1/2 transition duration-200 ${
+                  className={`absolute right-0 top-full transition duration-200 ${
                     ddOpen ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0"
                   }`}
                 >

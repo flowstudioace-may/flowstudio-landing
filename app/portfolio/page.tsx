@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PROJECTS } from "@/lib/projects";
-import ProjectCard from "../ProjectCard";
+import StackedWork from "../StackedWork";
 
 export const metadata: Metadata = {
   title: "포트폴리오",
@@ -23,35 +23,33 @@ export default function PortfolioPage() {
             <span className="text-grad">단순하고 감각적으로</span>
           </h1>
           <p className="mx-auto mt-6 max-w-md text-soft">
-            웹사이트, 앱, 키오스크, 디자인 시스템까지. 표지를 누르면 프로젝트 장표를 볼 수 있어요.
+            웹사이트, 앱, 키오스크, 디자인 시스템까지. 스크롤하며 둘러보고, 누르면 프로젝트 장표를 볼 수 있어요.
           </p>
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-3 px-4 pb-28 sm:grid-cols-2 sm:px-6 md:pb-40">
-        {PROJECTS.map((p, i) => (
-          <ProjectCard key={p.slug} project={p} priority={i < 2} />
-        ))}
-        {/* 마지막 칸: 견적 안내 타일 */}
+      <StackedWork projects={PROJECTS} priorityFirst />
+
+      {/* 마지막: 견적 안내 */}
+      <section className="px-4 pt-3 pb-28 sm:px-6 md:pb-40">
         <Link
           href="/quote"
-          className="aurora group flex aspect-square flex-col justify-between p-8 sm:p-10"
+          className="aurora group mx-auto flex max-w-6xl flex-col justify-between gap-12 rounded-3xl p-8 sm:p-12 md:min-h-[22rem] md:flex-row md:items-end"
         >
-          <p className="font-display text-xs font-semibold tracking-[0.3em] text-white/70">NEXT PROJECT</p>
           <div>
-            <h2 className="text-2xl font-semibold leading-snug tracking-tight sm:text-3xl">
+            <p className="font-display text-xs font-semibold tracking-[0.3em] text-white/70">NEXT PROJECT</p>
+            <h2 className="mt-6 text-2xl font-semibold leading-snug tracking-tight sm:text-4xl">
               다음 프로젝트는
               <br />
               우리 브랜드로
             </h2>
             <p className="mt-3 text-white/75">몇 가지 질문에 답하면 견적서가 바로 나와요.</p>
-            <span className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#07080b] transition group-hover:gap-3">
-              견적 받기 →
-            </span>
           </div>
+          <span className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#07080b] transition group-hover:gap-3">
+            견적 받기 →
+          </span>
         </Link>
       </section>
-
     </main>
   );
 }
