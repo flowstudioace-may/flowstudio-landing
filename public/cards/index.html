@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>웹사이트 빌딩 단어 카드 46 | Flow Studio</title>
+<meta name="claude:search" content="Flashcard deck of 46 basic website-building terms for designers, in Korean. Tap a dark card to flip it to a white back with a plain explanation and a code example; filter by topic, shuffle, study one card at a time, and mark cards as learned.">
+<meta name="description" content="디자이너를 위한 웹사이트 빌딩 기초 개념 46장. 카드를 눌러 뒤집으며 외워요.">
+<link rel="icon" href="/class/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Flow Studio">
+<meta property="og:title" content="웹사이트 빌딩 단어 카드 46 | Flow Studio">
+<meta property="og:description" content="카드를 눌러 뒤집으며 외우는 웹 기초 용어 46장">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Montserrat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 친절한 스터디 도구, 군더더기 없이
+   IDEA: 실제로 인쇄하려던 90×50mm 단어 카드를 화면 위에 그대로 펼쳐 둔 책상
+   PICTURE: 검은 앞면(블루 빛 번짐) / 흰 뒷면 카드가 뒤집히는 그리드, 그 자체가 그림
+   COLOUR and TYPE: Flow Studio — #07080B, #2F6BFF, #F4F6F8 / Pretendard, Montserrat, Bebas Neue
+   LAYOUT: 어두운 머리말 띠 → 고정 도구줄 → 카드 그리드(또는 한 장씩 보기) */
+:root{color-scheme:light;--p:#2F6BFF;--pl:#6B95FF;--bd:#07080B;--bl:#F4F6F8;--t:#1B1C1F;--mu:#6B7280;--ln:rgba(7,8,11,.1)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bl);color:var(--t);font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo",sans-serif;letter-spacing:-.01em;word-break:keep-all;overflow-x:clip}
+button{font:inherit;color:inherit;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--bd);color:#fff;padding:clamp(36px,6vw,72px) 0 clamp(28px,4vw,44px);position:relative;overflow:hidden}
+.top::before{content:"";position:absolute;width:640px;height:640px;right:-160px;top:-320px;border-radius:50%;background:radial-gradient(circle,rgba(47,107,255,.45),transparent 65%);pointer-events:none}
+.top-in{max-width:1240px;margin:0 auto;padding:0 max(5vw,20px);position:relative}
+.brand{font:700 13px/1.2 Montserrat,sans-serif;letter-spacing:.32em;color:var(--pl);margin:0 0 22px}
+.top h1{font-size:clamp(32px,5vw,52px);line-height:1.08;letter-spacing:-.035em;margin:0 0 14px;text-wrap:balance}
+.top p{margin:0;color:rgba(255,255,255,.66);max-width:620px}
+.meter{display:flex;align-items:center;gap:14px;margin-top:26px;max-width:420px}
+.meter-bar{flex:1;height:6px;border-radius:9px;background:rgba(255,255,255,.14);overflow:hidden}
+.meter-bar span{display:block;height:100%;width:0;background:var(--p);border-radius:9px;transition:width .4s ease}
+.meter b{font:600 14px/1 Montserrat,sans-serif;white-space:nowrap}
+</style>
+<header class="top">
+  <div class="top-in">
+    <p class="brand">FLOW STUDIO · WORD CARDS</p>
+    <h1>웹사이트 빌딩 기초 개념 46</h1>
+    <p>카드를 누르면 뒤집혀요. 외운 카드는 뒷면의 [외웠어요]를 눌러 표시해 두세요.</p>
+    <div class="meter" aria-live="polite"><div class="meter-bar"><span id="bar"></span></div><b id="count">0 / 46</b></div>
+  </div>
+</header>
+
+<style>
+.tools{position:sticky;top:0;z-index:5;background:rgba(244,246,248,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--ln)}
+.tools-in{max-width:1240px;margin:0 auto;padding:12px max(5vw,20px);display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0;margin:0 -2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid var(--ln);background:#fff;font-size:14px;font-weight:600;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--bd);border-color:var(--bd);color:#fff}
+.chip small{font-weight:500;opacity:.55;margin-left:4px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.act{min-height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--ln);background:#fff;font-size:14px;font-weight:600}
+.act[aria-pressed=true]{border-color:var(--p);color:var(--p);background:#EEF3FF}
+.act:focus-visible,.chip:focus-visible,.card:focus-visible,.nav-btn:focus-visible{outline:3px solid var(--pl);outline-offset:2px}
+</style>
+<nav class="tools" aria-label="카드 도구">
+  <div class="tools-in">
+    <div class="chips" id="chips" role="group" aria-label="주제 고르기"></div>
+    <div class="acts">
+      <button class="act" id="shuffle" type="button">섞기</button>
+      <button class="act" id="hideKnown" type="button" aria-pressed="false">외운 카드 숨기기</button>
+      <button class="act" id="mode" type="button" aria-pressed="false">한 장씩 보기</button>
+    </div>
+  </div>
+</nav>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:28px max(5vw,20px) 80px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px}
+.card{position:relative;aspect-ratio:9/5;perspective:1200px;border:0;padding:0;background:none;text-align:left;width:100%}
+.inner{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.2,.7,.2,1)}
+.card.flip .inner{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;padding:18px 20px;display:flex;flex-direction:column}
+.front{background:var(--bd);color:#fff;box-shadow:0 8px 24px rgba(7,8,11,.18)}
+.front::before{content:"";position:absolute;width:260px;height:260px;right:-90px;bottom:-120px;border-radius:50%;background:radial-gradient(circle,rgba(47,107,255,.55),transparent 66%)}
+.f-top{display:flex;justify-content:space-between;align-items:center;position:relative;font:700 11px/1 Montserrat,sans-serif;letter-spacing:.2em;color:var(--pl)}
+.f-top .no{font:400 18px/1 "Bebas Neue",sans-serif;letter-spacing:.04em;color:rgba(255,255,255,.5)}
+.f-mid{margin-top:auto;position:relative}
+.term{font-size:clamp(26px,3vw,32px);font-weight:800;letter-spacing:-.03em;line-height:1.1}
+.sub{font:600 13px/1.3 Montserrat,sans-serif;color:rgba(255,255,255,.55);margin-top:6px;letter-spacing:.01em}
+.known-dot{position:absolute;top:16px;right:56px;display:none;font:700 11px/1 Pretendard,sans-serif;color:#fff;background:var(--p);padding:5px 8px;border-radius:99px;letter-spacing:0}
+.card.known .known-dot{display:block}
+.back{background:#fff;transform:rotateY(180deg);box-shadow:0 8px 24px rgba(7,8,11,.08);gap:10px}
+.b-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.b-term{font-size:17px;font-weight:800;letter-spacing:-.02em}
+.b-grp{font-size:12px;color:var(--mu);white-space:nowrap}
+.desc{font-size:15px;line-height:1.5;margin:0}
+.code{font:500 12.5px/1.4 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;background:var(--bl);color:#1D4ED8;padding:6px 9px;border-radius:7px;overflow-wrap:anywhere;align-self:flex-start;max-width:100%}
+.b-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center}
+.b-foot span{font:700 10px/1 Montserrat,sans-serif;letter-spacing:.28em;color:var(--mu)}
+.know{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid var(--ln);background:#fff;font-size:13px;font-weight:700}
+.card.known .know{background:var(--p);border-color:var(--p);color:#fff}
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;color:var(--mu)}
+@media (max-width:600px){.desc{font-size:14px}.face{padding:16px 16px}}
+</style>
+<main>
+  <section id="gridView" aria-label="카드 모아 보기"><div class="grid" id="grid"></div></section>
+
+<style>
+.focus{display:none;flex-direction:column;align-items:center;gap:22px;padding-top:8px}
+.focus.on{display:flex}
+.focus .card{max-width:620px}
+.focus .term{font-size:clamp(34px,6vw,52px)}
+.focus .desc{font-size:clamp(15px,2.2vw,19px)}
+.focus .code{font-size:14px}
+.nav{display:flex;align-items:center;gap:14px}
+.nav-btn{width:52px;height:52px;border-radius:50%;border:1px solid var(--ln);background:#fff;font-size:20px;font-weight:700}
+.nav-btn:disabled{opacity:.35;cursor:default}
+.pos{font:600 15px/1 Montserrat,sans-serif;min-width:84px;text-align:center}
+.hint{font-size:13px;color:var(--mu);text-align:center;margin:0}
+</style>
+  <section class="focus" id="focusView" aria-label="한 장씩 보기">
+    <div id="focusSlot" style="width:100%;display:flex;justify-content:center"></div>
+    <div class="nav">
+      <button class="nav-btn" id="prev" type="button" aria-label="이전 카드">←</button>
+      <span class="pos" id="pos">1 / 46</span>
+      <button class="nav-btn" id="next" type="button" aria-label="다음 카드">→</button>
+    </div>
+    <p class="hint">카드를 누르거나 스페이스바로 뒤집고, ← → 키나 옆으로 밀어서 넘겨요.</p>
+  </section>
+</main>
+
+<script>
+{
+const DATA = {"groups": [{"en": "WEB BASICS", "ko": "웹의 기본"}, {"en": "CODE TRIO", "ko": "코드 3총사"}, {"en": "READING HTML", "ko": "HTML 읽는 법"}, {"en": "IMWEB", "ko": "아임웹"}, {"en": "AI TOOLS", "ko": "AI 도구"}, {"en": "DEPLOY", "ko": "배포 도구"}, {"en": "BEFORE LAUNCH", "ko": "공개 전 마무리"}], "cards": [{"g": 0, "t": "URL", "s": "Uniform Resource Locator", "d": "웹페이지 하나하나의 주소예요. 사이트 안의 페이지마다 URL이 따로 있어요.", "c": "https://flowstudio.kr/about"}, {"g": 0, "t": "도메인", "s": "Domain", "d": "주소에서 이름 부분이에요. 사는 게 아니라 1년 단위로 빌려 쓰고, 매년 갱신해요.", "c": "flowstudio.kr"}, {"g": 0, "t": "호스팅", "s": "Hosting · Server", "d": "내 파일을 24시간 켜져 있는 컴퓨터(서버)에 올려 두는 것. 작품을 걸어 둘 갤러리 벽을 빌리는 셈이에요.", "c": ""}, {"g": 0, "t": "배포", "s": "Deploy", "d": "내 컴퓨터에만 있던 사이트를 인터넷에 올려서, 누구나 주소로 볼 수 있게 만드는 것.", "c": ""}, {"g": 0, "t": "브라우저", "s": "Browser", "d": "크롬, 사파리처럼 코드를 읽어서 화면으로 그려 주는 프로그램. 브라우저마다 조금씩 다르게 보일 수 있어요.", "c": ""}, {"g": 0, "t": "반응형", "s": "Responsive", "d": "화면 크기에 맞춰 레이아웃이 알아서 바뀌는 것. 피그마의 오토레이아웃 + 리사이징과 비슷해요.", "c": ""}, {"g": 0, "t": "브레이크포인트", "s": "Breakpoint", "d": "레이아웃이 바뀌는 기준 너비. 이 너비보다 좁아지면 모바일 레이아웃으로 바뀌어요.", "c": "@media (max-width: 768px)"}, {"g": 0, "t": "뷰포트", "s": "Viewport", "d": "브라우저 창에서 지금 실제로 보이는 영역. 피그마의 프레임 크기라고 생각하면 돼요.", "c": ""}, {"g": 1, "t": "HTML", "s": "HyperText Markup Language", "d": "페이지의 뼈대와 내용(제목, 글, 이미지). 피그마의 레이어 패널이에요.", "c": "<h1>Hello<\/h1>"}, {"g": 1, "t": "CSS", "s": "Cascading Style Sheets", "d": "색, 글꼴, 간격, 배치를 정하는 꾸밈. 피그마의 디자인 패널이에요.", "c": "h1 { color: #2F6BFF; }"}, {"g": 1, "t": "JavaScript", "s": "JS", "d": "클릭, 스크롤, 애니메이션 같은 움직임과 동작. 피그마의 프로토타입 인터랙션이에요.", "c": ""}, {"g": 2, "t": "태그", "s": "Tag", "d": "꺾쇠로 열고 닫는 표시. \"여기부터 여기까지가 문단\"이라는 뜻이고, 닫는 태그엔 / 가 붙어요.", "c": "<p>Text<\/p>"}, {"g": 2, "t": "속성", "s": "Attribute", "d": "태그에 붙는 추가 정보. 이름=\"값\" 형태로 써요. src, href, alt, class가 대표적이에요.", "c": "<a href=\"...\">"}, {"g": 2, "t": "img src", "s": "Image Source", "d": "이미지를 넣는 태그. src는 \"이미지 파일이 있는 곳\"이에요. 경로가 틀리면 이미지 대신 엑박이 떠요.", "c": "<img src=\"images/logo.png\" alt=\"logo\">"}, {"g": 2, "t": "alt", "s": "Alternative Text", "d": "이미지 설명 글. 이미지가 안 뜰 때, 화면 낭독기와 검색엔진이 이 글을 읽어요.", "c": "alt=\"Flow Studio logo\""}, {"g": 2, "t": "a href", "s": "Hyperlink", "d": "링크 태그. href는 \"클릭하면 갈 곳\"이에요.", "c": "<a href=\"https://...\">Go<\/a>"}, {"g": 2, "t": "경로", "s": "Path", "d": "상대경로는 \"내 폴더 기준 여기\", 절대경로는 \"인터넷 전체 기준 주소\"예요.", "c": "images/a.png  vs  https://.../a.png"}, {"g": 2, "t": "index.html", "s": "Index", "d": "사이트의 첫 페이지 파일 이름. 주소만 치고 들어오면 이 파일이 열려요.", "c": ""}, {"g": 2, "t": "div", "s": "Division", "d": "의미 없는 빈 상자. 피그마의 프레임처럼 묶고 배치할 때 써요.", "c": "<div class=\"card\">...<\/div>"}, {"g": 2, "t": "section", "s": "Section", "d": "페이지를 이루는 한 덩어리(히어로, 소개, 문의 등). 이름표가 붙은 큰 프레임이에요.", "c": ""}, {"g": 2, "t": "class", "s": "Class", "d": "CSS가 요소를 찾아갈 때 쓰는 이름표. 피그마의 스타일·컴포넌트 이름처럼 한 번에 적용돼요.", "c": "<button class=\"btn\">"}, {"g": 2, "t": "단위", "s": "px · % · vw", "d": "px는 고정 크기, %는 부모 상자 기준 비율, vw는 화면 너비 기준 비율이에요.", "c": "width: 50%;"}, {"g": 2, "t": "웹폰트", "s": "Web Font", "d": "보는 사람 컴퓨터에 없는 폰트도 보이게 인터넷에서 불러오는 폰트. 웹 사용 라이선스를 꼭 확인해요.", "c": ""}, {"g": 2, "t": "임베드", "s": "Embed", "d": "유튜브, 지도, 인스타 등을 내 페이지에 퍼 오는 코드. 보통 \"공유 → 퍼가기\"에서 받아요.", "c": "<iframe src=\"...\"><\/iframe>"}, {"g": 3, "t": "노코드 빌더", "s": "No-code Builder", "d": "아임웹, 카페24처럼 블록을 끼워 사이트를 만드는 도구. 서버·도메인 연결까지 같이 해 줘요.", "c": ""}, {"g": 3, "t": "커스텀 위젯", "s": "Code Widget", "d": "아임웹 안에 직접 만든 HTML·CSS·JS를 넣는 블록. 빌더가 기본으로 안 해 주는 디자인을 할 수 있어요.", "c": ""}, {"g": 3, "t": "세 칸 나누기", "s": "HTML · CSS · JS", "d": "아임웹 위젯은 세 칸이 따로예요. HTML 칸에 script·link 태그를 넣으면 막히니, AI에게 \"세 칸용으로 나눠 줘\"라고 요청해요.", "c": ""}, {"g": 3, "t": "라이브러리", "s": "Library · CDN", "d": "남이 만들어 둔 기능 묶음(애니메이션 등)을 링크로 불러와 쓰는 것. 빌려 쓰는 플러그인이에요.", "c": "GSAP, Swiper"}, {"g": 4, "t": "LLM", "s": "Large Language Model", "d": "Claude, ChatGPT 같은 대화형 AI의 정체. 아주 많은 글을 읽고 다음 말을 예측하는 모델이에요.", "c": ""}, {"g": 4, "t": "프롬프트", "s": "Prompt", "d": "AI에게 주는 요청문. 레퍼런스, 원하는 느낌, 하지 말 것까지 구체적일수록 뻔한 결과(AI 슬롭)에서 멀어져요.", "c": ""}, {"g": 4, "t": "터미널", "s": "Terminal", "d": "마우스 대신 글자로 컴퓨터에 명령하는 창. 클로드 코드는 여기서 실행돼요.", "c": ""}, {"g": 4, "t": "Claude Code", "s": "클로드 코드", "d": "내 컴퓨터 폴더 안에서 파일을 직접 만들고 고쳐 주는 클로드. 복사·붙여넣기가 필요 없어요.", "c": "claude"}, {"g": 4, "t": "MCP", "s": "Model Context Protocol", "d": "AI와 다른 프로그램(피그마 등)을 이어 주는 연결 규격. AI용 USB-C 포트라고 생각하면 돼요.", "c": ""}, {"g": 4, "t": "Figma MCP", "s": "Design → Code", "d": "피그마 프레임 링크를 주면 레이어·색·간격 정보를 읽어 코드로 바꿔 줘요. 눈대중이 아니라 원본 데이터를 읽어요.", "c": ""}, {"g": 4, "t": "로컬", "s": "localhost", "d": "내 컴퓨터에서만 보이는 미리보기 주소. 배포하기 전의 작업실이에요.", "c": "http://localhost:3000"}, {"g": 5, "t": "Git", "s": "깃", "d": "파일이 바뀐 기록을 저장하는 도구. 피그마의 버전 히스토리예요.", "c": ""}, {"g": 5, "t": "GitHub", "s": "깃허브", "d": "Git 기록을 올려 두는 온라인 저장소. 내 작업물의 클라우드 백업이에요.", "c": ""}, {"g": 5, "t": "레포지토리", "s": "Repository", "d": "프로젝트 하나를 담는 GitHub 폴더. 사이트 하나 = 레포 하나예요.", "c": ""}, {"g": 5, "t": "커밋", "s": "Commit", "d": "\"여기까지 저장\"하는 세이브 포인트. 무엇을 바꿨는지 메모를 같이 남겨요.", "c": "git commit -m \"update hero\""}, {"g": 5, "t": "푸시", "s": "Push", "d": "내 컴퓨터의 커밋을 GitHub에 올리는 것. 저장(커밋) 다음이 업로드(푸시)예요.", "c": "git push"}, {"g": 5, "t": "Vercel", "s": "버셀", "d": "GitHub 레포를 연결해 두면, 푸시할 때마다 자동으로 사이트를 다시 배포해 주는 서비스.", "c": ""}, {"g": 6, "t": "파비콘", "s": "Favicon", "d": "브라우저 탭에 뜨는 작은 아이콘. 사이트의 명함 로고예요.", "c": ""}, {"g": 6, "t": "OG 이미지", "s": "Open Graph", "d": "카톡·슬랙에 링크를 공유할 때 뜨는 미리보기 이미지와 제목.", "c": "<meta property=\"og:image\" ...>"}, {"g": 6, "t": "메타태그", "s": "Meta · SEO", "d": "검색엔진과 SNS에 \"이 페이지는 이런 곳\"이라고 알려 주는 숨은 정보. 화면엔 안 보여요.", "c": ""}, {"g": 6, "t": "강력 새로고침", "s": "Cache", "d": "브라우저가 예전 화면을 기억해서 수정한 게 안 보일 때, 기억을 무시하고 새로 불러오는 것.", "c": "Cmd+Shift+R  /  Ctrl+Shift+R"}, {"g": 6, "t": "개발자 도구", "s": "DevTools", "d": "화면에서 우클릭 → 검사. 그 요소가 어떤 코드로 되어 있는지 들여다보는 돋보기예요.", "c": "F12"}]};
+const G = DATA.groups, CARDS = DATA.cards.map((c, i) => ({ ...c, n: i + 1 }));
+const KEY = 'flowstudio-wordcards-known';
+let known = new Set();
+try { known = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch (e) {}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...known])); } catch (e) {} };
+
+let group = -1, order = CARDS.map(c => c.n), hideKnown = false, focusMode = false, idx = 0;
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function makeCard(c) {
+  const b = el('div', 'card'); b.setAttribute('role', 'button'); b.tabIndex = 0;
+  b.setAttribute('aria-label', `${c.t} 카드, 눌러서 뒤집기`); b.dataset.n = c.n;
+  if (known.has(c.n)) b.classList.add('known');
+  const inner = el('div', 'inner');
+  const f = el('div', 'face front');
+  const ft = el('div', 'f-top'); ft.append(el('span', '', `${pad(c.g + 1)}  ${G[c.g].en}`), el('span', 'no', `${pad(c.n)} / 46`));
+  const fm = el('div', 'f-mid'); fm.append(el('div', 'term', c.t), el('div', 'sub', c.s));
+  f.append(ft, fm, el('span', 'known-dot', '외움'));
+  const bk = el('div', 'face back');
+  const bt = el('div', 'b-top'); bt.append(el('span', 'b-term', c.t), el('span', 'b-grp', G[c.g].ko));
+  bk.append(bt, el('p', 'desc', c.d));
+  if (c.c && c.c.trim()) bk.append(el('code', 'code', c.c));
+  const bf = el('div', 'b-foot'); bf.append(el('span', '', 'FLOW STUDIO'));
+  const kb = el('button', 'know', known.has(c.n) ? '외웠어요 ✓' : '외웠어요'); kb.type = 'button';
+  kb.addEventListener('click', e => { e.stopPropagation(); toggleKnown(c.n); });
+  bf.append(kb); bk.append(bf);
+  inner.append(f, bk); b.append(inner);
+  b.addEventListener('click', () => b.classList.toggle('flip'));
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || (e.key === ' ' && !focusMode)) { e.preventDefault(); b.classList.toggle('flip'); } });
+  return b;
+}
+
+function visible() {
+  return order.map(n => CARDS[n - 1]).filter(c => (group < 0 || c.g === group) && !(hideKnown && known.has(c.n)));
+}
+
+function toggleKnown(n) {
+  known.has(n) ? known.delete(n) : known.add(n); save();
+  document.querySelectorAll(`.card[data-n="${n}"]`).forEach(b => {
+    b.classList.toggle('known', known.has(n));
+    const kb = b.querySelector('.know'); if (kb) kb.textContent = known.has(n) ? '외웠어요 ✓' : '외웠어요';
+  });
+  meter();
+  if (hideKnown) { if (focusMode) { renderFocus(); } else { setTimeout(renderGrid, 250); } }
+}
+
+function meter() {
+  $('#count').textContent = `${known.size} / 46`;
+  $('#bar').style.width = (known.size / 46 * 100) + '%';
+}
+
+function renderChips() {
+  const box = $('#chips'); box.replaceChildren();
+  const mk = (label, cnt, g) => { const c = el('button', 'chip'); c.type = 'button'; c.textContent = label; c.append(el('small', '', cnt)); c.setAttribute('aria-pressed', String(group === g)); c.addEventListener('click', () => { group = g; idx = 0; renderChips(); render(); }); return c; };
+  box.append(mk('전체', 46, -1));
+  G.forEach((g, i) => box.append(mk(g.ko, CARDS.filter(c => c.g === i).length, i)));
+}
+
+function renderGrid() {
+  const grid = $('#grid'); grid.replaceChildren();
+  const list = visible();
+  if (!list.length) { grid.append(el('p', 'empty', '이 주제의 카드를 다 외웠어요! [외운 카드 숨기기]를 끄면 다시 볼 수 있어요.')); return; }
+  list.forEach(c => grid.append(makeCard(c)));
+}
+
+function renderFocus() {
+  const list = visible(), slot = $('#focusSlot'); slot.replaceChildren();
+  if (!list.length) { slot.append(el('p', 'empty', '보여 줄 카드가 없어요.')); $('#pos').textContent = '0 / 0'; return; }
+  idx = Math.max(0, Math.min(idx, list.length - 1));
+  slot.append(makeCard(list[idx]));
+  $('#pos').textContent = `${idx + 1} / ${list.length}`;
+  $('#prev').disabled = idx === 0; $('#next').disabled = idx === list.length - 1;
+}
+
+function render() { focusMode ? renderFocus() : renderGrid(); }
+
+$('#shuffle').addEventListener('click', () => {
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  idx = 0; render();
+});
+$('#hideKnown').addEventListener('click', e => { hideKnown = !hideKnown; e.currentTarget.setAttribute('aria-pressed', String(hideKnown)); idx = 0; render(); });
+$('#mode').addEventListener('click', e => {
+  focusMode = !focusMode; e.currentTarget.setAttribute('aria-pressed', String(focusMode));
+  e.currentTarget.textContent = focusMode ? '모아 보기' : '한 장씩 보기';
+  $('#gridView').hidden = focusMode; $('#focusView').classList.toggle('on', focusMode); render();
+});
+const go = d => { idx += d; renderFocus(); };
+$('#prev').addEventListener('click', () => go(-1));
+$('#next').addEventListener('click', () => go(1));
+document.addEventListener('keydown', e => {
+  if (!focusMode) return;
+  if (e.key === 'ArrowRight' && !$('#next').disabled) go(1);
+  if (e.key === 'ArrowLeft' && !$('#prev').disabled) go(-1);
+  if (e.key === ' ') { e.preventDefault(); const c = $('#focusSlot .card'); if (c) c.classList.toggle('flip'); }
+});
+let sx = null;
+$('#focusSlot').addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+$('#focusSlot').addEventListener('touchend', e => {
+  if (sx == null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 50) { if (dx < 0 && !$('#next').disabled) go(1); if (dx > 0 && !$('#prev').disabled) go(-1); }
+});
+
+renderChips(); meter(); render();
+}
+</script>
+</body>
+</html>
