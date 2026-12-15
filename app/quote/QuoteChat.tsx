@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import type { Answers } from "@/lib/pricing";
 import { activeQuestions, answerLabel, type Question } from "@/lib/questions";
 import QuoteSheet from "./QuoteSheet";
+import SaveQuote, { type SaveState } from "./SaveQuote";
+import { saveQuote } from "./actions";
 
 const GREETING =
   "안녕하세요, 소현 designer예요. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요. 이 대화는 정해진 질문 순서대로 진행돼요.";
@@ -17,6 +19,9 @@ export default function QuoteChat() {
   const [answers, setAnswers] = useState<Answers>({});
   const [helps, setHelps] = useState<Record<string, string>>({});
   const [phase, setPhase] = useState<Phase>("chat");
+  const [save, setSave] = useState<SaveState>({ kind: "saving" });
+  // 마지막으로 저장한 답변. 답을 안 바꾸고 다시 확인하면 같은 링크를 그대로 써요.
+  const lastSaved = useRef<{ key: string; id: string } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const questions = activeQuestions(answers);
@@ -47,6 +52,24 @@ export default function QuoteChat() {
     });
   };
 
+  // [S6] "맞아요"를 누르면 견적서를 보여주면서 저장해요
+  const confirmAndSave = async () => {
+    setPhase("quote");
+    const key = JSON.stringify(answers);
+    if (lastSaved.current?.key === key) {
+      setSave({ kind: "saved", id: lastSaved.current.id });
+      return;
+    }
+    setSave({ kind: "saving" });
+    const result = await saveQuote(answers);
+    if (result.ok) {
+      lastSaved.current = { key, id: result.id };
+      setSave({ kind: "saved", id: result.id });
+    } else {
+      setSave({ kind: "error", message: result.message });
+    }
+  };
+
   const restart = () => {
     setAnswers({});
     setHelps({});
@@ -56,6 +79,7 @@ export default function QuoteChat() {
   if (phase === "quote") {
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
+        <SaveQuote state={save} onRetry={confirmAndSave} />
         <QuoteSheet answers={answers} />
         <div className="no-print mt-6 flex flex-wrap gap-3">
           <button
@@ -126,7 +150,7 @@ export default function QuoteChat() {
         })}
 
         {!current && (
-          <Summary answers={answers} questions={questions} onConfirm={() => setPhase("quote")} />
+          <Summary answers={answers} questions={questions} onConfirm={confirmAndSave} />
         )}
         <div ref={bottomRef} />
       </div>

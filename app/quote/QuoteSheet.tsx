@@ -26,9 +26,16 @@ const COMPARE_ROWS: [string, string, string][] = [
   ["포함 / 미포함 / 가정 명시", "✕", "✓"],
 ];
 
-export default function QuoteSheet({ answers }: { answers: Answers }) {
+export default function QuoteSheet({
+  answers,
+  issuedAt,
+}: {
+  answers: Answers;
+  /** 저장된 견적서(/q/[번호])는 저장한 날을 발행일로 써요. 없으면 오늘 */
+  issuedAt?: string;
+}) {
   const q = calculateQuote(answers);
-  const today = new Date();
+  const today = issuedAt ? new Date(issuedAt) : new Date();
   const validUntil = new Date(today.getTime() + VALID_DAYS * 24 * 60 * 60 * 1000);
   const fmtDate = (d: Date) =>
     d.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric" });
