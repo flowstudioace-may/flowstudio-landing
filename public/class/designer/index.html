@@ -630,7 +630,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
     <ul class="inc"><li>6시간 실습 수업</li><li>1:1 맞춤 템플릿</li><li>내 포트폴리오 사이트 1페이지</li><li>외주 운영 전자책</li><li>웹 용어 카드</li><li>외주 이야기 · 질의응답</li></ul>
     <div class="pilot"><b>PILOT 1기 한정</b><p>파일럿 1기에게는 <strong>외주 스타트 키트</strong>를 그냥 드려요.</p><ul><li>외주 계약서 PRO 버전 · 지식재산권, 손해배상 등 자주 논의되는 특약 포함</li><li>견적서 샘플</li><li>외주·웹사이트 질문방 초대 · 자유롭게 질문하세요</li></ul><span>대신 수업이 끝나면 솔직한 후기를 남겨 주세요.</span></div>
     <div class="promise"><b>손해 보지 않게 약속해요</b><ul><li>당일에 배포까지 못 하면 줌으로 끝까지 보충해 드려요.</li><li>수업 7일 전까지 전액, 3일 전까지 50% 환불해 드려요.</li></ul></div>
-    <p class="when">2026년 12월 20일(일) · 파일럿 1기 6명 모집</p>
+    <p class="when">가능한 날짜를 여러 개 골라 신청하세요 · 파일럿 1기 6명 모집</p>
     <a class="btn btn-d" href="#apply">원데이클래스 신청하기</a>
   </div>
 </div></section>
@@ -683,11 +683,22 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .form label em{font-style:normal;color:var(--pd)}
 .form input,.form select{width:100%;min-height:56px;padding:0 20px;border-radius:10px;border:1px solid rgba(37,37,37,.08);background:#fff;font:16px Pretendard,"Pretendard Variable",sans-serif;color:var(--t)}
 .form>.btn{min-height:56px;border-radius:10px;background:#07080B;color:#fff;justify-content:center}
-.agree-row,.form .err,#ok{grid-column:1/-1}
+.agree-row,.form .err,#ok,.form>.btn{grid-column:1/-1}
 .agree-row{display:flex;align-items:center;gap:12px;margin-top:-6px}
 .form select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23252525' stroke-opacity='.5' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 20px center}
 .form .agree{display:flex;align-items:center;gap:10px;font-weight:400;opacity:.8;min-height:44px}
 .form .agree input{width:20px;min-height:20px;accent-color:var(--p)}
+.form .days{grid-column:1/-1;border:0;margin:0;padding:0;min-width:0}
+.form .days[hidden]{display:none}
+.form .days legend{padding:0;font-size:15px;font-weight:600}.form .days legend em{font-style:normal;color:var(--pd)}
+.form .days p{margin:6px 0 12px;font-size:15px;opacity:.7}
+.form .days>div{display:flex;flex-wrap:wrap;gap:8px}
+.form .days label{position:relative;display:block;font-size:16px;font-weight:500;cursor:pointer}
+.form .days input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.form .days span{display:flex;align-items:center;min-height:48px;padding:0 18px;border-radius:999px;background:#fff;border:1px solid rgba(37,37,37,.14);transition:background .2s,color .2s}
+.form .days label:hover span{border-color:var(--pd)}
+.form .days input:checked+span{background:var(--pd);border-color:var(--pd);color:#fff;font-weight:700}
+.form .days input:focus-visible+span{outline:3px solid var(--pl);outline-offset:2px}
 .form .err{color:#C62828;font-size:14px;font-weight:500;min-height:1em}
 .form .ok{background:#fff;border:1px solid rgba(47,107,255,.3);border-radius:12px;padding:18px 20px;font-size:15px}
 @media(max-width:600px){.form{grid-template-columns:1fr}}
@@ -698,6 +709,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
     <label><span>관심 과정 <em>*</em></span><select name="track" required><option value="">선택</option><option selected>ONE DAY · 포트폴리오 웹 원데이클래스</option><option>디자이너 4주반 · 오픈 알림 받기</option></select></label>
     <label><span>이름 <em>*</em></span><input name="name" autocomplete="name" required></label>
     <label><span>연락처 <em>*</em></span><input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="010-0000-0000" required></label>
+    <fieldset class="days" id="days"><legend>가능한 날짜 <em>*</em></legend><p>되는 날을 모두 골라 주세요. 맞춰 보고 날짜를 정해 연락드려요.</p><div></div></fieldset>
     <button class="btn btn-d" type="submit">신청하기</button>
     <div class="agree-row"><label class="agree"><input type="checkbox" name="agree" required>개인정보 수집 · 이용에 동의</label></div>
     <p class="err" id="err" aria-live="polite"></p>
@@ -902,19 +914,37 @@ if (!reduce && nums.length) {
 /* Form → Google Sheet (same Apps Script as 제작반) */
 const form = document.getElementById('form'), err = document.getElementById('err'), ok = document.getElementById('ok');
 const SHEET_URL = 'https://script.google.com/macros/s/AKfycbz7IRiCX3SFsbTuj6_STI1Cbrr_FMddMxioo6bL1W5CSf6e1zHyjCx2pDS0-Opr-HfneQ/exec';
+
+/* 수업 가능한 날짜: 여기만 고치면 신청 폼이 바뀌어요. 지난 날짜는 저절로 사라져요. */
+const OPEN_DATES = ['2026-12-26', '2026-12-27', '2027-01-02', '2027-01-03', '2027-01-09', '2027-01-10', '2027-01-16', '2027-01-17'];
+const days = document.getElementById('days');
+const dayLabel = d => { const [y, m, n] = d.split('-').map(Number); return `${m}월 ${n}일(${'일월화수목금토'[new Date(y, m - 1, n).getDay()]})`; };
+const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Seoul' });
+days.querySelector('div').innerHTML = OPEN_DATES.filter(d => d > today).map(d => `<label><input type="checkbox" name="day" value="${dayLabel(d)}"><span>${dayLabel(d)}</span></label>`).join('');
+// 원데이클래스를 골랐고, 남은 날짜가 있을 때만 날짜를 물어봐요
+const needDays = () => form.elements.track.value.startsWith('ONE DAY') && !!days.querySelector('input');
+const syncDays = () => { days.hidden = !needDays(); };
+form.elements.track.addEventListener('change', syncDays);
+document.querySelectorAll('[data-track]').forEach(a => a.addEventListener('click', syncDays));
+syncDays();
+
 form.addEventListener('submit', e => {
   e.preventDefault(); ok.innerHTML = '';
   const f = form.elements;
   if (!f.track.value) { err.textContent = '관심 과정을 선택해 주세요.'; f.track.focus(); return; }
   if (!f.name.value.trim()) { err.textContent = '이름을 입력해 주세요.'; f.name.focus(); return; }
   if (!/^[0-9\-+\s]{9,}$/.test(f.tel.value.trim())) { err.textContent = '연락처를 확인해 주세요.'; f.tel.focus(); return; }
+  const picked = needDays() ? [...days.querySelectorAll('input:checked')].map(i => i.value) : [];
+  if (needDays() && !picked.length) { err.textContent = '가능한 날짜를 하나 이상 골라 주세요.'; days.querySelector('input').focus(); return; }
   if (!f.agree.checked) { err.textContent = '개인정보 수집·이용에 동의해 주세요.'; f.agree.focus(); return; }
   err.textContent = '';
   const btn = form.querySelector('button[type=submit]');
   btn.disabled = true; btn.textContent = '보내는 중…';
-  const body = new URLSearchParams({ track: f.track.value, name: f.name.value.trim(), tel: f.tel.value.trim() });
+  // 시트에 날짜 칸이 따로 없어서 관심 과정 칸에 함께 적어요
+  const track = f.track.value + (picked.length ? ` / 가능 날짜: ${picked.join(', ')}` : '');
+  const body = new URLSearchParams({ track, name: f.name.value.trim(), tel: f.tel.value.trim() });
   fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body })
-    .then(() => { form.reset(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>'; })
+    .then(() => { form.reset(); syncDays(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>'; })
     .catch(() => { err.textContent = '전송에 실패했어요. 잠시 후 다시 시도해 주세요.'; })
     .finally(() => { btn.disabled = false; btn.textContent = '신청하기'; });
 });
