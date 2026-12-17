@@ -25,6 +25,10 @@ export const metadata: Metadata = {
   alternates: { canonical: "./" },
   openGraph: { type: "website", siteName: "FLOW STUDIO", locale: "ko_KR", url: "./" },
   twitter: { card: "summary_large_image" },
+  // 검색엔진 소유확인 코드 (비밀 정보 아님). 지우면 등록이 풀려요
+  verification: {
+    other: { "naver-site-verification": "20301115775bef6cd184656cce650dee459c4ad6" },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
