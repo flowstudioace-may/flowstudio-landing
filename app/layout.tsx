@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Great_Vibes, Lora, Montserrat } from "next/font/google";
 import { Suspense } from "react";
+import { SITE_URL } from "@/lib/site";
 import WaveCursor from "./WaveCursor";
 import QuoteFab from "./QuoteFab";
 import SiteHeader from "./SiteHeader";
@@ -14,12 +15,16 @@ const lora = Lora({ subsets: ["latin"], style: "italic", weight: "600", variable
 
 export const metadata: Metadata = {
   // 배포 주소 (공유 미리보기 이미지 주소를 만들 때 써요)
-  metadataBase: new URL("https://flowstudio-landing-fawn.vercel.app"),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "FLOW STUDIO · 1인 웹스튜디오",
+    default: "FLOW STUDIO · 홈페이지 제작·브랜딩 1인 웹스튜디오",
     template: "%s · FLOW STUDIO",
   },
   description: "실무 6년 차 웹 디자이너가 운영하는 1인 웹스튜디오 FLOW STUDIO. 포트폴리오를 보고 몇 가지 질문에 답하면 견적서를 바로 받을 수 있어요.",
+  // 같은 화면이 다른 주소(vercel.app)로도 열려서, 대표 주소를 알려줘요
+  alternates: { canonical: "./" },
+  openGraph: { type: "website", siteName: "FLOW STUDIO", locale: "ko_KR", url: "./" },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,6 +1,7 @@
 import type React from "react";
 import Link from "next/link";
 import { PROJECTS } from "@/lib/projects";
+import { SITE_URL } from "@/lib/site";
 import HeroScrollHint from "./HeroScrollHint";
 import HeroWave from "./HeroWave";
 import LiveClock from "./LiveClock";
@@ -40,9 +41,22 @@ const WORDMARK = [..."Flow Studio"];
 const btnSolid =
   "rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#07080b] transition hover:bg-white/85";
 
+// 검색엔진에 "어떤 곳인지" 알려주는 정보 (화면에는 안 보여요)
+const BUSINESS = {
+  "@context": "https://schema.org",
+  "@type": "ProfessionalService",
+  name: "FLOW STUDIO",
+  alternateName: "플로우 스튜디오",
+  url: SITE_URL,
+  image: `${SITE_URL}/opengraph-image.png`,
+  description: "실무 6년 차 웹 디자이너가 운영하는 1인 웹스튜디오. 홈페이지, 브랜딩, 상세페이지, 인쇄물을 디자인해요.",
+  areaServed: "KR",
+};
+
 export default function Home() {
   return (
     <main className="dark-page flex-1">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(BUSINESS) }} />
       {/* 첫 화면: 작은 정보줄 + 숫자 파동 + 화면을 꽉 채우는 로고 */}
       <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
         <HeroWave className="absolute inset-0 -z-10" />

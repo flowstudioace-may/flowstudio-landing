@@ -123,7 +123,7 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
       {/* 진행률 */}
       <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
         <div className="flex items-center justify-between text-sm text-soft">
-          <span>견적 질문</span>
+          <h1>견적 질문</h1>
           <span>{current ? `${progress}%` : "100%"}</span>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-tint">

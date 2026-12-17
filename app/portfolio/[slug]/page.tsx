@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/portfolio/[slug]"
   return {
     title: p.title,
     description: p.summary,
-    openGraph: { images: [coverOf(p)] },
+    openGraph: { type: "article", siteName: "FLOW STUDIO", locale: "ko_KR", url: "./", images: [coverOf(p)] },
   };
 }
 
