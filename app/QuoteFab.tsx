@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // 오른쪽 아래에 늘 떠 있는 견적 버튼
-// 견적 화면, 디자이너 로그인·견적함(고객용 화면이 아님)에서는 숨겨요.
+// 견적 화면(/quote)과 견적서(/q/[번호]), 디자이너 로그인·견적함(고객용 화면이 아님)에서는 숨겨요.
 // 클래스 사이트(flowstudio-landing)에도 같은 모양의 버튼(.qfab)이 있어요.
-const HIDDEN_ON = ["/quote", "/login", "/studio"];
+const HIDDEN_ON = ["/q", "/login", "/studio"];
 
 export default function QuoteFab() {
   const pathname = usePathname();

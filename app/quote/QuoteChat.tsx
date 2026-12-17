@@ -2,8 +2,11 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import type { Answers } from "@/lib/pricing";
+import { depositTerms } from "@/lib/deposit";
+import { calculateQuote, type Answers } from "@/lib/pricing";
 import { activeQuestions, answerLabel, type Question } from "@/lib/questions";
+import type { TossPublic } from "@/lib/toss";
+import DepositBox from "./DepositBox";
 import QuoteSheet from "./QuoteSheet";
 import SaveQuote, { type SaveState } from "./SaveQuote";
 import { saveQuote } from "./actions";
@@ -15,7 +18,7 @@ const STORY_RETRY = "조금만 더 알려주세요. 누구를 위한, 어떤 느
 
 type Phase = "chat" | "quote";
 
-export default function QuoteChat() {
+export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [helps, setHelps] = useState<Record<string, string>>({});
   const [phase, setPhase] = useState<Phase>("chat");
@@ -77,10 +80,17 @@ export default function QuoteChat() {
   };
 
   if (phase === "quote") {
+    const terms = depositTerms(calculateQuote(answers).total);
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
-        <SaveQuote state={save} onRetry={confirmAndSave} />
-        <QuoteSheet answers={answers} />
+        <QuoteSheet answers={answers}>
+          {toss && terms && save.kind !== "error" && (
+            <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} terms={terms} toss={toss} />
+          )}
+        </QuoteSheet>
+        <div className="mt-4">
+          <SaveQuote state={save} onRetry={confirmAndSave} />
+        </div>
         <div className="no-print mt-6 flex flex-wrap gap-3">
           <button
             onClick={() => setPhase("chat")}
@@ -104,6 +114,12 @@ export default function QuoteChat() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4">
+      {/* 화면 아래에서 일렁이는 두 가지 파란 파도 (globals.css .chat-glow) */}
+      <div aria-hidden className="chat-glow no-print">
+        <Wave id="wave-back" color="#2f54ff" opacity={0.5} />
+        <Wave id="wave-front" color="#36beff" opacity={0.36} />
+      </div>
+
       {/* 진행률 */}
       <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
         <div className="flex items-center justify-between text-sm text-soft">
@@ -154,6 +170,26 @@ export default function QuoteChat() {
         )}
         <div ref={bottomRef} />
       </div>
+    </div>
+  );
+}
+
+/** 위는 밝고 아래로 갈수록 옅어지는 물결 한 겹. 같은 모양이 두 번 이어져 있어요 */
+function Wave({ id, color, opacity }: { id: string; color: string; opacity: number }) {
+  return (
+    <div>
+      <svg viewBox="0 0 2400 300" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor={color} stopOpacity={opacity} />
+            <stop offset="1" stopColor={color} stopOpacity={opacity * 0.25} />
+          </linearGradient>
+        </defs>
+        <path
+          fill={`url(#${id})`}
+          d="M0 120C200 20 400 20 600 120S1000 220 1200 120S1600 20 1800 120S2200 220 2400 120V300H0Z"
+        />
+      </svg>
     </div>
   );
 }

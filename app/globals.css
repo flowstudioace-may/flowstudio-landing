@@ -65,6 +65,7 @@ body:has(.dark-page) {
   --foreground: #252525;
   --foreground-soft: rgba(37, 37, 37, 0.65);
   --line: #e3e6ec;
+  --danger: #c62828;
   color: var(--foreground);
   color-scheme: light;
 }
@@ -111,6 +112,60 @@ html.wave-cursor * {
 }
 html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
   cursor: text !important;
+}
+
+/* 챗봇 화면 아래에서 일렁이는 파도 — 진한 파랑(뒤)과 하늘(앞) 두 겹이 서로 반대로 흘러요 */
+.chat-glow {
+  position: fixed;
+  inset: auto 0 0;
+  height: 38vh;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+/* 물결 무늬가 그림 너비의 절반마다 반복돼서, 절반만큼 밀면 끊김 없이 이어져요 */
+.chat-glow div {
+  position: absolute;
+  inset: 0;
+  animation: wave-bob 5s ease-in-out infinite alternate;
+}
+.chat-glow div:last-child {
+  animation-duration: 7s;
+  animation-direction: alternate-reverse;
+}
+.chat-glow svg {
+  position: absolute;
+  left: -15%;
+  bottom: -12%;
+  width: 260%;
+  height: 100%;
+  filter: blur(16px);
+  will-change: transform;
+  animation: wave-flow 22s linear infinite;
+}
+.chat-glow div:last-child svg {
+  height: 72%;
+  animation-duration: 15s;
+  animation-direction: reverse;
+}
+@keyframes wave-flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes wave-bob {
+  from {
+    transform: translateY(5%);
+  }
+  to {
+    transform: translateY(-5%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-glow div,
+  .chat-glow svg {
+    animation: none;
+  }
 }
 
 /* 견적 버튼 주변으로 은은하게 퍼지는 빛 */
