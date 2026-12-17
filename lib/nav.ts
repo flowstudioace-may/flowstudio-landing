@@ -15,7 +15,7 @@ export const NAV: NavItem[] = [
     label: "클래스",
     children: [
       { href: "/class", label: "초기창업 AX클래스", desc: "4주 16시간 과정" },
-      { href: "/class/designer", label: "디자이너 원데이클래스", desc: "하루 과정" },
+      { href: "/class/designer", label: "포트폴리오 웹 원데이클래스", desc: "하루 과정" },
     ],
   },
 ];
