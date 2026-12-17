@@ -106,7 +106,7 @@ export default function QuoteChat() {
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4">
       {/* 진행률 */}
       <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
-        <div className="flex items-center justify-between text-xs text-soft">
+        <div className="flex items-center justify-between text-sm text-soft">
           <span>견적 질문</span>
           <span>{current ? `${progress}%` : "100%"}</span>
         </div>
@@ -129,7 +129,7 @@ export default function QuoteChat() {
           if (current && questions.indexOf(q) > questions.indexOf(current)) return null;
           return (
             <div key={q.id} className="flex flex-col gap-3">
-              <Bot>{q.text}</Bot>
+              <Bot strong={isCurrent}>{q.text}</Bot>
               {helps[q.id] && <Bot>{helps[q.id]}</Bot>}
               {answered && (
                 <User onEdit={() => edit(q)}>{answerLabel(q, answers[q.id])}</User>
@@ -158,7 +158,16 @@ export default function QuoteChat() {
   );
 }
 
-function Bot({ children, first = false }: { children: React.ReactNode; first?: boolean }) {
+// strong: 지금 답할 질문은 굵게 보여줘요
+function Bot({
+  children,
+  first = false,
+  strong = false,
+}: {
+  children: React.ReactNode;
+  first?: boolean;
+  strong?: boolean;
+}) {
   return (
     <div className="flex max-w-[85%] items-start gap-2.5 self-start">
       {/* 프로필 사진 (public/chat-avatar.webp) */}
@@ -171,7 +180,9 @@ function Bot({ children, first = false }: { children: React.ReactNode; first?: b
       />
       <div className="flex flex-col gap-1">
         {first && <p className="font-display text-xs font-semibold text-soft">소현 designer</p>}
-        <div className="rounded-2xl rounded-tl-sm border border-line bg-tint px-4 py-3 text-[15px] leading-relaxed">
+        <div
+          className={`rounded-2xl rounded-tl-sm bg-tint px-4 py-3 text-base leading-relaxed ${strong ? "font-semibold" : ""}`}
+        >
           {children}
         </div>
       </div>
@@ -182,10 +193,10 @@ function Bot({ children, first = false }: { children: React.ReactNode; first?: b
 function User({ children, onEdit }: { children: React.ReactNode; onEdit: () => void }) {
   return (
     <div className="flex items-center gap-2 self-end">
-      <button onClick={onEdit} className="text-xs text-soft underline-offset-2 hover:underline">
+      <button onClick={onEdit} className="min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
         수정
       </button>
-      <div className="max-w-[80vw] rounded-2xl rounded-tr-sm bg-foreground px-4 py-3 text-[15px] text-background sm:max-w-md">
+      <div className="max-w-[80vw] rounded-2xl rounded-tr-sm bg-mine px-4 py-3 text-base leading-relaxed text-white sm:max-w-md">
         {children}
       </div>
     </div>
@@ -245,7 +256,7 @@ function AnswerInput({
         <button
           disabled={picked.length === 0}
           onClick={() => onAnswer(picked)}
-          className="rounded-full bg-accent px-5 py-2 text-sm font-medium text-white disabled:opacity-30"
+          className="min-h-11 rounded-full bg-accent px-6 text-base font-semibold text-white disabled:bg-tint disabled:text-soft"
         >
           다음
         </button>
@@ -272,6 +283,7 @@ function AnswerInput({
   return (
     <div className="flex flex-col items-end gap-2">
       <form
+        noValidate
         onSubmit={(e) => {
           e.preventDefault();
           submit();
@@ -287,18 +299,19 @@ function AnswerInput({
             setError("");
           }}
           placeholder={q.placeholder}
-          className="min-w-0 flex-1 rounded-full border border-line bg-tint px-4 py-2.5 text-[15px] text-foreground outline-none placeholder:text-soft focus:border-foreground"
+          aria-label={q.text}
+          className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
         />
-        <button type="submit" className="rounded-full bg-accent px-5 py-2.5 text-sm font-medium text-white">
+        <button type="submit" className="min-h-12 shrink-0 rounded-full bg-accent px-6 text-base font-semibold text-white">
           보내기
         </button>
       </form>
       {q.skipLabel && (
-        <button onClick={() => onAnswer("")} className="text-sm text-soft underline">
+        <button onClick={() => onAnswer("")} className="min-h-11 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
           {q.skipLabel}
         </button>
       )}
-      {error && <p className="text-sm text-accent">{error}</p>}
+      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
     </div>
   );
 }
@@ -315,10 +328,11 @@ function Chip({
   return (
     <button
       onClick={onClick}
-      className={`rounded-full border px-4 py-2 text-sm transition ${
+      aria-pressed={active}
+      className={`min-h-11 rounded-full px-5 py-2 text-base font-medium transition ${
         active
-          ? "border-foreground bg-foreground text-background"
-          : "border-line bg-tint hover:border-foreground"
+          ? "bg-foreground text-background"
+          : "bg-raised hover:brightness-125"
       }`}
     >
       {children}
@@ -339,8 +353,8 @@ function Summary({
   return (
     <div className="flex flex-col gap-3">
       <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 위 답변의 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
-      <div className="rounded-2xl border border-line bg-tint p-5">
-        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+      <div className="rounded-2xl bg-tint p-5">
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
           {questions
             .filter((q) => q.id !== "client_name" && q.id !== "email")
             .map((q) => (
@@ -353,7 +367,7 @@ function Summary({
       </div>
       <button
         onClick={onConfirm}
-        className="self-end rounded-full bg-accent px-6 py-3 text-sm font-semibold text-white"
+        className="self-end min-h-12 rounded-full bg-accent px-6 text-base font-semibold text-white"
       >
         맞아요, 견적 받을게요
       </button>

@@ -1,5 +1,7 @@
+import type React from "react";
 import Link from "next/link";
 import { PROJECTS } from "@/lib/projects";
+import HeroScrollHint from "./HeroScrollHint";
 import HeroWave from "./HeroWave";
 import LiveClock from "./LiveClock";
 import PrincipleScroll from "./PrincipleScroll";
@@ -31,6 +33,9 @@ function SectionLabel({ no, name }: { no: string; name: string }) {
   );
 }
 
+// 큰 로고 글자 (한 글자씩 나타나는 애니메이션용)
+const WORDMARK = [..."Flow Studio"];
+
 // 버튼 모양
 const btnSolid =
   "rounded-full bg-white px-7 py-3.5 text-sm font-semibold text-[#07080b] transition hover:bg-white/85";
@@ -41,6 +46,7 @@ export default function Home() {
       {/* 첫 화면: 작은 정보줄 + 숫자 파동 + 화면을 꽉 채우는 로고 */}
       <section className="relative isolate flex min-h-[calc(100svh-3.5rem)] flex-col overflow-hidden">
         <HeroWave className="absolute inset-0 -z-10" />
+        <HeroScrollHint />
 
         <div className="flex items-start justify-between gap-4 px-4 pt-5 font-display text-[11px] leading-[1.45] text-white/60 sm:px-6">
           <p>Independent web studio</p>
@@ -52,8 +58,21 @@ export default function Home() {
 
         <div className="flex-1" />
 
-        <h1 className="select-none whitespace-nowrap pr-3 pl-[calc(1rem-0.08em)] font-display text-[15.4vw] font-bold leading-[0.8] tracking-[-0.06em] sm:pr-5 sm:pl-[calc(1.5rem-0.08em)]">
-          Flow Studio<sup className="ml-[0.04em] align-top text-[0.28em] font-medium tracking-normal">®</sup>
+        <h1 aria-label="Flow Studio" className="select-none whitespace-nowrap pr-3 pl-[calc(1rem-0.08em)] font-display text-[15.4vw] font-bold leading-[0.8] tracking-[-0.06em] sm:pr-5 sm:pl-[calc(1.5rem-0.08em)]">
+          {/* 첫 화면이 열릴 때 한 글자씩 차례로 올라와요 */}
+          <span aria-hidden>
+            {WORDMARK.map((ch, i) => (
+              <span key={i} className="char-in" style={{ "--i": i } as React.CSSProperties}>
+                {ch === " " ? "\u00a0" : ch}
+              </span>
+            ))}
+            <sup
+              className="char-in ml-[0.04em] align-top text-[0.28em] font-medium tracking-normal"
+              style={{ "--i": WORDMARK.length + 1 } as React.CSSProperties}
+            >
+              ®
+            </sup>
+          </span>
         </h1>
 
         <div className="mx-4 mt-4 grid grid-cols-[1fr_auto] gap-4 border-t border-white/15 py-3 font-display text-[11px] text-white/70 sm:mx-6 md:grid-cols-3">

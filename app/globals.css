@@ -11,6 +11,9 @@
   --accent: #2f6bff; /* primary.base */
   --accent-hover: #4a80ff; /* primary.hover */
   --accent-dark: #1d4ed8; /* primary.dark */
+  --raised: #ffffff; /* 누를 수 있는 면 (선택 버튼, 입력 칸) */
+  --mine: #1d4ed8; /* 챗봇에서 고객 답 말풍선 */
+  --danger: #c62828; /* 오류 글자 */
 
   /* 브랜드 그라데이션 — 강조할 글자·막대에 써요 (파랑 → 하늘 → 흰빛 → 연보라) */
   --GRA_1: linear-gradient(90deg, #4f7be0 0%, #5fb2ff 34%, #eef3ff 62%, #c9cbf8 82%, #a9abee 100%);
@@ -25,6 +28,9 @@
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
   --color-accent-dark: var(--accent-dark);
+  --color-raised: var(--raised);
+  --color-mine: var(--mine);
+  --color-danger: var(--danger);
   --font-display: var(--font-montserrat), "Pretendard Variable", Pretendard, sans-serif;
   --font-accent: var(--font-lora), Georgia, serif;
   --font-script: var(--font-great-vibes), cursive;
@@ -42,9 +48,12 @@ body {
 /* 어두운 테마: 홈·포트폴리오처럼 <main className="dark-page">가 있는 화면은 메뉴·푸터까지 어둡게 바뀌어요 */
 body:has(.dark-page) {
   --background: #07080b;
-  --background-tint: rgba(255, 255, 255, 0.04);
+  --background-tint: #222836; /* 말풍선·상자: 선 대신 면 밝기로 구분해요 */
+  --raised: #35405a; /* 누를 수 있는 면: 상자보다 한 단계 더 밝게 */
+  --mine: #2348a8;
+  --danger: #ff8a8a;
   --foreground: #ffffff;
-  --foreground-soft: rgba(255, 255, 255, 0.58);
+  --foreground-soft: rgba(255, 255, 255, 0.72);
   --line: rgba(255, 255, 255, 0.1);
   color-scheme: dark;
 }
@@ -143,6 +152,25 @@ html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
 }
 @media (prefers-reduced-motion: reduce) {
   .principle-in {
+    animation: none;
+  }
+}
+
+/* 첫 화면 큰 로고 글자: 한 글자씩 아래에서 올라오며 선명해져요 */
+.char-in {
+  display: inline-block;
+  animation: char-in 1s cubic-bezier(0.2, 0.7, 0.1, 1) both;
+  animation-delay: calc(var(--i) * 70ms + 200ms);
+}
+@keyframes char-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em) rotate(3deg);
+    filter: blur(10px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .char-in {
     animation: none;
   }
 }
