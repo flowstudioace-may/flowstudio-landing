@@ -57,11 +57,14 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .gnb.solid.lt{background:rgba(255,255,255,.6);border-bottom-color:rgba(7,8,11,.06)}
 .gnb .wrap{display:flex;align-items:center;justify-content:space-between;height:84px;color:#fff;gap:20px;transition:color .3s}
 .gnb.lt .wrap{color:var(--t)}
-.logo{font:800 20px/1 Montserrat,sans-serif;letter-spacing:.2em;text-decoration:none;white-space:nowrap}
+.logo{display:inline-flex;align-items:center;line-height:0;text-decoration:none}
+/* 메인 사이트와 같은 흰색 로고. 밝은 구간에서는 검게 뒤집어요 */
+.logo img{height:32px;width:auto;transition:filter .3s}
+.gnb.lt:not(.open) .logo img{filter:invert(1)}
 .gnb .btn{min-height:48px;padding:0 24px;font-size:16px}
 </style>
 <header class="gnb" id="gnb"><div class="wrap">
-  <a class="logo" href="/">FLOW STUDIO</a>
+  <a class="logo" href="/" aria-label="FLOW STUDIO 홈"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81"></a>
   <nav class="menu" aria-label="주요 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="/class">초기창업 AX클래스<small>4주 16시간 과정</small></a><a href="/class/designer" aria-current="page">포트폴리오 웹 원데이클래스<small>하루 과정</small></a></div></div></nav>
   <a class="btn btn-p" href="#apply">신청하기</a>
   <button class="hbg" id="hbg" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
@@ -758,7 +761,7 @@ document.querySelectorAll('[data-track]').forEach(a => a.addEventListener('click
 .foot p{font-size:14px;opacity:.55;line-height:1.8}.foot small{font-size:13px;opacity:.35}
 </style>
 <footer class="foot"><div class="wrap">
-  <a class="logo" href="#top">FLOW STUDIO</a>
+  <a class="logo" href="#top" aria-label="맨 위로"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81" loading="lazy"></a>
   <p>Flow Studio | 대표 김소현 | 사업자등록번호 353-47-01117<br>주소 경기도 안양시 만안구 삼덕로 43 | 이메일 flowstudioace@gmail.com</p>
   <small>© 2026 Flow Studio. All rights reserved.</small>
 </div></footer>
@@ -995,7 +998,7 @@ else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('d
 /* ===== mobile ===== */
 @media(max-width:600px){
   body{font-size:14px}
-  .logo{font-size:15px;letter-spacing:.14em}
+  .logo img{height:26px}
   .gnb .wrap{height:60px}
   html{scroll-padding-top:60px}
   .band{padding-block:56px}

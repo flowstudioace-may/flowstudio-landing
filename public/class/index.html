@@ -58,11 +58,14 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .gnb.solid.lt{background:rgba(255,255,255,.6);border-bottom-color:rgba(7,8,11,.06)}
 .gnb .wrap{display:flex;align-items:center;justify-content:space-between;height:84px;color:#fff;gap:20px;transition:color .3s}
 .gnb.lt .wrap{color:var(--t)}
-.logo{font:800 20px/1 Montserrat,sans-serif;letter-spacing:.2em;text-decoration:none;white-space:nowrap}
+.logo{display:inline-flex;align-items:center;line-height:0;text-decoration:none}
+/* 메인 사이트와 같은 흰색 로고. 밝은 구간에서는 검게 뒤집어요 */
+.logo img{height:32px;width:auto;transition:filter .3s}
+.gnb.lt:not(.open) .logo img{filter:invert(1)}
 .gnb .btn{min-height:48px;padding:0 24px;font-size:16px}
 </style>
 <header class="gnb" id="gnb"><div class="wrap">
-  <a class="logo" href="/">FLOW STUDIO</a>
+  <a class="logo" href="/" aria-label="FLOW STUDIO 홈"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81"></a>
   <nav class="menu" aria-label="주요 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="/class" aria-current="page">초기창업 AX클래스<small>4주 16시간 과정</small></a><a href="/class/designer">포트폴리오 웹 원데이클래스<small>하루 과정</small></a></div></div></nav>
   <a class="btn btn-p" href="#apply">신청하기</a>
   <button class="hbg" id="hbg" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
@@ -240,9 +243,9 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
       </div>
     </div>
     <figure class="pain-img">
-      <img class="on" src="/class/img/illust1-dark.webp" width="666" height="431" alt="비슷비슷한 템플릿 홈페이지들 옆에 우리 카페다운 홈페이지가 놓인 일러스트">
-      <img src="/class/img/illust2-dark.webp" width="666" height="431" alt="AI 맛집 추천 화면에 우리 가게가 빠져 있는 일러스트" loading="lazy">
-      <img src="/class/img/illust3-dark.webp" width="666" height="431" alt="가격 수정 요청 후 답장을 기다리는 채팅 일러스트" loading="lazy">
+      <img class="on" src="/class/img/illust1.png" width="666" height="431" alt="비슷비슷한 템플릿 홈페이지들 옆에 우리 카페다운 홈페이지가 놓인 일러스트">
+      <img src="/class/img/illust2.png" width="666" height="431" alt="AI 맛집 추천 화면에 우리 가게가 빠져 있는 일러스트" loading="lazy">
+      <img src="/class/img/illust3.png" width="666" height="431" alt="가격 수정 요청 후 답장을 기다리는 채팅 일러스트" loading="lazy">
     </figure>
   </div>
 </div></div></div></section>
@@ -555,8 +558,7 @@ button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor
 .vs-a{background:#fff;box-shadow:0 10px 30px rgba(37,37,37,.06);border-top:4px solid #DADDE3;color:rgba(37,37,37,.4);margin-right:-48px;transform:scale(.94);transform-origin:right center}
 .vs-a h3{color:rgba(37,37,37,.4)}
 .vs-b{position:relative;z-index:1;background:#fff;border-top:5px solid var(--p);box-shadow:0 30px 70px rgba(47,107,255,.16),0 6px 20px rgba(37,37,37,.06)}
-.vs-b .vs-logo{font:800 18px/1 Montserrat,sans-serif;letter-spacing:.2em;color:var(--t);margin:0 0 14px}
-.vs-b .vs-logo span{color:var(--p)}
+.vs-b h3{color:var(--p)}
 .vs-b li b{font-weight:800}
 .vs-note{text-align:center;font-size:15px;opacity:.6;margin:36px 0 0}
 @media(max-width:760px){.vs{grid-template-columns:1fr}.vs-a{margin:0 12px -20px;transform:none}}
@@ -565,7 +567,7 @@ button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor
   <div class="head" data-aos="fade-up"><p class="eb">COMPARE</p><h2 class="h2">외주로 맡길 때 vs 직접 만들 때</h2></div>
   <div class="vs" data-aos="fade-up">
     <div class="vs-c vs-a"><h3>외주로 맡길 때</h3><ul><li>1페이지에도 약 300만 원 목돈 지출</li><li>예산에 맞춰 저가형 디자인과 타협</li><li>문구 하나 고쳐도 매번 수정 요청과 비용</li><li>업체와 연락이 끊기면 손댈 수 없어요</li></ul></div>
-    <div class="vs-c vs-b"><p class="vs-logo">FLOW STUDIO <span>LEVEL 02</span></p><ul><li>수강료 <b>50만 원</b>으로 내 홈페이지 완성</li><li>내 손님에게 맞춰 <b>직접 기획한 디자인</b></li><li>고치고 싶을 땐 <b>내가 바로 수정</b></li><li>혼자 다시 만들 수 있는 <b>작업 가이드</b> 제공</li></ul></div>
+    <div class="vs-c vs-b"><h3>직접 만들 때</h3><ul><li>수강료 <b>50만 원</b>으로 내 홈페이지 완성</li><li>내 손님에게 맞춰 <b>직접 기획한 디자인</b></li><li>고치고 싶을 땐 <b>내가 바로 수정</b></li><li>혼자 다시 만들 수 있는 <b>작업 가이드</b> 제공</li></ul></div>
   </div>
   <p class="vs-note" data-aos="fade-up">*외주 비용은 1페이지 홈페이지 기준 예시 금액이에요.</p>
 </div></section>
@@ -730,7 +732,7 @@ a.lv:hover{transform:translateY(-4px);box-shadow:0 16px 36px rgba(47,107,255,.14
 .foot p{font-size:14px;opacity:.55;line-height:1.8}.foot small{font-size:13px;opacity:.35}
 </style>
 <footer class="foot"><div class="wrap">
-  <a class="logo" href="#top">FLOW STUDIO</a>
+  <a class="logo" href="#top" aria-label="맨 위로"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81" loading="lazy"></a>
   <p>Flow Studio | 대표 김소현 | 사업자등록번호 353-47-01117<br>주소 경기도 안양시 만안구 삼덕로 43 | 이메일 flowstudioace@gmail.com</p>
   <small>© 2026 Flow Studio. All rights reserved.</small>
 </div></footer>
@@ -1131,7 +1133,7 @@ else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('d
 /* ===== mobile ===== */
 @media(max-width:600px){
   body{font-size:14px}
-  .logo{font-size:15px;letter-spacing:.14em}
+  .logo img{height:26px}
   .gnb .wrap{height:60px}
   html{scroll-padding-top:60px}
   .band{padding-block:56px}
