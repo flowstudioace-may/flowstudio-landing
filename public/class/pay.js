@@ -48,6 +48,9 @@ window.FlowPay = (() => {
         goodname: item.name,
         price: String(item.price),
         recvphone: buyer.tel.replace(/\D/g, ''),
+        // 문자 없이 바로 카드 결제 화면으로 가요. redirectpay를 빼면
+        // "문자를 보내 드려요" 화면이 나오는데 smsuse가 n이라 문자가 안 가요.
+        redirectpay: '1',
         smsuse: 'n',
         var1: buyer.name.slice(0, 50),
         var2: buyer.memo.slice(0, 200),
