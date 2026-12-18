@@ -706,6 +706,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .form .days input:focus-visible+span{outline:3px solid var(--pl);outline-offset:2px}
 .form .err{color:#C62828;font-size:14px;font-weight:500;min-height:1em}
 .form .ok{background:#fff;border:1px solid rgba(47,107,255,.3);border-radius:12px;padding:18px 20px;font-size:15px}
+.form .pay{margin-top:12px;background:#fff;border:1.5px solid var(--p);border-radius:16px;padding:22px 20px;display:grid;gap:12px}.pay .pay-t{font-weight:700;font-size:17px}.pay .pay-i{display:flex;justify-content:space-between;gap:12px;font-size:15px}.pay .pay-i b{font-size:18px}.pay .pay-b{width:100%;justify-content:center}.pay .pay-b:disabled{opacity:.5}.pay .pay-n{font-size:13px;opacity:.65;line-height:1.6}.pay .pay-e{color:#C62828;font-size:14px}
 @media(max-width:600px){.form{grid-template-columns:1fr}}
 </style>
 <section class="band light" id="apply"><div class="wrap">
@@ -947,14 +948,21 @@ form.addEventListener('submit', e => {
   btn.disabled = true; btn.textContent = '보내는 중…';
   // 시트에 날짜 칸이 따로 없어서 관심 과정 칸에 함께 적어요
   const track = f.track.value + (picked.length ? ` / 가능 날짜: ${picked.join(', ')}` : '');
-  const body = new URLSearchParams({ track, name: f.name.value.trim(), tel: f.tel.value.trim() });
+  const buyer = { name: f.name.value.trim(), tel: f.tel.value.trim(), memo: track };
+  const oneDay = f.track.value.startsWith('ONE DAY');
+  const body = new URLSearchParams({ track, name: buyer.name, tel: buyer.tel });
   fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body })
-    .then(() => { form.reset(); syncDays(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>'; })
+    .then(() => {
+      form.reset(); syncDays(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>';
+      // 결제는 원데이클래스만, 그리고 선택이에요 (4주반은 오픈 알림만 받아요)
+      if (oneDay) window.FlowPay?.offer(ok, { name: '포트폴리오 웹 원데이클래스', price: 55000, note: '결제하지 않아도 신청은 접수됐어요. 날짜는 고른 날 중에서 맞춰 연락드려요. 수업 7일 전까지 전액 환불돼요.' }, buyer);
+    })
     .catch(() => { err.textContent = '전송에 실패했어요. 잠시 후 다시 시도해 주세요.'; })
     .finally(() => { btn.disabled = false; btn.textContent = '신청하기'; });
 });
 }
 </script>
+<script src="/class/pay.js" defer></script>
 <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
 <script>
 document.querySelectorAll('[data-aos]').forEach(el => {

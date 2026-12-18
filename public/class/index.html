@@ -659,6 +659,7 @@ button.morebtn{background:none;color:inherit;font:inherit;font-weight:600;cursor
 .form .btn{justify-content:center}
 .form .err{color:#C62828;font-size:14px;font-weight:500;min-height:1em}
 .form .ok{background:#fff;border:1px solid rgba(47,107,255,.3);border-radius:12px;padding:18px 20px;font-size:15px}
+.form .pay{margin-top:12px;background:#fff;border:1.5px solid var(--p);border-radius:16px;padding:22px 20px;display:grid;gap:12px}.pay .pay-t{font-weight:700;font-size:17px}.pay .pay-i{display:flex;justify-content:space-between;gap:12px;font-size:15px}.pay .pay-i b{font-size:18px}.pay .pay-b{width:100%;justify-content:center}.pay .pay-b:disabled{opacity:.5}.pay .pay-n{font-size:13px;opacity:.65;line-height:1.6}.pay .pay-e{color:#C62828;font-size:14px}
 </style>
 <section class="band light" id="apply"><div class="wrap">
   <div class="head" data-aos="fade-up"><p class="eb">APPLY</p><h2 class="h2">수강 신청</h2><p class="lead">남겨주시면 24시간 안에 연락드려요.</p></div>
@@ -1028,14 +1029,20 @@ form.addEventListener('submit', e => {
   err.textContent = '';
   const btn = form.querySelector('button[type=submit]');
   btn.disabled = true; btn.textContent = '보내는 중…';
-  const body = new URLSearchParams({ track: f.track.value, name: f.name.value.trim(), tel: f.tel.value.trim() });
+  const buyer = { name: f.name.value.trim(), tel: f.tel.value.trim(), memo: f.track.value };
+  const body = new URLSearchParams({ track: f.track.value, name: buyer.name, tel: buyer.tel });
   fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body })
-    .then(() => { form.reset(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>'; })
+    .then(() => {
+      form.reset(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>';
+      // 결제는 선택이에요. 안 해도 신청은 그대로 접수돼요
+      window.FlowPay?.offer(ok, { name: '초기창업 AX클래스 (4주)', price: 500000, note: '결제하지 않아도 신청은 접수됐어요. 개강 전까지는 전액 환불돼요.' }, buyer);
+    })
     .catch(() => { err.textContent = '전송에 실패했어요. 잠시 후 다시 시도해 주세요.'; })
     .finally(() => { btn.disabled = false; btn.textContent = '신청하기'; });
 });
 }
 </script>
+<script src="/class/pay.js" defer></script>
 <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
 <script>
 /* AOS: stagger siblings, then init */
