@@ -62,7 +62,6 @@ export const STUDIO_PROFILE = {
 | `lib/wage-standard.ts` | 공공 디자인 대가기준 (노임단가 표와 비교 계산) |
 | `lib/studio.ts` | 사용자(디자이너) 정보: 이름, 경력 연차 |
 | `docs/` | 기획 문서 01–10, 색 테마(`컬러.json`), 기획 장표 PDF |
-| `index.html`, `css/`, `js/` | 기존 FLOW STUDIO 소개 사이트 (정적 페이지) |
 
 ## 기획 문서
 
