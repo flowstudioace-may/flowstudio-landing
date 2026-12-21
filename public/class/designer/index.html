@@ -638,7 +638,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
   <div class="head" data-aos="fade-up"><p class="eb">PRICE</p><h2 class="h2">수강료</h2></div>
   <div class="price" data-aos="zoom-in">
     <h3>ONE DAY · <span style="white-space:nowrap">포트폴리오 웹 원데이클래스</span></h3>
-    <div class="deal"><p class="first">파일럿 멤버 특가</p><p class="was"><span class="sr">정가 </span><s>150,000원</s></p><p class="now"><span class="off">63%<span class="sr"> 할인</span></span><span class="amt">55,000원</span></p></div>
+    <p class="amt">150,000원</p>
     <p class="per">하루 6시간 · 10:00 – 17:00 (점심시간 1시간 포함)</p>
     <ul class="inc"><li>미니 강의 30분 + 실습 5시간</li><li>1:1 맞춤 템플릿</li><li>필요한 부분 1:1 코칭 (아임웹, Figma MCP, 모션 등)</li><li>내 포트폴리오 사이트 1페이지</li><li>외주 운영 전자책</li><li>웹 용어 카드</li><li>외주 이야기 · 질의응답</li></ul>
     <div class="pilot"><b>PILOT 1기 한정</b><p>파일럿 1기에게는 <strong>외주 스타트 키트</strong>를 그냥 드려요.</p><img class="kit" src="/class/img/kit.webp" width="1200" height="640" alt="외주 스타트 키트 구성: 외주 계약서 PRO, 견적서 샘플, 외주 질문방" loading="lazy"><details class="kit-d"><summary>키트에 뭐가 들어 있나요?</summary><ul><li><b>외주 계약서 PRO 버전</b> · 지식재산권, 손해배상 등 자주 논의되는 특약 포함</li><li><b>견적서 샘플</b> · 항목별로 나눠 쓰는 견적서 예시</li><li><b>외주·웹사이트 질문방 초대</b> · 자유롭게 질문하세요</li></ul></details><span>대신 수업이 끝나면 솔직한 후기를 남겨 주세요.</span></div>
@@ -966,7 +966,7 @@ form.addEventListener('submit', e => {
     .then(() => {
       form.reset(); syncDays(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>';
       // 결제는 원데이클래스만, 그리고 선택이에요 (4주반은 오픈 알림만 받아요)
-      if (oneDay) window.FlowPay?.offer(ok, { name: '포트폴리오 웹 원데이클래스', price: 55000, note: '결제하지 않아도 신청은 접수됐어요. 날짜는 고른 날 중에서 맞춰 연락드려요. 수업 7일 전까지 전액 환불돼요.' }, buyer);
+      if (oneDay) window.FlowPay?.offer(ok, { name: '포트폴리오 웹 원데이클래스', price: 150000, note: '결제하지 않아도 신청은 접수됐어요. 날짜는 고른 날 중에서 맞춰 연락드려요. 수업 7일 전까지 전액 환불돼요.' }, buyer);
     })
     .catch(() => { err.textContent = '전송에 실패했어요. 잠시 후 다시 시도해 주세요.'; })
     .finally(() => { btn.disabled = false; btn.textContent = '신청하기'; });
