@@ -6,7 +6,7 @@ import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
 import { createPublicClient } from "@/lib/supabase/public";
 
-export type SaveResult = { ok: true; id: string; aiReview: string[] } | { ok: false; message: string };
+export type SaveResult = { ok: true; id: string; aiFlagged: boolean } | { ok: false; message: string };
 
 /** 견적함에 남기는 의뢰서 길이. DB 한 칸의 크기 제한(20,000바이트)에 맞췄어요 */
 const STORED_NOTE_MAX = 4000;
@@ -66,5 +66,6 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
     console.error("[saveQuote]", error.message);
     return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
   }
-  return { ok: true, id, aiReview };
+  // 확인할 점의 내용은 견적함에서만 보여줘서, 화면에는 있는지만 알려요
+  return { ok: true, id, aiFlagged: aiReview.length > 0 };
 }

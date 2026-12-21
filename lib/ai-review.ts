@@ -7,7 +7,7 @@ import { RFP_MAX, activeQuestions, answerLabel } from "./questions";
 // 금액은 계산하지도, 바꾸지도 않아요.
 
 /** AI가 확인하지 못했을 때. 의뢰 글이 있는 견적은 자동으로 확정하지 않아요 */
-const FALLBACK = ["붙여넣어 주신 의뢰 내용을 디자이너가 직접 확인해요"];
+const FALLBACK = ["AI가 의뢰서를 다 확인하지 못했어요. 직접 확인해 주세요"];
 
 const INSTRUCTIONS = `당신은 1인 디자인 스튜디오의 견적 검토 담당이에요.
 고객이 붙여넣은 의뢰 글(request)과 챗봇에서 고른 항목(selected)이 서로 맞는지 확인하세요.
@@ -20,7 +20,7 @@ const INSTRUCTIONS = `당신은 1인 디자인 스튜디오의 견적 검토 담
 규칙:
 - 의뢰 글에 근거가 분명한 것만 적으세요. 짐작하지 말고, 문제가 없으면 issues를 빈 배열로 두세요.
 - 중요한 순서로 최대 4개. 같은 내용을 나눠 적지 마세요.
-- message는 고객도 보는 문장이에요. 쉬운 한국어 존댓말 한 문장, 60자 안팎으로 쓰세요.
+- message는 디자이너가 보는 문장이에요. 쉬운 한국어 존댓말 한 문장, 60자 안팎으로 쓰세요.
 - 금액, 할인, 작업 일수, 납기는 말하지 마세요.
 - 추가 서브페이지 항목의 값은 서브페이지 수예요. 메인 페이지는 따로 있어요. (서브 4개 = 전체 5페이지)
 - 브랜드 세트에는 로고, 컬러, 서체, 기본 응용 3종이 들어 있어요. 명함은 응용 3종에 포함할 수 있어요.
@@ -55,7 +55,7 @@ function parseIssues(issues: unknown): string[] | null {
   const messages = issues
     .map((i) => (typeof i?.message === "string" ? i.message.replace(/\s+/g, " ").trim() : ""))
     .filter(Boolean);
-  // 금액이나 할인을 말한 문장은 고객에게 약속처럼 보일 수 있어서 보여주지 않아요
+  // AI는 금액을 정하지 않아요. 금액이나 할인을 말한 문장은 빼고 직접 확인하게 해요
   const safe = messages.filter((m) => !/\d[\d,.]*\s*(만\s*)?원|할인|무료/.test(m));
   if (safe.length < messages.length) safe.push(...FALLBACK);
   return safe.slice(0, 4).map((m) => m.slice(0, 200));

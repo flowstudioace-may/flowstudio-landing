@@ -17,6 +17,8 @@ export type Question = {
   type: "single" | "multi" | "text" | "email";
   options?: Option[];
   placeholder?: string;
+  /** 입력칸 아래에 작게 보여줄 안내 */
+  note?: string;
   /** 건너뛰기 버튼 문구 (있으면 선택 질문) */
   skipLabel?: string;
   /** 긴 글을 붙여넣을 수 있는 큰 칸으로 보여줘요 */
@@ -41,7 +43,8 @@ export const QUESTIONS: Question[] = [
   // ── 의뢰서가 있으면 한 번에 (lib/rfp.ts가 읽고 아래 답을 채워요)
   {
     id: "request_note",
-    text: "준비된 의뢰서(RFP)가 있으면 통째로 붙여넣어 주세요. AI가 읽고 답을 채워서, 빠진 내용만 여쭤볼게요. 외부 AI 서비스(OpenAI)로 보내니 이름이나 연락처는 빼 주세요.",
+    text: "준비된 의뢰서(RFP)가 있으면 그대로 붙여넣어 주세요. AI가 읽고 빠진 내용만 여쭤볼게요.",
+    note: "연락처는 자동으로 가리고 OpenAI로 분석해요.",
     type: "text",
     multiline: true,
     maxLength: RFP_MAX,

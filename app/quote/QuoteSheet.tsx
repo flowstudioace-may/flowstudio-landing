@@ -42,6 +42,7 @@ export default function QuoteSheet({
   answers,
   issuedAt,
   paid = false,
+  aiFlagged = false,
   children,
 }: {
   answers: Answers;
@@ -49,6 +50,8 @@ export default function QuoteSheet({
   issuedAt?: string;
   /** [S8] 예약금을 냈으면 할인된 금액을 총액으로 보여줘요 */
   paid?: boolean;
+  /** AI 검토에서 확인할 점이 나왔는지. 내용은 고객에게 보여주지 않고 견적함에서만 봐요 */
+  aiFlagged?: boolean;
   /** 금액 바로 아래에 넣을 것 (예약금 결제) */
   children?: React.ReactNode;
 }) {
@@ -57,7 +60,7 @@ export default function QuoteSheet({
   const validUntil = new Date(today.getTime() + VALID_DAYS * 24 * 60 * 60 * 1000);
   const fmtDate = (d: Date) =>
     d.toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Seoul" });
-  const needsReview = q.reviewReasons.length > 0;
+  const needsReview = aiFlagged || q.reviewReasons.length > 0;
   const name = String(answers.client_name ?? "");
   const deposit = paid ? depositTerms(q.total) : null;
 
@@ -98,16 +101,6 @@ export default function QuoteSheet({
       {children}
 
       <div className="mt-8 border-t border-line">
-        {needsReview && (
-          <Fold title="디자이너가 확인할 부분">
-            <ul className="space-y-1 text-soft">
-              {q.reviewReasons.map((r) => (
-                <li key={r}>· {r}</li>
-              ))}
-            </ul>
-          </Fold>
-        )}
-
         <Fold title="항목별 금액" hint={`${q.lines.length}개`}>
           <table className="w-full">
             <thead>

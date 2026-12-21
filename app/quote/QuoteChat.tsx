@@ -28,15 +28,15 @@ type Phase = "chat" | "quote";
 
 export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   const [answers, setAnswers] = useState<Answers>(NEW_ANSWERS);
-  // AI가 찾은 확인할 점. 답변과 따로 둬서, 답을 고치면 새로 검토해요
-  const [aiReview, setAiReview] = useState<string[]>([]);
+  // AI가 확인할 점을 찾았는지. 답변과 따로 둬서, 답을 고치면 새로 검토해요
+  const [aiFlagged, setAiFlagged] = useState(false);
   const [helps, setHelps] = useState<Record<string, string>>({});
   const [rfp, setRfp] = useState<Rfp>(NO_RFP);
   const rfpRun = useRef(0);
   const [phase, setPhase] = useState<Phase>("chat");
   const [save, setSave] = useState<SaveState>({ kind: "saving" });
   // 마지막으로 저장한 답변. 답을 안 바꾸고 다시 확인하면 같은 링크를 그대로 써요.
-  const lastSaved = useRef<{ key: string; id: string; aiReview: string[] } | null>(null);
+  const lastSaved = useRef<{ key: string; id: string; aiFlagged: boolean } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const questions = activeQuestions(answers);
@@ -120,16 +120,16 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     setPhase("quote");
     const key = JSON.stringify(answers);
     if (lastSaved.current?.key === key) {
-      setAiReview(lastSaved.current.aiReview);
+      setAiFlagged(lastSaved.current.aiFlagged);
       setSave({ kind: "saved", id: lastSaved.current.id });
       return;
     }
-    setAiReview([]);
+    setAiFlagged(false);
     setSave({ kind: "saving" });
     const result = await saveQuote(answers);
     if (result.ok) {
-      lastSaved.current = { key, id: result.id, aiReview: result.aiReview };
-      setAiReview(result.aiReview);
+      lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged };
+      setAiFlagged(result.aiFlagged);
       setSave({ kind: "saved", id: result.id });
     } else {
       setSave({ kind: "error", message: result.message });
@@ -148,7 +148,7 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     const terms = depositTerms(calculateQuote(answers).total);
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
-        <QuoteSheet answers={{ ...answers, ai_review: aiReview }}>
+        <QuoteSheet answers={answers} aiFlagged={aiFlagged}>
           {toss && terms && save.kind !== "error" && (
             <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} terms={terms} toss={toss} />
           )}
@@ -458,6 +458,7 @@ function AnswerInput({
           보내기
         </button>
       </form>
+      {q.note && <p className="w-full max-w-md text-xs text-soft">{q.note}</p>}
       {q.skipLabel && (
         <button onClick={() => onAnswer("")} className="min-h-11 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
           {q.skipLabel}

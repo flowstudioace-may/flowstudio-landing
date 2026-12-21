@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { formatWon } from "@/lib/pricing";
+import { calculateQuote, formatWon, type Answers } from "@/lib/pricing";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
@@ -99,6 +99,7 @@ async function Inbox() {
                   .join(", ");
                 const { request_note, rfp_more } = q.answers as Record<string, unknown>;
                 const note = [request_note, rfp_more && `[추가 답변]\n${rfp_more}`].filter(Boolean).join("\n\n");
+                const { reviewReasons } = calculateQuote(q.answers as Answers);
                 return (
                   <tr key={q.id} className="border-b border-line">
                     <td className="py-3 text-soft">
@@ -113,6 +114,16 @@ async function Inbox() {
                       <Link href={`/q/${q.id}`} target="_blank" className="underline-offset-2 hover:underline">
                         {q.client_name}
                       </Link>
+                      {reviewReasons.length > 0 && (
+                        <details className="mt-1 text-xs text-soft">
+                          <summary className="cursor-pointer">확인할 부분 {reviewReasons.length}개</summary>
+                          <ul className="mt-2 max-w-md space-y-1">
+                            {reviewReasons.map((r) => (
+                              <li key={r}>· {r}</li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
                       {note && (
                         <details className="mt-1 text-xs text-soft">
                           <summary className="cursor-pointer">의뢰서 보기</summary>

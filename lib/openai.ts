@@ -24,7 +24,7 @@ function overLimit(ip: string) {
 export const mask = (s: string) =>
   s
     .replace(/[^\s@<>()]+@[^\s@<>()]+\.[^\s@<>()]+/g, "[이메일]")
-    .replace(/\+?\d{2,3}[-.\s]?\d{3,4}[-.\s]?\d{4}/g, "[전화번호]");
+    .replace(/(?:\+?\d{2,3}|\(0\d{1,2}\))[-.)\s]{0,3}\d{3,4}[-.\s]{0,3}\d{4}/g, "[전화번호]");
 
 type ResponseBody = {
   status?: string;
