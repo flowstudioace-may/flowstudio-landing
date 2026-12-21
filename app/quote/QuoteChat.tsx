@@ -4,7 +4,7 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { quoteDepositTerms } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
-import { QUESTIONS, activeQuestions, answerLabel, isAppRequest, skippedQuestions, withApp, type Question } from "@/lib/questions";
+import { OTHER, OTHER_FROM, QUESTIONS, activeQuestions, answerLabel, skippedQuestions, withApp, withOther, type Question } from "@/lib/questions";
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
 import DepositBox from "./DepositBox";
@@ -66,6 +66,8 @@ export default function QuoteChat() {
   // 저장할 때 AI가 앱 의뢰로 확인했는지
   const [appFound, setAppFound] = useState(false);
   const [helps, setHelps] = useState<Record<string, string>>({});
+  // 먼저 묻지 않는 질문 중에 고객이 답하겠다고 연 것
+  const [opened, setOpened] = useState<string[]>([]);
   const [rfp, setRfp] = useState<Rfp>(NO_RFP);
   const rfpRun = useRef(0);
   const [phase, setPhase] = useState<Phase>("chat");
@@ -80,11 +82,11 @@ export default function QuoteChat() {
 
   const questions = activeQuestions(answers);
   const reading = rfp.status === "reading" || rfp.more === "reading";
-  // 의뢰서에도 추가 답변에도 없어서 넘어가는 질문
-  const skipped = skippedQuestions(answers);
+  // 묻지 않고 넘어가는 질문
+  const skipped = skippedQuestions(answers).filter((q) => !opened.includes(q.id));
   const current = reading ? undefined : questions.find((q) => !(q.id in answers) && !skipped.includes(q));
-  const answeredCount = questions.filter((q) => q.id in answers || skipped.includes(q)).length;
-  const progress = Math.round((answeredCount / questions.length) * 100);
+  const asked = questions.filter((q) => !skipped.includes(q));
+  const progress = Math.round((asked.filter((q) => q.id in answers).length / asked.length) * 100);
 
   useEffect(() => {
     if (phase === "quote") {
@@ -129,7 +131,10 @@ export default function QuoteChat() {
     const found = await fillFromReply(reply, [...new Set([answers.rfp_asked ?? [], answers.rfp_missing ?? []].flat())]).catch(() => null);
     if (run !== rfpRun.current) return;
     const ids = Object.keys(found ?? {});
-    setAnswers({ ...own, ...found });
+    // 이미 고른 작업은 그대로 두고, 목록에 없는 작업만 더해요
+    const { other_work: other, ...rest } = found ?? {};
+    const next: Answers = { ...own, ...rest };
+    setAnswers(other ? withOther(next, String(other)) : next);
     setRfp((prev) => ({
       ...prev,
       more: ids.length > 0 ? "done" : "failed",
@@ -145,6 +150,7 @@ export default function QuoteChat() {
 
   const edit = (q: Question) => {
     setPhase("chat");
+    setOpened((prev) => [...prev, q.id]);
     setRfp((prev) => ({ ...prev, filled: prev.filled.filter((id) => id !== q.id) }));
     setAnswers((prev) => {
       const next = { ...prev };
@@ -205,6 +211,7 @@ export default function QuoteChat() {
   const restart = () => {
     rfpRun.current++;
     setRfp(NO_RFP);
+    setOpened([]);
     setAnswers(NEW_ANSWERS);
     setHelps({});
     photos.forEach((p) => URL.revokeObjectURL(p.url));
@@ -214,16 +221,16 @@ export default function QuoteChat() {
 
   if (phase === "quote") {
     const shown = appFound ? withApp(answers) : answers;
-    const isApp = isAppRequest(shown);
+    const quote = calculateQuote(shown);
     // 의뢰 글이 앱인지 확인하기 전에는 금액을 보여주지 않아요
-    if (save.kind === "saving" && answers.request_note && !isApp) {
+    if (save.kind === "saving" && answers.request_note && !quote.noPrice) {
       return (
         <p role="status" className="mx-auto w-full max-w-3xl px-4 py-24 text-center text-base text-soft">
           의뢰 내용과 고른 항목이 맞는지 확인하고 있어요. 조금만 기다려 주세요…
         </p>
       );
     }
-    const terms = quoteDepositTerms(calculateQuote(shown));
+    const terms = quoteDepositTerms(quote);
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
         <QuoteSheet answers={shown} aiFlagged={aiFlagged}>
@@ -232,7 +239,7 @@ export default function QuoteChat() {
           )}
         </QuoteSheet>
         <div className="mt-4">
-          <SaveQuote state={save} onRetry={confirmAndSave} isApp={isApp} />
+          <SaveQuote state={save} onRetry={confirmAndSave} noPrice={quote.noPrice} />
           {save.kind === "saved" && photoSave.status !== "none" && (
             <p role="status" className="no-print px-5 text-sm text-soft">
               {photoSave.status === "uploading" && "레퍼런스 파일을 올리는 중이에요. 창을 닫지 말아 주세요."}
@@ -333,7 +340,7 @@ export default function QuoteChat() {
 
         {!current && !reading && (
           <div ref={currentRef} className={UNDER_HEADER}>
-            <Summary answers={answers} questions={questions} photos={photos} onPhotos={setPhotos} onEdit={rfp.status === "done" ? edit : undefined} onConfirm={confirmAndSave} />
+            <Summary answers={answers} questions={questions} photos={photos} onPhotos={setPhotos} onEdit={edit} onConfirm={confirmAndSave} />
           </div>
         )}
         <div ref={bottomRef} />
@@ -350,13 +357,11 @@ function labelWithPhotos(q: Question, answers: Answers, photos: Photo[]) {
 
 /** 의뢰서에서 읽은 작업 이름들. 고객이 제대로 읽혔는지 바로 알 수 있어요 */
 function readWorks(answers: Answers) {
-  return ["service_types", "brand_addons", "print_item"]
-    .flatMap((id) => {
-      const q = QUESTIONS.find((x) => x.id === id)!;
-      return [answers[id] ?? []].flat().filter((v) => v !== "none").map((v) => answerLabel(q, v));
-    })
-    .map((label) => label.replace(/\s*\(.*\)$/, ""))
-    .join(", ");
+  const known = OTHER_FROM.flatMap((id) => {
+    const q = QUESTIONS.find((x) => x.id === id)!;
+    return [answers[id] ?? []].flat().filter((v) => v !== "none" && v !== OTHER).map((v) => answerLabel(q, v));
+  });
+  return [...known.map((label) => label.replace(/\s*\(.*\)$/, "")), answers.other_work].filter(Boolean).join(", ");
 }
 
 function rfpMessage(rfp: Rfp, answers: Answers) {
@@ -638,42 +643,54 @@ function Summary({
   questions: Question[];
   photos: Photo[];
   onPhotos: (photos: Photo[]) => void;
-  /** 의뢰서로 채웠을 때는 요약에서 바로 고쳐요 */
-  onEdit?: (q: Question) => void;
+  onEdit: (q: Question) => void;
   onConfirm: () => void;
 }) {
   const name = String(answers.client_name ?? "");
+  const shown = questions.filter((q) => !["client_name", "email", "phone", "request_note", "rfp_more"].includes(q.id));
+  const answered = shown.filter((q) => q.id in answers);
+  const more = shown.filter((q) => !(q.id in answers));
   return (
     <div className="flex flex-col gap-3">
-      <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 {onEdit ? "아래" : "위"} 답변의 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
+      <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
       <div className="rounded-2xl bg-tint p-5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
-          {questions
-            .filter((q) => !["client_name", "email", "phone", "request_note", "rfp_more"].includes(q.id))
-            .map((q) => (
-              <div key={q.id} className="contents">
-                <dt className="text-soft">{q.summaryLabel}</dt>
-                <dd className="flex items-start justify-between gap-3">
-                  <span className={q.id in answers || (q.photos && photos.length > 0) ? "min-w-0 break-words" : "text-soft"}>
-                    {q.id in answers || (q.photos && photos.length > 0)
-                      ? labelWithPhotos(q, answers, photos)
-                      : "디자이너와 정할게요"}
-                  </span>
-                  {onEdit && (
-                    <button
-                      onClick={() => onEdit(q)}
-                      aria-label={`${q.summaryLabel} 수정`}
-                      className="-my-2 min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground"
-                    >
-                      수정
-                    </button>
-                  )}
-                </dd>
-              </div>
-            ))}
+          {answered.map((q) => (
+            <div key={q.id} className="contents">
+              <dt className="text-soft">{q.summaryLabel}</dt>
+              <dd className="flex items-start justify-between gap-3">
+                <span className="min-w-0 break-words">{labelWithPhotos(q, answers, photos)}</span>
+                <button
+                  onClick={() => onEdit(q)}
+                  aria-label={`${q.summaryLabel} 수정`}
+                  className="-my-2 min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground"
+                >
+                  수정
+                </button>
+              </dd>
+            </div>
+          ))}
         </dl>
-        {/* 의뢰서로 채우면 레퍼런스 질문이 안 나와서, 사진은 여기서 받아요 */}
-        {onEdit && (
+        {more.length > 0 && (
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="mb-3 text-base">
+              더 알려주실 내용이 있나요? <span className="text-sm text-soft">(없으면 넘어가도 돼요)</span>
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {more.map((q) => (
+                <button
+                  key={q.id}
+                  onClick={() => onEdit(q)}
+                  className="min-h-11 rounded-full border border-line px-4 text-sm hover:bg-raised"
+                >
+                  {q.summaryLabel}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {/* 레퍼런스는 먼저 묻지 않아서, 사진은 여기서 받아요 */}
+        {!("references" in answers) && (
           <div className="mt-5 border-t border-line pt-4">
             <p className="mb-3 text-base">
               레퍼런스 사진·PDF <span className="text-sm text-soft">(없으면 넘어가도 돼요)</span>
@@ -686,7 +703,7 @@ function Summary({
         onClick={onConfirm}
         className="self-end min-h-12 rounded-full bg-accent px-6 text-base font-semibold text-white"
       >
-        {isAppRequest(answers) ? "맞아요, 보낼게요" : "맞아요, 견적 받을게요"}
+        {calculateQuote(answers).noPrice ? "맞아요, 보낼게요" : "맞아요, 견적 받을게요"}
       </button>
     </div>
   );

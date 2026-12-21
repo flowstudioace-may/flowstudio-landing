@@ -30,6 +30,8 @@ export type Question = {
   maxLength?: number;
   /** 사진과 PDF도 함께 받아요 */
   photos?: boolean;
+  /** 금액이 크게 달라지지 않아서 먼저 묻지 않아요. 고객이 원하면 마지막 요약에서 적어요 */
+  optional?: boolean;
   /** 이 조건일 때만 묻는다 */
   when?: (a: Answers) => boolean;
   /** 요약에 보여줄 이름 */
@@ -54,6 +56,22 @@ export const isAppRequest = (a: Answers) => has(a, "service_types", "app");
 /** 고른 작업에 앱을 더해요. 다른 작업을 골랐는데 의뢰 글이 앱일 때 써요 */
 export const withApp = (a: Answers): Answers =>
   isAppRequest(a) ? a : { ...a, service_types: ["app", ...[a.service_types ?? []].flat()] };
+
+/** 목록에 없는 작업. 무엇인지는 other_work에 적어요. 단가표에 없어서 금액은 디자이너가 확인해요 */
+export const OTHER = "etc";
+export const OTHER_MAX = 200;
+/** "기타"를 고를 수 있는 질문 */
+export const OTHER_FROM = ["service_types", "brand_addons", "print_item"];
+export const hasOther = (a: Answers) =>
+  QUESTIONS.some((q) => OTHER_FROM.includes(q.id) && has(a, q.id, OTHER) && (!q.when || q.when(a)));
+
+/** 의뢰 글에서 찾은, 목록에 없는 작업을 더해요 */
+export function withOther(a: Answers, work: string): Answers {
+  const before = String(a.other_work ?? "");
+  const text = !before || before.includes(work) ? before || work : `${before}, ${work}`;
+  const services = [a.service_types ?? []].flat();
+  return { ...a, other_work: text.slice(0, OTHER_MAX), service_types: hasOther(a) ? services : [...services, OTHER] };
+}
 
 /** 붙여넣을 수 있는 의뢰서 길이 (글자 수) */
 export const RFP_MAX = 10_000;
@@ -131,6 +149,7 @@ export const QUESTIONS: Question[] = [
       { value: "app", label: "앱" },
       { value: "detail", label: "상세페이지" },
       { value: "print", label: "인쇄·패키지" },
+      { value: OTHER, label: "기타" },
     ],
     summaryLabel: "작업",
   },
@@ -156,7 +175,6 @@ export const QUESTIONS: Question[] = [
   {
     id: "brand_addons",
     text: "함께 필요한 게 있나요?",
-    ask: "로고와 함께 필요한 것 (명함, 마스코트, SNS 템플릿 등)",
     type: "multi",
     when: (a) => has(a, "service_types", "branding"),
     options: [
@@ -166,12 +184,14 @@ export const QUESTIONS: Question[] = [
       { value: "guide", label: "가이드북" },
       { value: "stationery", label: "서식류" },
       { value: "naming", label: "네이밍" },
+      { value: OTHER, label: "기타" },
       { value: "none", label: "없어요" },
     ],
     summaryLabel: "브랜딩 추가 항목",
   },
   {
     id: "brand_stage",
+    optional: true,
     text: "새 브랜드인가요, 기존 브랜드를 바꾸는 건가요?",
     type: "single",
     when: (a) => has(a, "service_types", "branding"),
@@ -183,6 +203,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "brand_story",
+    optional: true,
     text: "브랜드를 한 문장으로 소개해 주세요.",
     type: "text",
     placeholder: "예: 직장인을 위한 조용한 동네 스페셜티 카페",
@@ -191,6 +212,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "brand_concepts",
+    optional: true,
     text: "시안은 기본 2안이에요. 더 보고 싶으세요?",
     type: "single",
     when: (a) => has(a, "service_types", "branding"),
@@ -254,8 +276,8 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "web_features",
+    optional: true,
     text: "로그인, 결제, 게시판 같은 기능이 필요한가요?",
-    ask: "로그인, 결제, 게시판이 필요한지",
     type: "multi",
     when: (a) => has(a, "service_types", "web"),
     options: [
@@ -268,6 +290,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "web_content",
+    optional: true,
     text: "사이트에 들어갈 글과 사진은 준비되어 있나요?",
     type: "single",
     when: (a) => has(a, "service_types", "web"),
@@ -280,6 +303,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "web_lang",
+    optional: true,
     text: "사이트를 몇 개 언어로 만들까요?",
     type: "single",
     when: (a) => has(a, "service_types", "web"),
@@ -307,8 +331,8 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "detail_platform",
+    optional: true,
     text: "어디에 올리시나요?",
-    ask: "상세페이지를 올릴 곳 (스마트스토어, 쿠팡 등)",
     type: "multi",
     when: (a) => has(a, "service_types", "detail"),
     options: [
@@ -333,8 +357,8 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "detail_photos",
+    optional: true,
     text: "제품 사진은 있나요?",
-    ask: "제품 사진이 있는지",
     type: "single",
     when: (a) => has(a, "service_types", "detail"),
     options: [
@@ -346,6 +370,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "detail_banner",
+    optional: true,
     text: "썸네일이나 배너도 필요하세요?",
     type: "single",
     when: (a) => has(a, "service_types", "detail"),
@@ -370,6 +395,7 @@ export const QUESTIONS: Question[] = [
       { value: "poster", label: "포스터" },
       { value: "box", label: "패키지 박스" },
       { value: "label", label: "라벨·스티커" },
+      { value: OTHER, label: "기타" },
     ],
     summaryLabel: "인쇄물",
   },
@@ -401,6 +427,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "print_supervise",
+    optional: true,
     text: "인쇄 감리가 필요하세요?",
     type: "single",
     when: (a) => has(a, "service_types", "print"),
@@ -414,6 +441,17 @@ export const QUESTIONS: Question[] = [
       },
     ],
     summaryLabel: "인쇄 감리",
+  },
+
+  // ── 목록에 없는 작업
+  {
+    id: "other_work",
+    text: "기타로 고르신 건 어떤 작업인가요?",
+    type: "text",
+    maxLength: OTHER_MAX,
+    placeholder: "예: 유튜브 썸네일, 메뉴판",
+    when: hasOther,
+    summaryLabel: "기타 작업",
   },
 
   // ── 공통 마무리 (매니저 질문)
@@ -438,8 +476,8 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "budget_range",
+    optional: true,
     text: "생각하시는 예산 범위가 있나요?",
-    ask: "생각하시는 예산",
     type: "single",
     options: [
       { value: "50만 원 미만", label: "50만 원 미만" },
@@ -453,6 +491,7 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "references",
+    optional: true,
     text: "마음에 드는 레퍼런스가 있나요? 사진이나 PDF를 올리거나 링크를 붙여 주세요.",
     type: "text",
     photos: true,
@@ -476,9 +515,9 @@ function countLabel(id: string, v: string) {
   return v;
 }
 
-/** 의뢰서에도 추가 답변에도 없는 질문. 나중에 답했거나 필요 없어진 건 빼요 */
+/** 먼저 묻지 않았거나(optional), 의뢰서에도 추가 답변에도 없는 질문. 나중에 답했거나 필요 없어진 건 빼요 */
 export const skippedQuestions = (a: Answers) =>
-  activeQuestions(a).filter((q) => !(q.id in a) && Array.isArray(a.rfp_missing) && a.rfp_missing.includes(q.id));
+  activeQuestions(a).filter((q) => !(q.id in a) && (q.optional || (Array.isArray(a.rfp_missing) && a.rfp_missing.includes(q.id))));
 
 /** 답을 사람이 읽는 말로 */
 export function answerLabel(q: Question, value: string | string[] | undefined): string {

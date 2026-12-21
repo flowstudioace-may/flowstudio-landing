@@ -2,7 +2,7 @@
 // 근거 문서: docs/05_pricing-and-slots.md
 // ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
 
-import { isAppRequest, isEarlyStart, skippedQuestions } from "./questions";
+import { OTHER_MAX, hasOther, isAppRequest, isEarlyStart, skippedQuestions } from "./questions";
 import { STUDIO_PROFILE } from "./studio";
 import { compareWithStandard, type DesignField, type StandardComparison } from "./wage-standard";
 
@@ -10,7 +10,7 @@ export type CompanySize = "small" | "large";
 
 /** 일단가 (VAT 포함), 2026-12-05 확정 */
 export const DAY_RATE: Record<CompanySize, number> = {
-  small: 220_000, // 중소기업·개인
+  small: 220_000, // 1인·중소기업
   large: 330_000, // 중견·대기업
 };
 
@@ -116,8 +116,8 @@ export type Quote = {
   rush: { label: string; amount: number } | null;
   /** 이미 찬 기간에 시작하고 싶어 함. 할증은 total에 없고, 통화한 뒤 정해요 */
   earlyStart: boolean;
-  /** 앱 의뢰. 단가표에 없어서 total은 고객에게 보여주지 않아요 */
-  isApp: boolean;
+  /** 단가표로 계산할 수 없는 의뢰(앱, 기타만 고른 경우). total은 고객에게 보여주지 않아요 */
+  noPrice: boolean;
   total: number;
   /** 범위를 줄인 안 (기본 패키지만) */
   alternative: { total: number; totalDays: number; rushAmount: number } | null;
@@ -204,7 +204,7 @@ export function calculateQuote(a: Answers): Quote {
     const concepts = Number(one(a, "brand_concepts") ?? 2);
     add("extra_concept", concepts - 2);
     includes.push(`로고 시안 ${concepts}안`);
-    assumptions.push(one(a, "brand_stage") === "renewal" ? "기존 브랜드 리뉴얼 (기존 로고 파일 제공)" : "새 브랜드");
+    assumptions.push(one(a, "brand_stage") === "renewal" ? "기존 브랜드 리뉴얼 (기존 로고 파일 제공)" : one(a, "brand_stage") ? "새 브랜드" : "새 브랜드 기준");
     excludes.push("간판·인쇄물 제작비");
   }
 
@@ -233,6 +233,7 @@ export function calculateQuote(a: Answers): Quote {
       const opt = RATIO_OPTIONS.web_i18n;
       raw.push({ label: opt.label, qty: langs - 1, unitDays: designDays * opt.ratio, isBase: false, field });
     }
+    if (one(a, "web_features") === undefined) assumptions.push("로그인·결제·게시판 같은 기능이 없는 기준");
     const features = many(a, "web_features").filter((f) => f !== "none");
     if (features.length > 0) {
       add("web_cms");
@@ -260,6 +261,7 @@ export function calculateQuote(a: Answers): Quote {
     if (one(a, "detail_plan") === "yes") add("detail_plan", count);
     else assumptions.push("상품 설명 원고는 고객이 제공");
     const platforms = many(a, "detail_platform");
+    if (platforms.length === 0) assumptions.push("판매처 1곳 기준");
     add("detail_variant", Math.max(0, platforms.length - 1) * count);
     const photos = one(a, "detail_photos");
     if (photos === "retouch") {
@@ -296,6 +298,13 @@ export function calculateQuote(a: Answers): Quote {
     if (items.includes("label")) add("pkg_label");
     if (one(a, "print_supervise") === "yes") add("print_supervise");
     excludes.push("인쇄비");
+  }
+
+  // 목록에 없는 작업은 금액을 비워 두고 디자이너가 확인해요
+  if (hasOther(a)) {
+    const work = String(one(a, "other_work") ?? "").slice(0, OTHER_MAX);
+    raw.push({ label: work ? `기타 작업 (${work})` : "기타 작업", qty: 1, unitDays: null, isBase: false, field: "visual_eg" });
+    reviewReasons.push(`목록에 없는 작업이에요. 범위와 금액을 정해 주세요${work ? `: ${work}` : ""}`);
   }
 
   // 금액 계산
@@ -341,8 +350,9 @@ export function calculateQuote(a: Answers): Quote {
   if (a.brand_story_unclear === "yes") reviewReasons.push("브랜드 설명을 디자이너가 다시 여쭤볼 수 있어요");
   if (one(a, "company_size") === "unknown") reviewReasons.push("회사 규모를 디자이너가 확인해요");
 
-  // 의뢰서(RFP)와 추가 답변에 없어서 기본값으로 계산한 부분
-  const skipped = skippedQuestions(a);
+  // 묻지 않았거나 의뢰서에 없어서 기본값으로 계산한 부분
+  // 레퍼런스는 사진으로도 받아서 여기에 넣지 않아요
+  const skipped = skippedQuestions(a).filter((q) => q.id !== "references");
   if (skipped.length > 0) reviewReasons.push(`아직 정하지 않은 내용: ${skipped.map((q) => q.summaryLabel).join(", ")}`);
 
   // AI 적합성 검토에서 나온 확인할 점 (lib/ai-review.ts). 금액은 바꾸지 않아요
@@ -359,7 +369,7 @@ export function calculateQuote(a: Answers): Quote {
     subtotal,
     rush,
     earlyStart,
-    isApp,
+    noPrice: isApp || totalDays === 0,
     total,
     alternative,
     includes,

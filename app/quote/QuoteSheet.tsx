@@ -9,7 +9,7 @@ import {
   type Quote,
 } from "@/lib/pricing";
 import { DEPOSIT_AMOUNT, depositTerms } from "@/lib/deposit";
-import { QUESTIONS, answerLabel } from "@/lib/questions";
+import { activeQuestions, answerLabel, isAppRequest } from "@/lib/questions";
 import { formatDate } from "@/lib/schedule";
 import { STUDIO_PROFILE } from "@/lib/studio";
 import {
@@ -67,7 +67,7 @@ export default function QuoteSheet({
   const name = String(answers.client_name ?? "");
   const deposit = paid ? depositTerms(q.total) : null;
 
-  if (q.isApp) return <AppNotice answers={answers} earlyStart={q.earlyStart} />;
+  if (q.noPrice) return <CustomNotice answers={answers} earlyStart={q.earlyStart} />;
 
   return (
     <article className="paper rounded-3xl bg-white p-6 shadow-sm sm:p-10">
@@ -257,13 +257,14 @@ function ItemTable({ q, reduced }: { q: Quote; reduced?: NonNullable<Quote["alte
 }
 
 /** 앱 의뢰에 금액 대신 보여주는 안내. 함께 고른 다른 작업의 금액도 보여주지 않아요 */
-function AppNotice({ answers, earlyStart }: { answers: Answers; earlyStart: boolean }) {
-  const rows = QUESTIONS.filter((x) => ["service_types", "start_date", "deadline", "budget_range"].includes(x.id) && answers[x.id]);
+function CustomNotice({ answers, earlyStart }: { answers: Answers; earlyStart: boolean }) {
+  const isApp = isAppRequest(answers);
+  const rows = activeQuestions(answers).filter((x) => ["service_types", "other_work", "start_date", "deadline", "budget_range"].includes(x.id) && answers[x.id]);
   return (
     <article className="paper rounded-3xl bg-white p-6 shadow-sm sm:p-10">
-      <h1 className="text-base font-semibold">{String(answers.client_name ?? "")} 님 앱 의뢰</h1>
+      <h1 className="text-base font-semibold">{String(answers.client_name ?? "")} 님 {isApp ? "앱 의뢰" : "작업 의뢰"}</h1>
       <p className="mt-6 text-2xl leading-snug font-bold tracking-tight break-keep sm:text-3xl">
-        앱은 범위를 확인한 뒤 따로 견적을 드려요
+        {isApp ? "앱은" : "이 작업은"} 범위를 확인한 뒤 따로 견적을 드려요
       </p>
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-base">
         {rows.map((x) => (
@@ -276,7 +277,7 @@ function AppNotice({ answers, earlyStart }: { answers: Answers; earlyStart: bool
       <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
         {earlyStart
           ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화하면서 범위와 일정을 함께 정할게요."
-          : "디자이너가 의뢰 내용을 읽고 1영업일 안에 이메일로 연락드려요. 화면 수와 필요한 기능을 함께 정한 뒤 금액을 알려드릴게요."}
+          : `디자이너가 의뢰 내용을 읽고 1영업일 안에 이메일로 연락드려요. ${isApp ? "화면 수와 필요한 기능을" : "작업 범위를"} 함께 정한 뒤 금액을 알려드릴게요.`}
       </p>
     </article>
   );
