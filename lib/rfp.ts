@@ -67,7 +67,9 @@ const INSTRUCTIONS = `디자인 스튜디오에 온 의뢰서(request)를 읽고
 - service_types의 app: 휴대폰이나 태블릿에 설치해서 쓰는 앱(어플)을 만들거나 디자인해 달라고 할 때만 고르세요. 앱 의뢰면 web은 웹사이트도 따로 원할 때만 함께 고르세요. 모바일 화면에 맞춘 웹사이트, 아임웹 같은 도구 이름, 참고로 말한 앱은 app이 아니에요.
 - brand_scope: 로고와 함께 색, 서체, 가이드, 응용 디자인 중 하나라도 있으면 bi, 로고만 있으면 logo예요.
 - web_build: 개발은 직접 하거나 따로 맡긴다면 design, 코딩이나 개발까지 맡기면 code예요.
-- company_size: 기업 규모가 적혀 있거나 1인 기업, 스타트업, 소상공인처럼 분명할 때만 고르세요.
+- company_size: 1인 기업, 개인, 개인사업자, 프리랜서, 혼자 운영하는 가게, 소상공인, 창업 준비, 스타트업, 중소기업은 모두 small이에요. 상장사, 대기업, 중견기업, 직원이 300명 이상이면 large예요. 단서가 없으면 null이에요.
+- 명함: 브랜딩도 함께 맡기면 brand_addons의 card, 브랜딩 없이 명함만 맡기면 service_types의 print와 print_item의 card예요. "인쇄물: 명함"이라고 적혀 있어도 같아요.
+- web_features: 로그인, 결제, 게시판이 필요 없다고 하면 none이에요. 문의 폼은 여기에 넣지 않아요.
 - start_date: 디자인 작업을 시작할 날짜가 분명할 때만 채우세요. 납품일이나 오픈일은 아니에요.
 - deadline: 시작일(없으면 today)부터 최종 납품일까지 14일 이하는 2w, 31일 이하는 1m, 더 길면 flex예요. 작업 기간만 있으면 그 길이로 고르세요.
 - budget_range: 적힌 예산이 들어가는 구간을 고르세요.
@@ -107,11 +109,31 @@ function toAnswer(q: Question, v: unknown): string | string[] | undefined {
 export type RfpResult = {
   /** 의뢰서에서 찾은 답 */
   answers: Answers;
-  /** 의뢰서에 없어서 말로 물어볼 질문 */
+  /** 의뢰서에 없어서 말로 물어볼 질문 (ask가 있는 것만) */
   asked: string[];
-  /** 그중 답이 없어도 넘어가는 질문 */
+  /** 답이 없어도 넘어가는 질문. 묻지 않은 것도 들어 있어요 */
   missing: string[];
 };
+
+/** AI가 비워 뒀을 때 한 번 더 찾는 말. 큰 회사를 뜻하는 말이 함께 있으면 쓰지 않아요 */
+const SMALL = /1\s*인\s*(기업|사업|회사|브랜드|창업|스튜디오|대표|운영)|일인\s*기업|개인\s*사업자|프리랜서|소상공인|자영업|중소기업|스타트업|예비\s*창업/;
+const LARGE = /대기업|중견기업|상장(사|기업)/;
+
+/** 놓치기 쉬운 답을 정리해요: 회사 규모와 명함 */
+function tidy(all: Answers, request: string) {
+  if (!all.company_size && SMALL.test(request) && !LARGE.test(request)) all.company_size = "small";
+  const services = [all.service_types ?? []].flat();
+  const prints = [all.print_item ?? []].flat();
+  if (!services.includes("branding") || !prints.includes("card")) return;
+  // 브랜딩과 함께 맡긴 명함은 브랜딩 쪽으로 옮겨요. 다른 인쇄물이 없으면 인쇄 질문은 하지 않아요
+  all.brand_addons = [...new Set([...[all.brand_addons ?? []].flat().filter((x) => x !== "none"), "card"])];
+  const rest = prints.filter((x) => x !== "card");
+  if (rest.length > 0) all.print_item = rest;
+  else {
+    delete all.print_item;
+    all.service_types = services.filter((x) => x !== "print");
+  }
+}
 
 /** 의뢰서를 읽지 못했거나 견적에 쓸 내용이 없으면 null. 그때는 질문으로 답을 받아요 */
 export async function readRfp(note: string, ip: string): Promise<RfpResult | null> {
@@ -127,13 +149,18 @@ export async function readRfp(note: string, ip: string): Promise<RfpResult | nul
     if (v !== undefined) all[q.id] = v;
   }
   if (!all.service_types) return null;
+  tidy(all, request);
 
   // 고른 작업과 상관없는 답은 빼요 (예: 웹을 안 고르면 웹 질문의 답)
   const active = activeQuestions(all).filter((q) => !SKIP.has(q.id));
   const answers: Answers = Object.fromEntries(active.filter((q) => q.id in all).map((q) => [q.id, all[q.id]]));
   // 시작일은 말로 묻지 않고 달력으로 바로 물어요
-  const asked = active.filter((q) => !(q.id in all) && q.type !== "date").map((q) => q.id);
-  return { answers, asked, missing: asked.filter((id) => !ESSENTIAL.has(id)) };
+  const empty = active.filter((q) => !(q.id in all) && q.type !== "date");
+  return {
+    answers,
+    asked: empty.filter((q) => q.ask).map((q) => q.id),
+    missing: empty.filter((q) => !ESSENTIAL.has(q.id)).map((q) => q.id),
+  };
 }
 
 /** 답에 따라 새로 생기는 질문도 함께 읽어요 (예: "여러 페이지로 6장이요") */

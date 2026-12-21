@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { DEPOSIT_AMOUNT, type DepositTerms } from "@/lib/deposit";
+import { isMobile } from "@/lib/phone";
 import { formatWon } from "@/lib/pricing";
 
 type PayAppSdk = {
@@ -69,7 +70,8 @@ export default function DepositBox({
     window.PayApp.setDefault({ userid: USERID, shopname: "FLOW STUDIO" }).call({
       goodname: "FLOW STUDIO 작업 예약금",
       price: String(DEPOSIT_AMOUNT),
-      recvphone: phone.replace(/\D/g, ""),
+      // 틀린 번호를 넘기면 오류 40018이 나고, 비워 두면 페이앱이 직접 물어요
+      recvphone: isMobile(phone) ? phone.replace(/\D/g, "") : "",
       redirectpay: "1", // 문자 없이 바로 결제 화면으로
       smsuse: "n",
       var1: clientName.slice(0, 50),

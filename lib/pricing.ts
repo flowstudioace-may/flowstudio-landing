@@ -15,7 +15,7 @@ export const DAY_RATE: Record<CompanySize, number> = {
 };
 
 export const COMPANY_SIZE_LABEL: Record<CompanySize, string> = {
-  small: "중소기업·개인",
+  small: "1인·중소기업",
   large: "중견·대기업",
 };
 
@@ -228,6 +228,7 @@ export function calculateQuote(a: Answers): Quote {
       assumptions.push("디자인만 진행 (개발·구축은 별도)");
     }
     const langs = Number(one(a, "web_lang") ?? 1);
+    if (one(a, "web_lang") === undefined) assumptions.push("한국어 사이트");
     if (langs > 1) {
       const opt = RATIO_OPTIONS.web_i18n;
       raw.push({ label: opt.label, qty: langs - 1, unitDays: designDays * opt.ratio, isBase: false, field });
@@ -277,6 +278,8 @@ export function calculateQuote(a: Answers): Quote {
   if (services.includes("print")) {
     const items = many(a, "print_item");
     field = "visual_eg";
+    // 명함은 브랜딩에서 이미 골랐으면 두 번 받지 않아요
+    if (items.includes("card") && !(services.includes("branding") && many(a, "brand_addons").includes("card"))) add("brand_card");
     if (items.includes("leaflet")) add("print_leaflet");
     if (items.includes("brochure")) {
       add("print_brochure");

@@ -15,6 +15,8 @@ export type Option = {
 export type Question = {
   id: string;
   text: string;
+  /** 의뢰서를 읽은 뒤 한꺼번에 물을 때 쓰는 짧은 말. 있는 질문만 이때 물어요. 나머지는 디자이너가 확인해요 */
+  ask?: string;
   type: "single" | "multi" | "text" | "email" | "tel" | "date";
   options?: Option[];
   placeholder?: string;
@@ -97,11 +99,11 @@ export const QUESTIONS: Question[] = [
   // 의뢰서에 없는 내용을 한 번에 말로 물어요. 물어볼 내용(rfp_asked)은 화면에서 목록으로 보여줘요
   {
     id: "rfp_more",
-    text: "의뢰서에 없는 내용이 있어요. 아는 것만 편하게 말하듯 적어 주세요.",
+    text: "몇 가지만 더 알려주시면 견적이 정확해져요. 아는 것만 편하게 적어 주세요.",
     type: "text",
     multiline: true,
     maxLength: 1000,
-    placeholder: "예: 1인 기업이고 글과 사진은 준비됐어요. 한국어만 있으면 돼요.",
+    placeholder: "예: 한 달 안에 필요하고, 예산은 300만 원 정도예요.",
     skipLabel: "잘 모르겠어요, 넘어갈게요",
     when: (a) => Array.isArray(a.rfp_asked) && a.rfp_asked.length > 0,
     summaryLabel: "추가 답변",
@@ -109,9 +111,10 @@ export const QUESTIONS: Question[] = [
   {
     id: "company_size",
     text: "회사 규모가 어떻게 되세요?",
+    ask: "회사 규모 (1인·중소기업인지, 중견·대기업인지)",
     type: "single",
     options: [
-      { value: "small", label: "중소기업·개인" },
+      { value: "small", label: "1인·중소기업" },
       { value: "large", label: "중견·대기업" },
       { value: "unknown", label: "잘 모르겠어요" },
     ],
@@ -120,6 +123,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "service_types",
     text: "어떤 작업이 필요하세요? 여러 개 골라도 돼요.",
+    ask: "필요한 작업 (브랜딩, 웹사이트, 앱, 상세페이지, 인쇄물 등)",
     type: "multi",
     options: [
       { value: "branding", label: "브랜딩 (로고·BI)" },
@@ -135,6 +139,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "brand_scope",
     text: "로고만 필요하세요, 아니면 컬러·폰트까지 정리된 브랜드 세트가 필요하세요?",
+    ask: "로고만 필요한지, 색과 서체까지 필요한지",
     type: "single",
     when: (a) => has(a, "service_types", "branding"),
     options: [
@@ -151,6 +156,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "brand_addons",
     text: "함께 필요한 게 있나요?",
+    ask: "로고와 함께 필요한 것 (명함, 마스코트, SNS 템플릿 등)",
     type: "multi",
     when: (a) => has(a, "service_types", "branding"),
     options: [
@@ -200,6 +206,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "web_type",
     text: "한 페이지면 충분할까요, 여러 페이지가 필요할까요?",
+    ask: "사이트가 한 페이지인지, 여러 페이지인지",
     type: "single",
     when: (a) => has(a, "service_types", "web"),
     options: [
@@ -216,6 +223,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "web_pages_extra",
     text: "기본은 메인과 서브페이지 3개예요. 서브페이지가 더 필요하세요?",
+    ask: "서브페이지 수 (기본은 3개예요)",
     type: "single",
     when: (a) => has(a, "service_types", "web") && a.web_type === "site",
     options: [
@@ -229,6 +237,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "web_build",
     text: "디자인만 필요하세요, 실제 사이트 제작까지 필요하세요?",
+    ask: "디자인만 필요한지, 사이트 제작까지 필요한지",
     type: "single",
     when: (a) => has(a, "service_types", "web"),
     options: [
@@ -246,6 +255,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "web_features",
     text: "로그인, 결제, 게시판 같은 기능이 필요한가요?",
+    ask: "로그인, 결제, 게시판이 필요한지",
     type: "multi",
     when: (a) => has(a, "service_types", "web"),
     options: [
@@ -285,6 +295,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "detail_count",
     text: "상세페이지가 필요한 상품은 몇 개인가요?",
+    ask: "상세페이지를 만들 상품 수",
     type: "single",
     when: (a) => has(a, "service_types", "detail"),
     options: [
@@ -297,6 +308,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "detail_platform",
     text: "어디에 올리시나요?",
+    ask: "상세페이지를 올릴 곳 (스마트스토어, 쿠팡 등)",
     type: "multi",
     when: (a) => has(a, "service_types", "detail"),
     options: [
@@ -310,6 +322,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "detail_plan",
     text: "상품 설명 원고가 없으면 구성안과 카피 초안을 함께 만들어 드려요. 포함할까요?",
+    ask: "상품 설명 원고가 있는지",
     type: "single",
     when: (a) => has(a, "service_types", "detail"),
     options: [
@@ -321,6 +334,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "detail_photos",
     text: "제품 사진은 있나요?",
+    ask: "제품 사진이 있는지",
     type: "single",
     when: (a) => has(a, "service_types", "detail"),
     options: [
@@ -346,9 +360,11 @@ export const QUESTIONS: Question[] = [
   {
     id: "print_item",
     text: "어떤 인쇄물인가요?",
+    ask: "어떤 인쇄물인지 (명함, 리플렛, 포스터 등)",
     type: "multi",
     when: (a) => has(a, "service_types", "print"),
     options: [
+      { value: "card", label: "명함" },
       { value: "leaflet", label: "리플렛·전단" },
       { value: "brochure", label: "브로슈어" },
       { value: "poster", label: "포스터" },
@@ -360,6 +376,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "print_pages",
     text: "브로슈어는 몇 페이지 정도예요?",
+    ask: "브로슈어 페이지 수",
     type: "single",
     when: (a) => has(a, "service_types", "print") && has(a, "print_item", "brochure"),
     options: [
@@ -372,6 +389,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "pkg_sku",
     text: "패키지 디자인은 몇 종인가요? (인쇄 수량이 아니에요)",
+    ask: "패키지 디자인 종류 수",
     type: "single",
     when: (a) => has(a, "service_types", "print") && has(a, "print_item", "box"),
     options: [
@@ -409,6 +427,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "deadline",
     text: "작업을 시작하면 언제까지 필요하세요?",
+    ask: "언제까지 필요한지",
     type: "single",
     options: [
       { value: "2w", label: "2주 안" },
@@ -420,6 +439,7 @@ export const QUESTIONS: Question[] = [
   {
     id: "budget_range",
     text: "생각하시는 예산 범위가 있나요?",
+    ask: "생각하시는 예산",
     type: "single",
     options: [
       { value: "50만 원 미만", label: "50만 원 미만" },

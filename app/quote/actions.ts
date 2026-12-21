@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
 import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
+import { PHONE_ERROR, isPhone } from "@/lib/phone";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
 import { isEarlyStart, withApp } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
@@ -50,7 +51,7 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   const email = String(answers.email ?? "").trim();
   if (!name || !email) return { ok: false, message: "이름과 이메일이 필요해요." };
   const phone = String(answers.phone ?? "").trim().slice(0, 30);
-  if (phone.replace(/\D/g, "").length < 9) return { ok: false, message: "전화번호를 확인해 주세요." };
+  if (!isPhone(phone)) return { ok: false, message: PHONE_ERROR };
   answers.phone = phone;
 
   // 의뢰 글이 있을 때만 AI가 고른 항목과 맞는지 확인해요. 실패해도 견적은 그대로 저장돼요

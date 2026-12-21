@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { quoteDepositTerms } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
 import { QUESTIONS, activeQuestions, answerLabel, isAppRequest, skippedQuestions, withApp, type Question } from "@/lib/questions";
+import { PHONE_ERROR, isPhone } from "@/lib/phone";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
@@ -30,9 +31,9 @@ const focusQuietly = (el: HTMLElement | null) => {
 };
 
 type ReadState = "none" | "reading" | "done" | "failed";
-/** 의뢰서(RFP) 읽기. more는 추가 답변 읽기, filled는 AI가 채운 질문, count는 의뢰서에서 찾은 답 개수예요 */
-type Rfp = { status: ReadState; more: ReadState; filled: string[]; count: number };
-const NO_RFP: Rfp = { status: "none", more: "none", filled: [], count: 0 };
+/** 의뢰서(RFP) 읽기. more는 추가 답변 읽기, filled는 AI가 채운 질문이에요 */
+type Rfp = { status: ReadState; more: ReadState; filled: string[] };
+const NO_RFP: Rfp = { status: "none", more: "none", filled: [] };
 
 type Phase = "chat" | "quote";
 
@@ -114,7 +115,7 @@ export default function QuoteChat() {
       rfp_missing: result.missing,
       rfp_asked: result.asked.filter((id) => !(id in own)),
     });
-    setRfp({ ...NO_RFP, status: "done", filled, count: filled.length });
+    setRfp({ ...NO_RFP, status: "done", filled });
   };
 
   // 의뢰서에 없던 내용을 고객이 글로 답하면 질문별 답을 채워요
@@ -125,7 +126,7 @@ export default function QuoteChat() {
     if (!reply) return setRfp((prev) => ({ ...prev, more: "none" }));
 
     setRfp((prev) => ({ ...prev, more: "reading" }));
-    const found = await fillFromReply(reply, [answers.rfp_asked ?? []].flat()).catch(() => null);
+    const found = await fillFromReply(reply, [...new Set([answers.rfp_asked ?? [], answers.rfp_missing ?? []].flat())]).catch(() => null);
     if (run !== rfpRun.current) return;
     const ids = Object.keys(found ?? {});
     setAnswers({ ...own, ...found });
@@ -311,7 +312,7 @@ export default function QuoteChat() {
               {answered && (
                 <User onEdit={reading ? undefined : () => edit(q)}>{labelWithPhotos(q, answers, photos)}</User>
               )}
-              {q.id === "request_note" && answered && rfp.status !== "none" && <Bot>{rfpMessage(rfp)}</Bot>}
+              {q.id === "request_note" && answered && rfp.status !== "none" && <Bot>{rfpMessage(rfp, answers)}</Bot>}
               {q.id === "rfp_more" && answered && rfp.more !== "none" && <Bot>{MORE_MESSAGE[rfp.more]}</Bot>}
               {isCurrent && (
                 <AnswerInput
@@ -347,10 +348,21 @@ function labelWithPhotos(q: Question, answers: Answers, photos: Photo[]) {
   return [answers[q.id], countFiles(photos)].filter(Boolean).join(", ");
 }
 
-function rfpMessage(rfp: Rfp) {
+/** 의뢰서에서 읽은 작업 이름들. 고객이 제대로 읽혔는지 바로 알 수 있어요 */
+function readWorks(answers: Answers) {
+  return ["service_types", "brand_addons", "print_item"]
+    .flatMap((id) => {
+      const q = QUESTIONS.find((x) => x.id === id)!;
+      return [answers[id] ?? []].flat().filter((v) => v !== "none").map((v) => answerLabel(q, v));
+    })
+    .map((label) => label.replace(/\s*\(.*\)$/, ""))
+    .join(", ");
+}
+
+function rfpMessage(rfp: Rfp, answers: Answers) {
   if (rfp.status === "reading") return "의뢰서를 읽고 있어요. 조금만 기다려 주세요…";
   if (rfp.status === "failed") return "의뢰서에서 필요한 내용을 찾지 못했어요. 몇 가지만 직접 여쭤볼게요.";
-  return `의뢰서를 읽고 답 ${rfp.count}개를 채웠어요. 빠진 내용은 이어서 여쭤볼게요.`;
+  return `의뢰서 잘 읽었어요. ${readWorks(answers)} 작업이 필요하시군요. 다르게 읽은 부분은 마지막에 고칠 수 있어요.`;
 }
 
 const MORE_MESSAGE = {
@@ -364,7 +376,7 @@ function AskedList({ ids }: { ids: string[] }) {
   return (
     <ul className="mt-3 list-disc space-y-1.5 pl-5 font-normal">
       {QUESTIONS.filter((q) => ids.includes(q.id)).map((q) => (
-        <li key={q.id}>{q.text}</li>
+        <li key={q.id}>{q.ask ?? q.text}</li>
       ))}
     </ul>
   );
@@ -512,7 +524,7 @@ function AnswerInput({
       return setError(`${n(q.maxLength)}자까지 읽을 수 있어요. 지금은 ${n(v.length)}자예요. 작업 범위와 일정 부분만 남겨 주세요.`);
     }
     if (q.type === "email" && !EMAIL_RE.test(v)) return setError("이메일 형식을 확인해 주세요.");
-    if (q.type === "tel" && v.replace(/\D/g, "").length < 9) return setError("전화번호를 확인해 주세요.");
+    if (q.type === "tel" && !isPhone(v)) return setError(PHONE_ERROR);
     // 브랜드 소개가 너무 짧으면 한 번만 다시 묻고, 그래도 짧으면 받은 그대로 저장 (06 문서 3-6)
     if (q.id === "brand_story" && v.length < 10) {
       if (!storyRetried) {
