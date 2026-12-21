@@ -110,6 +110,18 @@ html.wave-cursor,
 html.wave-cursor * {
   cursor: none !important;
 }
+/* 모달은 파도 커서보다 위에 떠서, 원래 커서를 보여줘요 */
+html.wave-cursor:has(dialog[open]),
+html.wave-cursor:has(dialog[open]) * {
+  cursor: auto !important;
+}
+html.wave-cursor dialog :is(a, button) {
+  cursor: pointer !important;
+}
+/* 모달이 열려 있으면 뒤 화면은 스크롤되지 않아요 */
+html:has(dialog[open]) {
+  overflow: hidden;
+}
 html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
   cursor: text !important;
 }

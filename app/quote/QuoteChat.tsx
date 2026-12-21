@@ -7,11 +7,13 @@ import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
 import { OTHER, OTHER_FROM, QUESTIONS, activeQuestions, answerLabel, skippedQuestions, withApp, withOther, type Question } from "@/lib/questions";
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
+import PrivacyLink from "../PrivacyLink";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
 import QuoteSheet from "./QuoteSheet";
 import SaveQuote, { type SaveState } from "./SaveQuote";
 import StartDatePicker from "./StartDatePicker";
+import { NO_RFP, clearDraft, readDraft, writeDraft, type Draft, type Rfp, type Typing } from "./draft";
 import { fillFromReply, fillFromRfp, saveQuote, startPdfUpload, uploadPhoto, type SaveResult } from "./actions";
 
 const GREETING =
@@ -29,11 +31,6 @@ const UNDER_HEADER = "scroll-mt-52";
 const focusQuietly = (el: HTMLElement | null) => {
   el?.focus({ preventScroll: true });
 };
-
-type ReadState = "none" | "reading" | "done" | "failed";
-/** 의뢰서(RFP) 읽기. more는 추가 답변 읽기, filled는 AI가 채운 질문이에요 */
-type Rfp = { status: ReadState; more: ReadState; filled: string[] };
-const NO_RFP: Rfp = { status: "none", more: "none", filled: [] };
 
 type Phase = "chat" | "quote";
 
@@ -66,8 +63,14 @@ export default function QuoteChat() {
   // 저장할 때 AI가 앱 의뢰로 확인했는지
   const [appFound, setAppFound] = useState(false);
   const [helps, setHelps] = useState<Record<string, string>>({});
-  // 먼저 묻지 않는 질문 중에 고객이 답하겠다고 연 것
-  const [opened, setOpened] = useState<string[]>([]);
+  // 요약에서 고치는 중인지. 고치는 동안에는 새로 생긴 질문도 요약 안에서 물어요
+  const [reviewing, setReviewing] = useState(false);
+  // 요약에서 답해서, 위쪽 대화에는 보여주지 않는 질문
+  const [quiet, setQuiet] = useState<string[]>([]);
+  // 자동저장한 내용. undefined는 아직 확인 전, null은 없거나 이미 고름
+  const [draft, setDraft] = useState<Draft | null | undefined>(undefined);
+  const [typing, setTyping] = useState<Typing>(null);
+  const [photosLost, setPhotosLost] = useState(false);
   const [rfp, setRfp] = useState<Rfp>(NO_RFP);
   const rfpRun = useRef(0);
   const [phase, setPhase] = useState<Phase>("chat");
@@ -83,20 +86,45 @@ export default function QuoteChat() {
   const questions = activeQuestions(answers);
   const reading = rfp.status === "reading" || rfp.more === "reading";
   // 묻지 않고 넘어가는 질문
-  const skipped = skippedQuestions(answers).filter((q) => !opened.includes(q.id));
+  const skipped = skippedQuestions(answers);
   const current = reading ? undefined : questions.find((q) => !(q.id in answers) && !skipped.includes(q));
   const asked = questions.filter((q) => !skipped.includes(q));
   const progress = Math.round((asked.filter((q) => q.id in answers).length / asked.length) * 100);
+
+  // 전에 쓰던 내용이 있는지 한 번만 확인해요. 브라우저에만 있어서 화면이 뜬 뒤에 읽어요
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDraft(readDraft());
+  }, []);
+
+  // 자동저장. 견적이 저장됐거나 아직 쓴 게 없으면 남기지 않아요
+  useEffect(() => {
+    if (draft !== null) return;
+    const empty = Object.keys(answers).length <= 1 && !typing?.text;
+    if (empty || lastSaved.current?.key === saveKey(answers, photos)) clearDraft();
+    else writeDraft({ answers, rfp, quiet, typing, hadPhotos: photos.length > 0 });
+  }, [draft, answers, rfp, quiet, typing, photos, save]);
+
+  const resume = (d: Draft) => {
+    setAnswers(d.answers);
+    setRfp(d.rfp);
+    setQuiet(d.quiet);
+    setTyping(d.typing);
+    setPhotosLost(d.hadPhotos);
+    setDraft(null);
+  };
 
   useEffect(() => {
     if (phase === "quote") {
       window.scrollTo({ top: 0 });
       return;
     }
+    // 요약에서 고칠 때는 그 자리에 그대로 있어요
+    if (reviewing) return;
     // 새 질문을 화면 위쪽부터 보여줘요. AI가 읽는 동안에는 질문이 없어서 맨 아래를 봐요
     if (currentRef.current) currentRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     else bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [answers, helps, phase, rfp]);
+  }, [answers, helps, phase, rfp, reviewing]);
 
   // 의뢰서를 읽고 답을 채워요. 다시 붙여넣으면 전에 AI가 채운 답은 지우고, 직접 고른 답은 남겨요
   const pasteRfp = async (note: string) => {
@@ -143,27 +171,39 @@ export default function QuoteChat() {
   };
 
   const answer = (q: Question, value: string | string[]) => {
+    setTyping(null);
     if (q.id === "request_note") return void pasteRfp(String(value));
     if (q.id === "rfp_more") return void replyMore(String(value));
-    setAnswers((prev) => ({ ...prev, [q.id]: value }));
+    setAnswers((prev) => withAnswer(prev, q, value));
   };
 
-  const edit = (q: Question) => {
-    setPhase("chat");
-    setOpened((prev) => [...prev, q.id]);
+  // 요약에서 바로 고쳐요. 화면은 움직이지 않아요
+  const answerInSummary = (q: Question, value: string | string[]) => {
+    setReviewing(true);
+    if (!(q.id in answers) || rfp.filled.includes(q.id)) setQuiet((prev) => [...new Set([...prev, q.id])]);
     setRfp((prev) => ({ ...prev, filled: prev.filled.filter((id) => id !== q.id) }));
+    setAnswers((prev) => withAnswer(prev, q, value));
+    setHelp(q.id, undefined);
+  };
+
+  const setHelp = (id: string, text: string | undefined) =>
+    setHelps((prev) => {
+      const next = { ...prev };
+      if (text === undefined) delete next[id];
+      else next[id] = text;
+      return next;
+    });
+
+  // 대화 중에 앞의 답을 고쳐요
+  const edit = (q: Question) => {
+    setReviewing(false);
     setAnswers((prev) => {
       const next = { ...prev };
       delete next[q.id];
       if (Array.isArray(next.rfp_missing)) next.rfp_missing = next.rfp_missing.filter((id) => id !== q.id);
-      if (q.id === "brand_story") delete next.brand_story_unclear;
       return next;
     });
-    setHelps((prev) => {
-      const next = { ...prev };
-      delete next[q.id];
-      return next;
-    });
+    setHelp(q.id, undefined);
   };
 
   // 견적이 저장된 뒤 사진을 한 장씩 올려요. 실패해도 견적은 그대로예요
@@ -182,7 +222,7 @@ export default function QuoteChat() {
   const confirmAndSave = async () => {
     setPhase("quote");
     // 사진이 바뀌어도 새 견적으로 저장해요
-    const key = JSON.stringify([answers, photos.map((p) => p.id)]);
+    const key = saveKey(answers, photos);
     if (lastSaved.current?.key === key) {
       setAiFlagged(lastSaved.current.aiFlagged);
       setAppFound(lastSaved.current.isApp);
@@ -211,7 +251,10 @@ export default function QuoteChat() {
   const restart = () => {
     rfpRun.current++;
     setRfp(NO_RFP);
-    setOpened([]);
+    setReviewing(false);
+    setQuiet([]);
+    setTyping(null);
+    setPhotosLost(false);
     setAnswers(NEW_ANSWERS);
     setHelps({});
     photos.forEach((p) => URL.revokeObjectURL(p.url));
@@ -257,7 +300,10 @@ export default function QuoteChat() {
         </div>
         <div className="no-print mt-6 flex flex-wrap gap-3">
           <button
-            onClick={() => setPhase("chat")}
+            onClick={() => {
+              setReviewing(false);
+              setPhase("chat");
+            }}
             className="rounded-full border border-line px-5 py-2.5 text-sm hover:bg-tint"
           >
             답변 고치기
@@ -276,6 +322,9 @@ export default function QuoteChat() {
     );
   }
 
+  // 요약에서 고치는 중이면 대화에서는 묻지 않아요
+  const asking = reviewing ? undefined : current;
+
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4">
       {/* 화면 아래에서 일렁이는 두 가지 파란 파도 (globals.css .chat-glow) */}
@@ -287,7 +336,10 @@ export default function QuoteChat() {
       {/* 진행률 */}
       <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
         <div className="flex items-center justify-between text-sm text-soft">
-          <h1>견적 질문</h1>
+          <div className="flex items-baseline gap-2">
+            <h1>견적 질문</h1>
+            {draft === null && progress > 0 && <span className="text-xs">자동저장돼요</span>}
+          </div>
           <span>{progress}%</span>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-tint">
@@ -301,14 +353,28 @@ export default function QuoteChat() {
       <div className="flex flex-col gap-3 pb-10">
         <Bot first>{GREETING}</Bot>
 
-        {questions.map((q) => {
-          const isCurrent = q === current;
+        {draft && (
+          <>
+            <Bot strong>
+              쓰던 견적이 있어요. ({savedAt(draft.at)}) 이어서 쓸까요?
+            </Bot>
+            <div className="flex flex-wrap justify-end gap-2">
+              <Chip onClick={() => setDraft(null)}>새로 시작할게요</Chip>
+              <Chip active onClick={() => resume(draft)}>
+                이어서 쓸게요
+              </Chip>
+            </div>
+          </>
+        )}
+
+        {!draft && questions.map((q) => {
+          const isCurrent = q === asking;
           const answered = q.id in answers;
           if (!answered && !isCurrent) return null;
           // 의뢰서에서 채운 답은 마지막 요약에서 한 번에 보여줘요
-          if (rfp.filled.includes(q.id)) return null;
+          if (rfp.filled.includes(q.id) || quiet.includes(q.id)) return null;
           // 답을 고치는 중이면, 고치는 질문 뒤의 답은 잠시 숨겨요 (답은 그대로 남아 있어요)
-          if (current && questions.indexOf(q) > questions.indexOf(current)) return null;
+          if (asking && questions.indexOf(q) > questions.indexOf(asking)) return null;
           return (
             <div key={q.id} ref={isCurrent ? currentRef : undefined} className={`flex flex-col gap-3 ${UNDER_HEADER}`}>
               <Bot strong={isCurrent}>
@@ -328,19 +394,30 @@ export default function QuoteChat() {
                   photos={photos}
                   onPhotos={setPhotos}
                   onAnswer={(v) => answer(q, v)}
-                  onHelp={(text) => setHelps((prev) => ({ ...prev, [q.id]: text }))}
-                  onStoryRetry={() => setHelps((prev) => ({ ...prev, [q.id]: STORY_RETRY }))}
+                  onHelp={(text) => setHelp(q.id, text)}
                   storyRetried={helps[q.id] === STORY_RETRY}
-                  onStoryUnclear={() => setAnswers((prev) => ({ ...prev, brand_story_unclear: "yes" }))}
+                  initial={typing?.id === q.id ? typing.text : undefined}
+                  onTyping={(text) => setTyping({ id: q.id, text })}
                 />
               )}
             </div>
           );
         })}
 
-        {!current && !reading && (
+        {!draft && !asking && !reading && (
           <div ref={currentRef} className={UNDER_HEADER}>
-            <Summary answers={answers} questions={questions} photos={photos} onPhotos={setPhotos} onEdit={edit} onConfirm={confirmAndSave} />
+            <Summary
+              answers={answers}
+              questions={questions}
+              current={current}
+              photos={photos}
+              photosLost={photosLost}
+              helps={helps}
+              onPhotos={setPhotos}
+              onAnswer={answerInSummary}
+              onHelp={setHelp}
+              onConfirm={confirmAndSave}
+            />
           </div>
         )}
         <div ref={bottomRef} />
@@ -348,6 +425,25 @@ export default function QuoteChat() {
     </div>
   );
 }
+
+/** 같은 답과 파일이면 다시 저장하지 않으려고 비교하는 값 */
+const saveKey = (answers: Answers, photos: Photo[]) => JSON.stringify([answers, photos.map((p) => p.id)]);
+
+/** 브랜드 소개는 이만큼 적어야 시안 방향을 잡을 수 있어요 (글자 수) */
+const STORY_MIN = 10;
+
+function withAnswer(answers: Answers, q: Question, value: string | string[]): Answers {
+  const next: Answers = { ...answers, [q.id]: value };
+  if (q.id === "brand_story") {
+    if (value.length < STORY_MIN) next.brand_story_unclear = "yes";
+    else delete next.brand_story_unclear;
+  }
+  return next;
+}
+
+/** "12월 21일 오후 5:03" */
+const savedAt = (at: number) =>
+  new Date(at).toLocaleString("ko-KR", { month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 
 /** 레퍼런스 답에는 사진과 PDF 수도 함께 보여줘요 */
 function labelWithPhotos(q: Question, answers: Answers, photos: Photo[]) {
@@ -462,30 +558,33 @@ function AnswerInput({
   onPhotos,
   onAnswer,
   onHelp,
-  onStoryRetry,
   storyRetried,
-  onStoryUnclear,
+  initial,
+  submitLabel,
+  onTyping,
 }: {
   question: Question;
   photos: Photo[];
   onPhotos: (photos: Photo[]) => void;
   onAnswer: (v: string | string[]) => void;
   onHelp: (text: string) => void;
-  onStoryRetry: () => void;
   storyRetried: boolean;
-  onStoryUnclear: () => void;
+  /** 미리 채워 둘 답. 고치는 중이거나 이어서 쓸 때 */
+  initial?: string | string[];
+  submitLabel?: string;
+  onTyping?: (text: string) => void;
 }) {
-  const [text, setText] = useState("");
-  const [picked, setPicked] = useState<string[]>([]);
+  const [text, setText] = useState(String(initial ?? ""));
+  const [picked, setPicked] = useState<string[]>([initial ?? []].flat());
   const [error, setError] = useState("");
 
-  if (q.type === "date") return <StartDatePicker skipLabel={q.skipLabel} onAnswer={onAnswer} />;
+  if (q.type === "date") return <StartDatePicker initial={String(initial ?? "")} skipLabel={q.skipLabel} onAnswer={onAnswer} />;
 
   if (q.type === "single") {
     return (
       <div className="flex flex-wrap justify-end gap-2">
         {q.options!.map((o) => (
-          <Chip key={o.value} onClick={() => (o.help ? onHelp(o.help) : onAnswer(o.value))}>
+          <Chip key={o.value} active={initial === o.value} onClick={() => (o.help ? onHelp(o.help) : onAnswer(o.value))}>
             {o.label}
           </Chip>
         ))}
@@ -515,11 +614,17 @@ function AnswerInput({
           onClick={() => onAnswer(picked)}
           className="min-h-11 rounded-full bg-accent px-6 text-base font-semibold text-white disabled:bg-tint disabled:text-soft"
         >
-          다음
+          {submitLabel ?? "다음"}
         </button>
       </div>
     );
   }
+
+  const type = (value: string) => {
+    setText(value);
+    setError("");
+    onTyping?.(value);
+  };
 
   const submit = () => {
     const v = text.trim();
@@ -531,13 +636,10 @@ function AnswerInput({
     if (q.type === "email" && !EMAIL_RE.test(v)) return setError("이메일 형식을 확인해 주세요.");
     if (q.type === "tel" && !isPhone(v)) return setError(PHONE_ERROR);
     // 브랜드 소개가 너무 짧으면 한 번만 다시 묻고, 그래도 짧으면 받은 그대로 저장 (06 문서 3-6)
-    if (q.id === "brand_story" && v.length < 10) {
-      if (!storyRetried) {
-        setText("");
-        setError("");
-        return onStoryRetry();
-      }
-      onStoryUnclear();
+    if (q.id === "brand_story" && v.length < STORY_MIN && !storyRetried) {
+      setText("");
+      setError("");
+      return onHelp(STORY_RETRY);
     }
     onAnswer(v);
   };
@@ -562,10 +664,7 @@ function AnswerInput({
             ref={focusQuietly}
             rows={8}
             value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setError("");
-            }}
+            onChange={(e) => type(e.target.value)}
             placeholder={q.placeholder}
             aria-label={q.text}
             className="min-w-0 flex-1 resize-y rounded-xl bg-raised px-4 py-3 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
@@ -575,26 +674,19 @@ function AnswerInput({
             ref={q.photos ? undefined : focusQuietly}
             type={q.type === "email" || q.type === "tel" ? q.type : "text"}
             value={text}
-            onChange={(e) => {
-              setText(e.target.value);
-              setError("");
-            }}
+            onChange={(e) => type(e.target.value)}
             placeholder={q.placeholder}
             aria-label={q.text}
             className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
           />
         )}
         <button type="submit" className="min-h-12 self-end shrink-0 rounded-full bg-accent px-6 text-base font-semibold text-white">
-          보내기
+          {submitLabel ?? "보내기"}
         </button>
       </form>
       {q.note && (
         <p className="w-full max-w-md text-xs text-soft">
-          {q.note}{" "}
-          {/* 답하던 내용이 사라지지 않게 새 창으로 열어요 */}
-          <a href="/privacy" target="_blank" className="whitespace-nowrap underline underline-offset-4 hover:text-foreground">
-            개인정보처리방침
-          </a>
+          {q.note} <PrivacyLink className="whitespace-nowrap underline underline-offset-4 hover:text-foreground" />
         </p>
       )}
       {q.skipLabel && !(q.photos && photos.length > 0) && (
@@ -634,42 +726,89 @@ function Chip({
 function Summary({
   answers,
   questions,
+  current,
   photos,
+  photosLost,
+  helps,
   onPhotos,
-  onEdit,
+  onAnswer,
+  onHelp,
   onConfirm,
 }: {
   answers: Answers;
   questions: Question[];
+  /** 답을 고쳐서 새로 물어야 하는 질문 (예: 웹사이트를 더하면 페이지 수) */
+  current?: Question;
   photos: Photo[];
+  /** 이어서 쓰는 중인데, 전에 고른 사진과 PDF는 남아 있지 않아요 */
+  photosLost: boolean;
+  helps: Record<string, string>;
   onPhotos: (photos: Photo[]) => void;
-  onEdit: (q: Question) => void;
+  onAnswer: (q: Question, value: string | string[]) => void;
+  onHelp: (id: string, text: string | undefined) => void;
   onConfirm: () => void;
 }) {
-  const name = String(answers.client_name ?? "");
-  const shown = questions.filter((q) => !["client_name", "email", "phone", "request_note", "rfp_more"].includes(q.id));
-  const answered = shown.filter((q) => q.id in answers);
-  const more = shown.filter((q) => !(q.id in answers));
+  const [editing, setEditing] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  const shown = questions.filter((q) => !["request_note", "rfp_more"].includes(q.id));
+  // 지금 열려 있는 질문. 새로 물어야 하는 질문은 저절로 열려요
+  const open = shown.find((q) => q.id === editing) ?? current;
+  const more = shown.filter((q) => !(q.id in answers) && q !== open && q !== current);
+
+  useEffect(() => {
+    editorRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [open?.id]);
+
+  const close = (q: Question) => {
+    setEditing(null);
+    onHelp(q.id, undefined);
+  };
+
   return (
     <div className="flex flex-col gap-3">
-      <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
+      <Bot>{String(answers.client_name ?? "")} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 &lsquo;수정&rsquo;을 눌러 바로 고칠 수 있어요.</Bot>
       <div className="rounded-2xl bg-tint p-5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
-          {answered.map((q) => (
-            <div key={q.id} className="contents">
-              <dt className="text-soft">{q.summaryLabel}</dt>
-              <dd className="flex items-start justify-between gap-3">
-                <span className="min-w-0 break-words">{labelWithPhotos(q, answers, photos)}</span>
-                <button
-                  onClick={() => onEdit(q)}
-                  aria-label={`${q.summaryLabel} 수정`}
-                  className="-my-2 min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground"
-                >
-                  수정
-                </button>
-              </dd>
-            </div>
-          ))}
+          {shown
+            .filter((q) => q.id in answers || q === open)
+            .map((q) => (
+              <div key={q.id} className="contents">
+                <dt className="text-soft">{q.summaryLabel}</dt>
+                <dd className="flex items-start justify-between gap-3">
+                  <span className="min-w-0 break-words">{q.id in answers && labelWithPhotos(q, answers, photos)}</span>
+                  {q !== current && (
+                    <button
+                      onClick={() => (q === open ? close(q) : setEditing(q.id))}
+                      aria-expanded={q === open}
+                      aria-label={`${q.summaryLabel} ${q === open ? "수정 취소" : "수정"}`}
+                      className="-my-2 min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground"
+                    >
+                      {q === open ? "취소" : "수정"}
+                    </button>
+                  )}
+                </dd>
+                {q === open && (
+                  <dd ref={editorRef} className={`col-span-2 mb-2 flex flex-col gap-3 border-y border-line py-4 ${UNDER_HEADER}`}>
+                    <p className="font-semibold">{q.text}</p>
+                    {helps[q.id] && <p className="text-sm text-soft">{helps[q.id]}</p>}
+                    <AnswerInput
+                      key={q.id}
+                      question={q}
+                      photos={photos}
+                      onPhotos={onPhotos}
+                      onAnswer={(v) => {
+                        setEditing(null);
+                        onAnswer(q, v);
+                      }}
+                      onHelp={(text) => onHelp(q.id, text)}
+                      storyRetried={helps[q.id] === STORY_RETRY}
+                      initial={answers[q.id]}
+                      submitLabel="저장"
+                    />
+                  </dd>
+                )}
+              </div>
+            ))}
         </dl>
         {more.length > 0 && (
           <div className="mt-5 border-t border-line pt-4">
@@ -680,7 +819,7 @@ function Summary({
               {more.map((q) => (
                 <button
                   key={q.id}
-                  onClick={() => onEdit(q)}
+                  onClick={() => setEditing(q.id)}
                   className="min-h-11 rounded-full border border-line px-4 text-sm hover:bg-raised"
                 >
                   {q.summaryLabel}
@@ -690,7 +829,7 @@ function Summary({
           </div>
         )}
         {/* 레퍼런스는 먼저 묻지 않아서, 사진은 여기서 받아요 */}
-        {!("references" in answers) && (
+        {!("references" in answers) && open?.id !== "references" && (
           <div className="mt-5 border-t border-line pt-4">
             <p className="mb-3 text-base">
               레퍼런스 사진·PDF <span className="text-sm text-soft">(없으면 넘어가도 돼요)</span>
@@ -698,10 +837,15 @@ function Summary({
             <PhotoPicker photos={photos} onChange={onPhotos} />
           </div>
         )}
+        {photosLost && photos.length === 0 && (
+          <p className="mt-3 text-sm text-soft">전에 고른 사진과 PDF는 자동저장되지 않아요. 다시 올려 주세요.</p>
+        )}
       </div>
+      {open && <p className="self-end text-sm text-soft">위에서 고치고 있는 답을 먼저 마쳐 주세요.</p>}
       <button
         onClick={onConfirm}
-        className="self-end min-h-12 rounded-full bg-accent px-6 text-base font-semibold text-white"
+        disabled={Boolean(open)}
+        className="self-end min-h-12 rounded-full bg-accent px-6 text-base font-semibold text-white disabled:bg-tint disabled:text-soft"
       >
         {calculateQuote(answers).noPrice ? "맞아요, 보낼게요" : "맞아요, 견적 받을게요"}
       </button>

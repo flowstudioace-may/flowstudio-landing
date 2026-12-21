@@ -24,11 +24,20 @@ function monthDays(month: string) {
 }
 
 /** 시작일 달력. 이미 찬 날은 눌러지지 않고, "예약이 찬 날에 시작하고 싶어요"를 고른 고객에게만 열어요 */
-export default function StartDatePicker({ skipLabel, onAnswer }: { skipLabel?: string; onAnswer: (v: string) => void }) {
+export default function StartDatePicker({
+  initial = "",
+  skipLabel,
+  onAnswer,
+}: {
+  /** 전에 고른 날 */
+  initial?: string;
+  skipLabel?: string;
+  onAnswer: (v: string) => void;
+}) {
   const [range] = useState(() => startRange());
-  const [early, setEarly] = useState(false);
-  const [date, setDate] = useState("");
-  const [month, setMonth] = useState(range.open.min.slice(0, 7));
+  const [early, setEarly] = useState(Boolean(initial && range.early && initial <= range.early.max));
+  const [date, setDate] = useState(initial);
+  const [month, setMonth] = useState((initial || range.open.min).slice(0, 7));
 
   const first = range.early?.min ?? range.open.min; // 내일
   const min = early ? first : range.open.min;

@@ -1,0 +1,43 @@
+// 클래스 페이지의 개인정보처리방침 링크를 모달로 열어요. 내용은 /privacy 화면을 그대로 보여줘요.
+// 이 파일을 못 불러오면 링크가 원래대로 /privacy를 열어요.
+(() => {
+  const style = document.createElement("style");
+  style.textContent = `
+.pv{border:0;padding:0;margin:auto;width:100%;max-width:768px;height:100dvh;max-height:none;overflow:hidden;background:#07080b;color:#fff}
+.pv::backdrop{background:rgba(0,0,0,.7)}
+.pv-in{display:flex;flex-direction:column;height:100%}
+.pv-bar{display:flex;justify-content:flex-end;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.pv-bar button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:#fff;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
+.pv-bar button:hover{background:#222836}
+.pv iframe{flex:1;width:100%;border:0;background:#07080b}
+html:has(.pv[open]){overflow:hidden}
+@media(min-width:640px){.pv{height:86dvh;border-radius:24px}}`;
+  document.head.append(style);
+
+  let dialog;
+  const build = () => {
+    dialog = document.createElement("dialog");
+    dialog.className = "pv";
+    dialog.setAttribute("aria-label", "개인정보처리방침");
+    dialog.innerHTML = '<div class="pv-in"><div class="pv-bar"><button type="button">닫기</button></div><iframe title="개인정보처리방침"></iframe></div>';
+    const frame = dialog.querySelector("iframe");
+    frame.addEventListener("load", () => {
+      // 모달 안에서는 메뉴, 푸터, 견적 버튼을 숨겨요
+      const hide = frame.contentDocument.createElement("style");
+      hide.textContent = "html{color-scheme:dark}body>:not(main){display:none!important}";
+      frame.contentDocument.head.append(hide);
+    });
+    frame.src = "/privacy";
+    dialog.querySelector("button").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => e.target === dialog && dialog.close());
+    document.body.append(dialog);
+  };
+
+  document.addEventListener("click", (e) => {
+    const link = e.target.closest?.('a[href="/privacy"]');
+    if (!link || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    if (!dialog) build();
+    dialog.showModal();
+  });
+})();
