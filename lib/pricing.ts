@@ -2,6 +2,7 @@
 // 근거 문서: docs/05_pricing-and-slots.md
 // ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
 
+import { skippedQuestions } from "./questions";
 import { STUDIO_PROFILE } from "./studio";
 import { compareWithStandard, type DesignField, type StandardComparison } from "./wage-standard";
 
@@ -17,6 +18,12 @@ export const COMPANY_SIZE_LABEL: Record<CompanySize, string> = {
   small: "중소기업·개인",
   large: "중견·대기업",
 };
+
+/**
+ * 단가표 버전. 새 견적의 답변에 함께 저장해요.
+ * 저장된 견적은 열 때마다 다시 계산하기 때문에, 버전이 없는 예전 견적은 LEGACY_DAYS로 계산해서 금액이 바뀌지 않게 해요.
+ */
+export const PRICING_VERSION = "2";
 
 /** 자동 발송 상한 (결정 필요, 임시값) */
 export const AUTO_SEND_LIMIT = 5_000_000;
@@ -35,17 +42,20 @@ export const ITEMS = {
   // 공통
   extra_concept: { label: "추가 시안", days: 1.5, kind: "option" },
   // 브랜딩
-  brand_logo: { label: "로고 디자인 (시안 2안, 수정 2회)", days: 5, kind: "base" },
-  brand_bi: { label: "브랜드 세트 (로고 + 컬러 + 서체 + 기본 응용 3종)", days: 12, kind: "base" },
+  brand_logo: { label: "로고 디자인 (시안 2안)", days: 5, kind: "base" },
+  brand_bi: { label: "브랜드 세트 (로고 + 컬러 + 서체 + 기본 응용 3종)", days: 7, kind: "base" },
   brand_guide: { label: "브랜드 가이드북 (20p 내외)", days: 4, kind: "option" },
+  // 브랜드 세트에 이미 색·서체 규칙이 있어서, 문서로 정리하는 일수만 더해요
+  brand_guide_bi: { label: "브랜드 가이드북 (브랜드 세트 규칙 정리)", days: 1.5, kind: "option" },
+  brand_mascot: { label: "마스코트 (기본형 1, 표정 4, 포즈 3)", days: 2, kind: "option" },
   brand_card: { label: "명함 (앞뒤)", days: 1, kind: "option" },
   brand_sns: { label: "SNS 프로필·템플릿 세트 (5종)", days: 2, kind: "option" },
   brand_stationery: { label: "서식류 (레터헤드, 봉투 등)", days: 0.5, kind: "option" },
   brand_naming: { label: "네이밍", days: null, kind: "custom" },
   // 웹
   web_landing: { label: "원페이지 랜딩 디자인 (반응형)", days: 6, kind: "base" },
-  web_site: { label: "브랜드 사이트 디자인 (메인 + 서브 3p)", days: 12, kind: "base" },
-  web_page_add: { label: "서브페이지 추가", days: 1.5, kind: "option" },
+  web_site: { label: "브랜드 사이트 디자인 (메인 + 서브 3p)", days: 7, kind: "base" },
+  web_page_add: { label: "서브페이지 추가", days: 0.5, kind: "option" },
   web_cms: { label: "기능 개발 (로그인·결제·게시판 등)", days: null, kind: "custom" },
   // 상세페이지
   detail_basic: { label: "상세페이지 (섹션 10개 내외)", days: 3, kind: "base" },
@@ -66,6 +76,9 @@ export const ITEMS = {
 } satisfies Record<string, PriceItem>;
 
 export type ItemId = keyof typeof ITEMS;
+
+/** 2026-12-21 이전 견적의 작업 일수 (버전 1) */
+const LEGACY_DAYS: Partial<Record<ItemId, number>> = { brand_bi: 12, web_site: 12, web_page_add: 1.5 };
 
 /** 퍼센트로 붙는 옵션: 디자인 일수 × 비율 [가정] */
 export const RATIO_OPTIONS = {
@@ -110,6 +123,8 @@ export type Quote = {
   /** 자동 발송 불가 사유. 비어 있으면 자동 발송 가능 */
   reviewReasons: string[];
   lowBudget: boolean;
+  /** 작업 기간 안에는 수정 횟수 제한이 없어요. 2026-12-21 이전 견적은 2회까지였어요 */
+  unlimitedRevisions: boolean;
   /** 같은 일수를 공공 디자인 대가기준으로 계산했을 때와 비교 */
   standard: StandardComparison | null;
 };
@@ -145,6 +160,8 @@ export function calculateQuote(a: Answers): Quote {
   const companySize: CompanySize = one(a, "company_size") === "large" ? "large" : "small";
   const dayRate = DAY_RATE[companySize];
   const services = many(a, "service_types");
+  const legacy = one(a, "pricing_version") !== PRICING_VERSION;
+  const daysOf = (id: ItemId): number | null => (legacy ? LEGACY_DAYS[id] : undefined) ?? ITEMS[id].days;
 
   type Raw = { id?: ItemId; label: string; qty: number; unitDays: number | null; isBase: boolean; field: DesignField };
   const raw: Raw[] = [];
@@ -153,10 +170,10 @@ export function calculateQuote(a: Answers): Quote {
   const add = (id: ItemId, qty = 1) => {
     if (qty <= 0) return;
     const item: PriceItem = ITEMS[id];
-    raw.push({ id, label: item.label, qty, unitDays: item.days, isBase: item.kind === "base", field });
+    raw.push({ id, label: item.label, qty, unitDays: daysOf(id), isBase: item.kind === "base", field });
   };
 
-  const includes = ["원본 파일", "수정 2회", "납품 후 2주 경미 수정"];
+  const includes = ["원본 파일", legacy ? "수정 2회" : "작업 기간 안 수정 (횟수 제한 없음)", "납품 후 2주 경미 수정"];
   const excludes = ["유료 폰트·이미지 라이선스"];
   const assumptions: string[] = [];
   const reviewReasons: string[] = [];
@@ -164,10 +181,16 @@ export function calculateQuote(a: Answers): Quote {
   // 브랜딩
   if (services.includes("branding")) {
     field = "visual_bi";
-    add(one(a, "brand_scope") === "bi" ? "brand_bi" : "brand_logo");
+    const isSet = one(a, "brand_scope") === "bi";
+    add(isSet ? "brand_bi" : "brand_logo");
     const addons = many(a, "brand_addons");
-    if (addons.includes("guide")) add("brand_guide");
-    if (addons.includes("card")) add("brand_card");
+    if (addons.includes("guide")) add(isSet && !legacy ? "brand_guide_bi" : "brand_guide");
+    if (addons.includes("card")) {
+      // 명함은 브랜드 세트의 '기본 응용 3종'에 들어가서 두 번 받지 않아요
+      if (isSet && !legacy) includes.push("명함 (브랜드 세트의 응용 3종 중 1종)");
+      else add("brand_card");
+    }
+    if (addons.includes("mascot")) add("brand_mascot");
     if (addons.includes("sns")) add("brand_sns");
     if (addons.includes("stationery")) add("brand_stationery");
     if (addons.includes("naming")) {
@@ -187,11 +210,11 @@ export function calculateQuote(a: Answers): Quote {
     const isSite = one(a, "web_type") === "site";
     const baseId: ItemId = isSite ? "web_site" : "web_landing";
     add(baseId);
-    let designDays = ITEMS[baseId].days;
+    let designDays = daysOf(baseId) ?? 0;
     if (isSite) {
       const extra = Number(one(a, "web_pages_extra") ?? 0);
       add("web_page_add", extra);
-      designDays += extra * ITEMS.web_page_add.days;
+      designDays += extra * (daysOf("web_page_add") ?? 0);
     }
     const build = one(a, "web_build");
     if (build === "code" || build === "nocode") {
@@ -213,7 +236,13 @@ export function calculateQuote(a: Answers): Quote {
     const content = one(a, "web_content");
     if (content !== "ready") {
       excludes.push("카피라이팅·사진 촬영");
-      assumptions.push(content === "partial" ? "텍스트·사진은 일부만 준비됨" : "텍스트·사진은 아직 없음");
+      assumptions.push(
+        content === "partial"
+          ? "텍스트·사진은 일부만 준비됨"
+          : content === undefined
+            ? "텍스트·사진 준비 여부는 확인 필요"
+            : "텍스트·사진은 아직 없음",
+      );
     }
     excludes.push("도메인·호스팅 비용");
   }
@@ -301,6 +330,13 @@ export function calculateQuote(a: Answers): Quote {
   if (a.brand_story_unclear === "yes") reviewReasons.push("브랜드 설명을 디자이너가 다시 여쭤볼 수 있어요");
   if (one(a, "company_size") === "unknown") reviewReasons.push("회사 규모를 디자이너가 확인해요");
 
+  // 의뢰서(RFP)와 추가 답변에 없어서 기본값으로 계산한 부분
+  const skipped = skippedQuestions(a);
+  if (skipped.length > 0) reviewReasons.push(`아직 정하지 않은 내용: ${skipped.map((q) => q.summaryLabel).join(", ")}`);
+
+  // AI 적합성 검토에서 나온 확인할 점 (lib/ai-review.ts). 금액은 바꾸지 않아요
+  reviewReasons.push(...many(a, "ai_review"));
+
   const budgetMax = BUDGET_MAX[one(a, "budget_range") ?? "모르겠어요"] ?? null;
   const lowBudget = budgetMax !== null && budgetMax < total;
 
@@ -318,6 +354,7 @@ export function calculateQuote(a: Answers): Quote {
     assumptions,
     reviewReasons,
     lowBudget,
+    unlimitedRevisions: !legacy,
     standard: compareWithStandard(lines, dayRate, STUDIO_PROFILE.careerYears),
   };
 }

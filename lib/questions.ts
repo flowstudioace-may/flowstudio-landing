@@ -19,6 +19,10 @@ export type Question = {
   placeholder?: string;
   /** 건너뛰기 버튼 문구 (있으면 선택 질문) */
   skipLabel?: string;
+  /** 긴 글을 붙여넣을 수 있는 큰 칸으로 보여줘요 */
+  multiline?: boolean;
+  /** 최대 글자 수 */
+  maxLength?: number;
   /** 이 조건일 때만 묻는다 */
   when?: (a: Answers) => boolean;
   /** 요약에 보여줄 이름 */
@@ -30,7 +34,22 @@ const has = (a: Answers, key: string, value: string) => {
   return Array.isArray(v) ? v.includes(value) : v === value;
 };
 
+/** 붙여넣을 수 있는 의뢰서 길이 (글자 수) */
+export const RFP_MAX = 10_000;
+
 export const QUESTIONS: Question[] = [
+  // ── 의뢰서가 있으면 한 번에 (lib/rfp.ts가 읽고 아래 답을 채워요)
+  {
+    id: "request_note",
+    text: "준비된 의뢰서(RFP)가 있으면 통째로 붙여넣어 주세요. AI가 읽고 답을 채워서, 빠진 내용만 여쭤볼게요. 외부 AI 서비스(OpenAI)로 보내니 이름이나 연락처는 빼 주세요.",
+    type: "text",
+    multiline: true,
+    maxLength: RFP_MAX,
+    placeholder: "의뢰서, 과업지시서, 메일 내용을 그대로 붙여넣으세요.",
+    skipLabel: "없어요, 질문에 답할게요",
+    summaryLabel: "의뢰서",
+  },
+
   // ── 기본 정보
   {
     id: "client_name",
@@ -45,6 +64,18 @@ export const QUESTIONS: Question[] = [
     type: "email",
     placeholder: "name@example.com",
     summaryLabel: "이메일",
+  },
+  // 의뢰서에 없는 내용을 한 번에 말로 물어요. 물어볼 내용(rfp_asked)은 화면에서 목록으로 보여줘요
+  {
+    id: "rfp_more",
+    text: "의뢰서에 없는 내용이 있어요. 아는 것만 편하게 말하듯 적어 주세요.",
+    type: "text",
+    multiline: true,
+    maxLength: 1000,
+    placeholder: "예: 1인 기업이고 글과 사진은 준비됐어요. 한국어만 있으면 되고, 결정은 제가 해요.",
+    skipLabel: "잘 모르겠어요, 넘어갈게요",
+    when: (a) => Array.isArray(a.rfp_asked) && a.rfp_asked.length > 0,
+    summaryLabel: "추가 답변",
   },
   {
     id: "company_size",
@@ -94,6 +125,7 @@ export const QUESTIONS: Question[] = [
     when: (a) => has(a, "service_types", "branding"),
     options: [
       { value: "card", label: "명함" },
+      { value: "mascot", label: "마스코트" },
       { value: "sns", label: "SNS 템플릿" },
       { value: "guide", label: "가이드북" },
       { value: "stationery", label: "서식류" },
@@ -387,10 +419,27 @@ export const QUESTIONS: Question[] = [
 /** 지금 답변 기준으로 물어야 하는 질문만 */
 export const activeQuestions = (a: Answers) => QUESTIONS.filter((q) => !q.when || q.when(a));
 
+/** 의뢰서에서 읽은, 버튼에 없는 개수 */
+function countLabel(id: string, v: string) {
+  if (id === "web_pages_extra") return `${3 + Number(v)}개`;
+  if (id === "detail_count") return `${v}개`;
+  if (id === "print_pages") return `${v}p`;
+  if (id === "pkg_sku") return `${v}종`;
+  return v;
+}
+
+/** 의뢰서에도 추가 답변에도 없는 질문. 나중에 답했거나 필요 없어진 건 빼요 */
+export const skippedQuestions = (a: Answers) =>
+  activeQuestions(a).filter((q) => !(q.id in a) && Array.isArray(a.rfp_missing) && a.rfp_missing.includes(q.id));
+
 /** 답을 사람이 읽는 말로 */
 export function answerLabel(q: Question, value: string | string[] | undefined): string {
   if (value === undefined || value === "") return q.skipLabel ?? "—";
   const values = Array.isArray(value) ? value : [value];
+  if (q.multiline) {
+    const flat = values.join(" ").replace(/\s+/g, " ").trim();
+    return flat.length > 80 ? `${flat.slice(0, 80)}… (${flat.length.toLocaleString("ko-KR")}자)` : flat;
+  }
   if (!q.options) return values.join(", ");
-  return values.map((v) => q.options!.find((o) => o.value === v)?.label ?? v).join(", ");
+  return values.map((v) => q.options!.find((o) => o.value === v)?.label ?? countLabel(q.id, v)).join(", ");
 }

@@ -97,6 +97,8 @@ async function Inbox() {
                   .filter(Boolean)
                   .map((s) => SERVICE_LABEL[String(s)] ?? String(s))
                   .join(", ");
+                const { request_note, rfp_more } = q.answers as Record<string, unknown>;
+                const note = [request_note, rfp_more && `[추가 답변]\n${rfp_more}`].filter(Boolean).join("\n\n");
                 return (
                   <tr key={q.id} className="border-b border-line">
                     <td className="py-3 text-soft">
@@ -111,6 +113,12 @@ async function Inbox() {
                       <Link href={`/q/${q.id}`} target="_blank" className="underline-offset-2 hover:underline">
                         {q.client_name}
                       </Link>
+                      {note && (
+                        <details className="mt-1 text-xs text-soft">
+                          <summary className="cursor-pointer">의뢰서 보기</summary>
+                          <p className="mt-2 max-h-80 max-w-md overflow-y-auto break-words whitespace-pre-wrap">{note}</p>
+                        </details>
+                      )}
                     </td>
                     <td className="py-3">{serviceText}</td>
                     <td className="py-3 text-right">{formatWon(q.total)}</td>

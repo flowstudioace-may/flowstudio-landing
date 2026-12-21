@@ -3,48 +3,108 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { depositTerms } from "@/lib/deposit";
-import { calculateQuote, type Answers } from "@/lib/pricing";
-import { activeQuestions, answerLabel, type Question } from "@/lib/questions";
+import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
+import { QUESTIONS, activeQuestions, answerLabel, skippedQuestions, type Question } from "@/lib/questions";
 import type { TossPublic } from "@/lib/toss";
 import DepositBox from "./DepositBox";
 import QuoteSheet from "./QuoteSheet";
 import SaveQuote, { type SaveState } from "./SaveQuote";
-import { saveQuote } from "./actions";
+import { fillFromReply, fillFromRfp, saveQuote } from "./actions";
 
 const GREETING =
-  "안녕하세요, 소현 designer예요. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요. 이 대화는 정해진 질문 순서대로 진행돼요.";
+  "안녕하세요, 소현 designer예요. 의뢰서를 붙여넣거나 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.";
 
 const STORY_RETRY = "조금만 더 알려주세요. 누구를 위한, 어떤 느낌의 브랜드인지 적어 주시면 시안 방향을 잡기 좋아요.";
+
+// 새 견적은 지금 단가표로 계산해요
+const NEW_ANSWERS: Answers = { pricing_version: PRICING_VERSION };
+
+type ReadState = "none" | "reading" | "done" | "failed";
+/** 의뢰서(RFP) 읽기. more는 추가 답변 읽기, filled는 AI가 채운 질문, count는 의뢰서에서 찾은 답 개수예요 */
+type Rfp = { status: ReadState; more: ReadState; filled: string[]; count: number };
+const NO_RFP: Rfp = { status: "none", more: "none", filled: [], count: 0 };
 
 type Phase = "chat" | "quote";
 
 export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
-  const [answers, setAnswers] = useState<Answers>({});
+  const [answers, setAnswers] = useState<Answers>(NEW_ANSWERS);
+  // AI가 찾은 확인할 점. 답변과 따로 둬서, 답을 고치면 새로 검토해요
+  const [aiReview, setAiReview] = useState<string[]>([]);
   const [helps, setHelps] = useState<Record<string, string>>({});
+  const [rfp, setRfp] = useState<Rfp>(NO_RFP);
+  const rfpRun = useRef(0);
   const [phase, setPhase] = useState<Phase>("chat");
   const [save, setSave] = useState<SaveState>({ kind: "saving" });
   // 마지막으로 저장한 답변. 답을 안 바꾸고 다시 확인하면 같은 링크를 그대로 써요.
-  const lastSaved = useRef<{ key: string; id: string } | null>(null);
+  const lastSaved = useRef<{ key: string; id: string; aiReview: string[] } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
 
   const questions = activeQuestions(answers);
-  const current = questions.find((q) => !(q.id in answers));
-  const answeredCount = questions.filter((q) => q.id in answers).length;
+  const reading = rfp.status === "reading" || rfp.more === "reading";
+  // 의뢰서에도 추가 답변에도 없어서 넘어가는 질문
+  const skipped = skippedQuestions(answers);
+  const current = reading ? undefined : questions.find((q) => !(q.id in answers) && !skipped.includes(q));
+  const answeredCount = questions.filter((q) => q.id in answers || skipped.includes(q)).length;
   const progress = Math.round((answeredCount / questions.length) * 100);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
-  }, [answers, helps, phase]);
+  }, [answers, helps, phase, rfp]);
+
+  // 의뢰서를 읽고 답을 채워요. 다시 붙여넣으면 전에 AI가 채운 답은 지우고, 직접 고른 답은 남겨요
+  const pasteRfp = async (note: string) => {
+    const run = ++rfpRun.current;
+    const own: Answers = { ...answers, request_note: note };
+    for (const id of [...rfp.filled, "rfp_missing", "rfp_asked", "rfp_more"]) delete own[id];
+    setAnswers(own);
+    if (!note) return setRfp(NO_RFP);
+
+    setRfp({ ...NO_RFP, status: "reading" });
+    const result = await fillFromRfp(note).catch(() => null);
+    if (run !== rfpRun.current) return;
+    if (!result) return setRfp({ ...NO_RFP, status: "failed" });
+    const filled = Object.keys(result.answers).filter((id) => !(id in own));
+    setAnswers({
+      ...result.answers,
+      ...own,
+      rfp_missing: result.missing,
+      rfp_asked: result.asked.filter((id) => !(id in own)),
+    });
+    setRfp({ ...NO_RFP, status: "done", filled, count: filled.length });
+  };
+
+  // 의뢰서에 없던 내용을 고객이 글로 답하면 질문별 답을 채워요
+  const replyMore = async (reply: string) => {
+    const run = ++rfpRun.current;
+    const own: Answers = { ...answers, rfp_more: reply };
+    setAnswers(own);
+    if (!reply) return setRfp((prev) => ({ ...prev, more: "none" }));
+
+    setRfp((prev) => ({ ...prev, more: "reading" }));
+    const found = await fillFromReply(reply, [answers.rfp_asked ?? []].flat()).catch(() => null);
+    if (run !== rfpRun.current) return;
+    const ids = Object.keys(found ?? {});
+    setAnswers({ ...own, ...found });
+    setRfp((prev) => ({
+      ...prev,
+      more: ids.length > 0 ? "done" : "failed",
+      filled: [...new Set([...prev.filled, ...ids])],
+    }));
+  };
 
   const answer = (q: Question, value: string | string[]) => {
+    if (q.id === "request_note") return void pasteRfp(String(value));
+    if (q.id === "rfp_more") return void replyMore(String(value));
     setAnswers((prev) => ({ ...prev, [q.id]: value }));
   };
 
   const edit = (q: Question) => {
     setPhase("chat");
+    setRfp((prev) => ({ ...prev, filled: prev.filled.filter((id) => id !== q.id) }));
     setAnswers((prev) => {
       const next = { ...prev };
       delete next[q.id];
+      if (Array.isArray(next.rfp_missing)) next.rfp_missing = next.rfp_missing.filter((id) => id !== q.id);
       if (q.id === "brand_story") delete next.brand_story_unclear;
       return next;
     });
@@ -60,13 +120,16 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     setPhase("quote");
     const key = JSON.stringify(answers);
     if (lastSaved.current?.key === key) {
+      setAiReview(lastSaved.current.aiReview);
       setSave({ kind: "saved", id: lastSaved.current.id });
       return;
     }
+    setAiReview([]);
     setSave({ kind: "saving" });
     const result = await saveQuote(answers);
     if (result.ok) {
-      lastSaved.current = { key, id: result.id };
+      lastSaved.current = { key, id: result.id, aiReview: result.aiReview };
+      setAiReview(result.aiReview);
       setSave({ kind: "saved", id: result.id });
     } else {
       setSave({ kind: "error", message: result.message });
@@ -74,7 +137,9 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   };
 
   const restart = () => {
-    setAnswers({});
+    rfpRun.current++;
+    setRfp(NO_RFP);
+    setAnswers(NEW_ANSWERS);
     setHelps({});
     setPhase("chat");
   };
@@ -83,7 +148,7 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     const terms = depositTerms(calculateQuote(answers).total);
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
-        <QuoteSheet answers={answers}>
+        <QuoteSheet answers={{ ...answers, ai_review: aiReview }}>
           {toss && terms && save.kind !== "error" && (
             <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} terms={terms} toss={toss} />
           )}
@@ -124,12 +189,12 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
       <div className="sticky top-14 z-10 bg-background/90 py-4 backdrop-blur">
         <div className="flex items-center justify-between text-sm text-soft">
           <h1>견적 질문</h1>
-          <span>{current ? `${progress}%` : "100%"}</span>
+          <span>{progress}%</span>
         </div>
         <div className="mt-2 h-1 overflow-hidden rounded-full bg-tint">
           <div
             className="h-full bg-accent transition-all duration-500"
-            style={{ width: `${current ? progress : 100}%` }}
+            style={{ width: `${progress}%` }}
           />
         </div>
       </div>
@@ -141,15 +206,22 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
           const isCurrent = q === current;
           const answered = q.id in answers;
           if (!answered && !isCurrent) return null;
+          // 의뢰서에서 채운 답은 마지막 요약에서 한 번에 보여줘요
+          if (rfp.filled.includes(q.id)) return null;
           // 답을 고치는 중이면, 고치는 질문 뒤의 답은 잠시 숨겨요 (답은 그대로 남아 있어요)
           if (current && questions.indexOf(q) > questions.indexOf(current)) return null;
           return (
             <div key={q.id} className="flex flex-col gap-3">
-              <Bot strong={isCurrent}>{q.text}</Bot>
+              <Bot strong={isCurrent}>
+                {q.text}
+                {q.id === "rfp_more" && <AskedList ids={[answers.rfp_asked ?? []].flat()} />}
+              </Bot>
               {helps[q.id] && <Bot>{helps[q.id]}</Bot>}
               {answered && (
-                <User onEdit={() => edit(q)}>{answerLabel(q, answers[q.id])}</User>
+                <User onEdit={reading ? undefined : () => edit(q)}>{answerLabel(q, answers[q.id])}</User>
               )}
+              {q.id === "request_note" && answered && rfp.status !== "none" && <Bot>{rfpMessage(rfp)}</Bot>}
+              {q.id === "rfp_more" && answered && rfp.more !== "none" && <Bot>{MORE_MESSAGE[rfp.more]}</Bot>}
               {isCurrent && (
                 <AnswerInput
                   key={q.id}
@@ -165,12 +237,35 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
           );
         })}
 
-        {!current && (
-          <Summary answers={answers} questions={questions} onConfirm={confirmAndSave} />
+        {!current && !reading && (
+          <Summary answers={answers} questions={questions} onEdit={rfp.status === "done" ? edit : undefined} onConfirm={confirmAndSave} />
         )}
         <div ref={bottomRef} />
       </div>
     </div>
+  );
+}
+
+function rfpMessage(rfp: Rfp) {
+  if (rfp.status === "reading") return "의뢰서를 읽고 있어요. 조금만 기다려 주세요…";
+  if (rfp.status === "failed") return "의뢰서에서 필요한 내용을 찾지 못했어요. 몇 가지만 직접 여쭤볼게요.";
+  return `의뢰서를 읽고 답 ${rfp.count}개를 채웠어요. 빠진 내용은 이어서 여쭤볼게요.`;
+}
+
+const MORE_MESSAGE = {
+  reading: "답변을 읽고 있어요…",
+  done: "고마워요, 답변을 반영했어요.",
+  failed: "답변에서 필요한 내용을 찾지 못했어요. 꼭 필요한 것만 다시 여쭤볼게요.",
+};
+
+/** 의뢰서에 없어서 말로 물어보는 질문들 */
+function AskedList({ ids }: { ids: string[] }) {
+  return (
+    <ul className="mt-3 list-disc space-y-1.5 pl-5 font-normal">
+      {QUESTIONS.filter((q) => ids.includes(q.id)).map((q) => (
+        <li key={q.id}>{q.text}</li>
+      ))}
+    </ul>
   );
 }
 
@@ -226,12 +321,14 @@ function Bot({
   );
 }
 
-function User({ children, onEdit }: { children: React.ReactNode; onEdit: () => void }) {
+function User({ children, onEdit }: { children: React.ReactNode; onEdit?: () => void }) {
   return (
     <div className="flex items-center gap-2 self-end">
-      <button onClick={onEdit} className="min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
-        수정
-      </button>
+      {onEdit && (
+        <button onClick={onEdit} className="min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
+          수정
+        </button>
+      )}
       <div className="max-w-[80vw] rounded-2xl rounded-tr-sm bg-mine px-4 py-3 text-base leading-relaxed text-white sm:max-w-md">
         {children}
       </div>
@@ -303,6 +400,10 @@ function AnswerInput({
   const submit = () => {
     const v = text.trim();
     if (!v) return setError("내용을 적어 주세요.");
+    if (q.maxLength && v.length > q.maxLength) {
+      const n = (x: number) => x.toLocaleString("ko-KR");
+      return setError(`${n(q.maxLength)}자까지 읽을 수 있어요. 지금은 ${n(v.length)}자예요. 작업 범위와 일정 부분만 남겨 주세요.`);
+    }
     if (q.type === "email" && !EMAIL_RE.test(v)) return setError("이메일 형식을 확인해 주세요.");
     // 브랜드 소개가 너무 짧으면 한 번만 다시 묻고, 그래도 짧으면 받은 그대로 저장 (06 문서 3-6)
     if (q.id === "brand_story" && v.length < 10) {
@@ -326,19 +427,34 @@ function AnswerInput({
         }}
         className="flex w-full max-w-md gap-2"
       >
-        <input
-          autoFocus
-          type={q.type === "email" ? "email" : "text"}
-          value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setError("");
-          }}
-          placeholder={q.placeholder}
-          aria-label={q.text}
-          className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
-        />
-        <button type="submit" className="min-h-12 shrink-0 rounded-full bg-accent px-6 text-base font-semibold text-white">
+        {q.multiline ? (
+          <textarea
+            autoFocus
+            rows={8}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setError("");
+            }}
+            placeholder={q.placeholder}
+            aria-label={q.text}
+            className="min-w-0 flex-1 resize-y rounded-xl bg-raised px-4 py-3 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
+          />
+        ) : (
+          <input
+            autoFocus
+            type={q.type === "email" ? "email" : "text"}
+            value={text}
+            onChange={(e) => {
+              setText(e.target.value);
+              setError("");
+            }}
+            placeholder={q.placeholder}
+            aria-label={q.text}
+            className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
+          />
+        )}
+        <button type="submit" className="min-h-12 self-end shrink-0 rounded-full bg-accent px-6 text-base font-semibold text-white">
           보내기
         </button>
       </form>
@@ -379,24 +495,40 @@ function Chip({
 function Summary({
   answers,
   questions,
+  onEdit,
   onConfirm,
 }: {
   answers: Answers;
   questions: Question[];
+  /** 의뢰서로 채웠을 때는 요약에서 바로 고쳐요 */
+  onEdit?: (q: Question) => void;
   onConfirm: () => void;
 }) {
   const name = String(answers.client_name ?? "");
   return (
     <div className="flex flex-col gap-3">
-      <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 위 답변의 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
+      <Bot>{name} 님, 이렇게 이해했어요. 맞나요? 틀린 부분은 {onEdit ? "아래" : "위"} 답변의 &lsquo;수정&rsquo;을 눌러 고칠 수 있어요.</Bot>
       <div className="rounded-2xl bg-tint p-5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
           {questions
-            .filter((q) => q.id !== "client_name" && q.id !== "email")
+            .filter((q) => !["client_name", "email", "request_note", "rfp_more"].includes(q.id))
             .map((q) => (
               <div key={q.id} className="contents">
                 <dt className="text-soft">{q.summaryLabel}</dt>
-                <dd>{answerLabel(q, answers[q.id])}</dd>
+                <dd className="flex items-start justify-between gap-3">
+                  <span className={q.id in answers ? "min-w-0 break-words" : "text-soft"}>
+                    {q.id in answers ? answerLabel(q, answers[q.id]) : "디자이너와 정할게요"}
+                  </span>
+                  {onEdit && (
+                    <button
+                      onClick={() => onEdit(q)}
+                      aria-label={`${q.summaryLabel} 수정`}
+                      className="-my-2 min-h-11 shrink-0 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground"
+                    >
+                      수정
+                    </button>
+                  )}
+                </dd>
               </div>
             ))}
         </dl>

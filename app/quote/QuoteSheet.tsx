@@ -19,10 +19,10 @@ import {
 import PrintOpen from "./PrintOpen";
 
 // 포함 항목 비교 (docs/07 3-2). "플랫폼 저가 상품" 칸은 [가정]이라 공개 전에 근거를 채워야 해요.
-const COMPARE_ROWS: [string, string, string][] = [
+const compareRows = (unlimited: boolean): [string, string, string][] => [
   ["상담한 사람이 직접 작업", "상품마다 다름", "✓"],
   ["요구사항 정리 (질문 요약)", "✕", "✓"],
-  ["시안 / 수정", "1안 / 1–2회가 흔함", "2안 / 2회"],
+  ["시안 / 수정", "1안 / 1–2회가 흔함", unlimited ? "2안 / 기간 안 제한 없음" : "2안 / 2회"],
   ["원본 파일", "추가 비용인 경우 많음", "기본 포함"],
   ["납품 후 수정", "✕", "2주"],
   ["포함 / 미포함 / 가정 명시", "✕", "✓"],
@@ -170,7 +170,12 @@ export default function QuoteSheet({
           <ul className="space-y-1 text-soft">
             <li>· 지급: 착수금 50% (계약 시), 잔금 50% (납품 시)</li>
             {deposit && <li>· 예약금 {formatWon(DEPOSIT_AMOUNT)}은 착수금에서 빼요.</li>}
-            <li>· 수정: 2회 포함. 이후 1회당 1일 기준으로 추가돼요.</li>
+            <li>
+              · 수정:{" "}
+              {q.unlimitedRevisions
+                ? "작업 기간 안에는 횟수 제한 없이 해 드려요. 기간이 지나면 1회당 1일 기준으로 추가돼요."
+                : "2회 포함. 이후 1회당 1일 기준으로 추가돼요."}
+            </li>
             <li>· &lsquo;가정&rsquo;이 달라지면 금액이 바뀔 수 있어요.</li>
             <li>
               · 발행일 {fmtDate(today)}, {STUDIO_PROFILE.name}
@@ -189,7 +194,7 @@ export default function QuoteSheet({
               </tr>
             </thead>
             <tbody>
-              {COMPARE_ROWS.map(([label, platform, flow]) => (
+              {compareRows(q.unlimitedRevisions).map(([label, platform, flow]) => (
                 <tr key={label} className="border-b border-line/60">
                   <td className="py-2.5 pr-2">{label}</td>
                   <td className="py-2.5 pr-2 text-soft">{platform}</td>
