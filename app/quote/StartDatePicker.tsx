@@ -107,7 +107,7 @@ export default function StartDatePicker({ skipLabel, onAnswer }: { skipLabel?: s
               <span>
                 <span className="block text-base font-semibold">예약이 찬 날에 시작하고 싶어요</span>
                 <span className="mt-1 block text-sm text-soft">
-                  할증이 붙고 May에게 확인이 필요해요. 금액은 담당자와 통화한 뒤 확정해요.
+                  할증이 붙어요. 금액은 소현 디자이너와 통화한 뒤 확정해요.
                 </span>
               </span>
             </label>

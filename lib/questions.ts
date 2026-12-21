@@ -3,7 +3,7 @@
 // 1차 버전은 AI 없이, 정해진 순서와 버튼으로 묻는다.
 
 import type { Answers } from "./pricing";
-import { BOOKED_UNTIL, bookedUntilLabel, formatDate } from "./schedule";
+import { BOOKED_UNTIL, formatDate } from "./schedule";
 
 export type Option = {
   value: string;
@@ -46,6 +46,13 @@ const has = (a: Answers, key: string, value: string) => {
 export const isEarlyStart = (a: Answers) =>
   a.start_early !== undefined ? a.start_early === "yes" : Boolean(a.start_date) && String(a.start_date) <= BOOKED_UNTIL;
 
+/** 앱 작업이 들어 있는지. 단가표에 앱이 없어서 금액을 보여주지 않고 따로 견적을 드려요 */
+export const isAppRequest = (a: Answers) => has(a, "service_types", "app");
+
+/** 고른 작업에 앱을 더해요. 다른 작업을 골랐는데 의뢰 글이 앱일 때 써요 */
+export const withApp = (a: Answers): Answers =>
+  isAppRequest(a) ? a : { ...a, service_types: ["app", ...[a.service_types ?? []].flat()] };
+
 /** 붙여넣을 수 있는 의뢰서 길이 (글자 수) */
 export const RFP_MAX = 10_000;
 
@@ -69,7 +76,7 @@ export const QUESTIONS: Question[] = [
     text: "성함이나 회사명을 알려주세요.",
     type: "text",
     placeholder: "예: 김민지 / 플로우카페",
-    note: "이름과 이메일은 견적을 안내할 때만 써요.",
+    note: "이름과 연락처는 견적을 안내할 때만 써요.",
     summaryLabel: "이름·회사",
   },
   {
@@ -79,6 +86,14 @@ export const QUESTIONS: Question[] = [
     placeholder: "name@example.com",
     summaryLabel: "이메일",
   },
+  {
+    id: "phone",
+    text: "연락받으실 전화번호도 알려주세요.",
+    type: "tel",
+    placeholder: "010-0000-0000",
+    note: "번호는 견적과 일정을 안내할 때만 써요.",
+    summaryLabel: "전화번호",
+  },
   // 의뢰서에 없는 내용을 한 번에 말로 물어요. 물어볼 내용(rfp_asked)은 화면에서 목록으로 보여줘요
   {
     id: "rfp_more",
@@ -86,7 +101,7 @@ export const QUESTIONS: Question[] = [
     type: "text",
     multiline: true,
     maxLength: 1000,
-    placeholder: "예: 1인 기업이고 글과 사진은 준비됐어요. 한국어만 있으면 되고, 결정은 제가 해요.",
+    placeholder: "예: 1인 기업이고 글과 사진은 준비됐어요. 한국어만 있으면 돼요.",
     skipLabel: "잘 모르겠어요, 넘어갈게요",
     when: (a) => Array.isArray(a.rfp_asked) && a.rfp_asked.length > 0,
     summaryLabel: "추가 답변",
@@ -109,6 +124,7 @@ export const QUESTIONS: Question[] = [
     options: [
       { value: "branding", label: "브랜딩 (로고·BI)" },
       { value: "web", label: "웹사이트" },
+      { value: "app", label: "앱" },
       { value: "detail", label: "상세페이지" },
       { value: "print", label: "인쇄·패키지" },
     ],
@@ -391,15 +407,6 @@ export const QUESTIONS: Question[] = [
     summaryLabel: "시작 희망일",
   },
   {
-    id: "phone",
-    text: `${bookedUntilLabel()}까지는 예약이 다 차서 May에게 확인이 필요해요. 할증 금액은 통화한 뒤 확정할게요. 통화할 번호를 알려주세요.`,
-    type: "tel",
-    placeholder: "010-0000-0000",
-    note: "번호는 일정과 금액을 확인할 때만 써요.",
-    when: isEarlyStart,
-    summaryLabel: "연락처",
-  },
-  {
     id: "deadline",
     text: "작업을 시작하면 언제까지 필요하세요?",
     type: "single",
@@ -423,17 +430,6 @@ export const QUESTIONS: Question[] = [
       { value: "모르겠어요", label: "모르겠어요" },
     ],
     summaryLabel: "예산",
-  },
-  {
-    id: "decision_maker",
-    text: "최종 결정은 누가 하시나요?",
-    type: "single",
-    options: [
-      { value: "self", label: "제가 결정해요" },
-      { value: "boss", label: "대표·상사가 결정해요" },
-      { value: "group", label: "여러 명이 함께 정해요" },
-    ],
-    summaryLabel: "결정권자",
   },
   {
     id: "references",

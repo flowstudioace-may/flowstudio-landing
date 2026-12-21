@@ -6,8 +6,10 @@ import {
   formatWon,
   roundWon,
   type Answers,
+  type Quote,
 } from "@/lib/pricing";
 import { DEPOSIT_AMOUNT, depositTerms } from "@/lib/deposit";
+import { QUESTIONS, answerLabel } from "@/lib/questions";
 import { formatDate } from "@/lib/schedule";
 import { STUDIO_PROFILE } from "@/lib/studio";
 import {
@@ -23,7 +25,7 @@ import PrintOpen from "./PrintOpen";
 const compareRows = (unlimited: boolean): [string, string, string][] => [
   ["상담한 사람이 직접 작업", "상품마다 다름", "✓"],
   ["요구사항 정리 (질문 요약)", "✕", "✓"],
-  ["시안 / 수정", "1안 / 1–2회가 흔함", unlimited ? "2안 / 기간 안 제한 없음" : "2안 / 2회"],
+  ["시안 / 수정", "1안 / 1–2회가 흔함", unlimited ? "2안 / 기간 내 제한 없음" : "2안 / 2회"],
   ["원본 파일", "추가 비용인 경우 많음", "기본 포함"],
   ["납품 후 수정", "✕", "2주"],
   ["포함 / 미포함 / 가정 명시", "✕", "✓"],
@@ -36,7 +38,7 @@ function shortWork(labels: string[]) {
 }
 
 /**
- * 견적서. 위에는 금액·작업·기간만 크게 보여주고, 나머지는 접어 둬요.
+ * 견적서. 위에는 금액과 항목별 금액·작업·기간을 보여주고, 나머지는 접어 둬요.
  * 인쇄할 때는 PrintOpen이 모두 펼쳐요.
  */
 export default function QuoteSheet({
@@ -49,11 +51,11 @@ export default function QuoteSheet({
   answers: Answers;
   /** 저장된 견적서(/q/[번호])는 저장한 날을 발행일로 써요. 없으면 오늘 */
   issuedAt?: string;
-  /** [S8] 예약금을 냈으면 할인된 금액을 총액으로 보여줘요 */
+  /** [S8] 예약금을 냈으면 할인된 금액을 총액으로 보여줘요. 결제 알림을 받게 되면 써요 (D24) */
   paid?: boolean;
   /** AI 검토에서 확인할 점이 나왔는지. 내용은 고객에게 보여주지 않고 견적함에서만 봐요 */
   aiFlagged?: boolean;
-  /** 금액 바로 아래에 넣을 것 (예약금 결제) */
+  /** 항목별 금액 바로 아래에 넣을 것 (예약금 결제) */
   children?: React.ReactNode;
 }) {
   const q = calculateQuote(answers);
@@ -64,6 +66,8 @@ export default function QuoteSheet({
   const needsReview = aiFlagged || q.reviewReasons.length > 0;
   const name = String(answers.client_name ?? "");
   const deposit = paid ? depositTerms(q.total) : null;
+
+  if (q.isApp) return <AppNotice answers={answers} earlyStart={q.earlyStart} />;
 
   return (
     <article className="paper rounded-3xl bg-white p-6 shadow-sm sm:p-10">
@@ -84,6 +88,16 @@ export default function QuoteSheet({
         )}
       </header>
 
+      <div className="mt-6 text-sm leading-relaxed font-light">
+        <ItemTable q={q} />
+        <p className="mt-3 text-xs text-soft">
+          하루 {formatWon(q.dayRate)} ({COMPANY_SIZE_LABEL[q.companySize]} 기준)으로 계산했어요. 항목별 금액은 1만 원
+          단위로 반올림해서 합계와 조금 다를 수 있어요.
+        </p>
+      </div>
+
+      {children}
+
       <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-base">
         <dt className="text-soft">작업</dt>
         <dd className="font-medium">{shortWork(q.lines.map((l) => l.label))}</dd>
@@ -98,7 +112,7 @@ export default function QuoteSheet({
         {q.earlyStart && (
           <>
             <dt className="text-soft">시작일 할증</dt>
-            <dd className="font-medium">담당자와 통화 후 확정</dd>
+            <dd className="font-medium">소현 디자이너와 통화 후 확정</dd>
           </>
         )}
         <dt className="text-soft">유효기간</dt>
@@ -108,61 +122,19 @@ export default function QuoteSheet({
       {needsReview && (
         <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
           {q.earlyStart
-            ? "희망하신 시작일은 May에게 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 담당자와 통화한 뒤 일정과 금액을 확정해요."
+            ? "희망하신 시작일은 일정 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 소현 디자이너와 통화한 뒤 일정과 금액을 확정해요."
             : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
         </p>
       )}
 
-      {children}
-
       <div className="mt-8 border-t border-line">
-        <Fold title="항목별 금액" hint={`${q.lines.length}개`}>
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-line text-left text-soft">
-                <th className="py-2 font-normal">항목</th>
-                <th className="py-2 pl-2 text-right font-normal whitespace-nowrap">일수</th>
-                <th className="py-2 pl-2 text-right font-normal">금액</th>
-              </tr>
-            </thead>
-            <tbody>
-              {q.lines.map((l, i) => (
-                <tr key={i} className="border-b border-line/60">
-                  <td className="py-2.5 pr-2">
-                    {l.label}
-                    {l.qty > 1 && ` × ${l.qty}`}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right whitespace-nowrap">
-                    {l.days === null ? "—" : formatDays(l.days)}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right whitespace-nowrap">
-                    {l.amount === null ? "별도 확인" : formatWon(roundWon(l.amount))}
-                  </td>
-                </tr>
-              ))}
-              {q.rush && (
-                <tr className="border-b border-line/60">
-                  <td className="py-2.5" colSpan={2}>
-                    {q.rush.label}
-                  </td>
-                  <td className="py-2.5 pl-2 text-right whitespace-nowrap">{formatWon(roundWon(q.rush.amount))}</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-          <p className="mt-3 text-soft">
-            하루 {formatWon(q.dayRate)} ({COMPANY_SIZE_LABEL[q.companySize]} 기준)으로 계산했어요. 항목별 금액은 1만
-            원 단위로 반올림해서 합계와 조금 다를 수 있어요.
-          </p>
-        </Fold>
-
         {q.alternative && (
           <Fold title="범위를 줄이면" hint={formatWon(q.alternative.total)}>
-            <p className="text-soft">
+            <p className="mb-3 text-soft">
               {q.lowBudget && "말씀하신 예산보다 금액이 높아서 함께 계산했어요. "}
-              추가 항목을 빼고 기본 작업만 하면 {formatDays(q.alternative.totalDays)},{" "}
-              <strong className="text-foreground">{formatWon(q.alternative.total)}</strong>이에요.
+              줄을 그은 항목을 빼면 이렇게 바뀌어요.
             </p>
+            <ItemTable q={q} reduced={q.alternative} />
           </Fold>
         )}
 
@@ -181,7 +153,7 @@ export default function QuoteSheet({
             <li>
               · 수정:{" "}
               {q.unlimitedRevisions
-                ? "작업 기간 안에는 횟수 제한 없이 해 드려요. 기간이 지나면 1회당 1일 기준으로 추가돼요."
+                ? "작업 기간 내에는 횟수 제한 없이 해 드려요. 기간이 지나면 1회당 1일 기준으로 추가돼요."
                 : "2회 포함. 이후 1회당 1일 기준으로 추가돼요."}
             </li>
             <li>· &lsquo;가정&rsquo;이 달라지면 금액이 바뀔 수 있어요.</li>
@@ -213,6 +185,99 @@ export default function QuoteSheet({
           </table>
         </Fold>
       </div>
+    </article>
+  );
+}
+
+/**
+ * 항목별 일수와 금액. reduced를 주면 "범위를 줄이면" 표가 돼요.
+ * 빠지는 항목(기본 작업이 아닌 것)에 줄을 긋고, 바뀐 할증과 합계를 옆에 적어요.
+ */
+function ItemTable({ q, reduced }: { q: Quote; reduced?: NonNullable<Quote["alternative"]> }) {
+  const num = "py-2 pl-2 text-right whitespace-nowrap align-top";
+  const change = (before: string, after: string) => (
+    <>
+      <s className="block text-soft">{before}</s>
+      <span className="block">{after}</span>
+    </>
+  );
+  return (
+    <table className="w-full">
+      <thead>
+        <tr className="border-b border-line text-left text-soft">
+          <th className="py-2 font-normal">항목</th>
+          <th className="py-2 pl-2 text-right font-normal whitespace-nowrap">일수</th>
+          <th className="py-2 pl-2 text-right font-normal">금액</th>
+        </tr>
+      </thead>
+      <tbody>
+        {q.lines.map((l, i) => {
+          const out = reduced && !l.isBase;
+          const Cut = out ? "s" : "span";
+          return (
+            <tr key={i} className={`border-b border-line/60 ${out ? "text-soft" : ""}`}>
+              <td className="py-2 pr-2">
+                <Cut>
+                  {l.label}
+                  {l.qty > 1 && ` × ${l.qty}`}
+                </Cut>
+                {out && <span className="sr-only"> (빠지는 항목)</span>}
+              </td>
+              <td className={num}>
+                <Cut>{l.days === null ? "—" : formatDays(l.days)}</Cut>
+              </td>
+              <td className={num}>
+                <Cut>{l.amount === null ? "별도 확인" : formatWon(roundWon(l.amount))}</Cut>
+              </td>
+            </tr>
+          );
+        })}
+        {q.rush && (
+          <tr className="border-b border-line/60">
+            <td className="py-2 pr-2" colSpan={2}>
+              {q.rush.label}
+            </td>
+            <td className={num}>
+              {reduced
+                ? change(formatWon(roundWon(q.rush.amount)), formatWon(roundWon(reduced.rushAmount)))
+                : formatWon(roundWon(q.rush.amount))}
+            </td>
+          </tr>
+        )}
+        {reduced && (
+          <tr className="font-semibold">
+            <td className="py-2 pr-2 align-top">합계 (VAT 포함)</td>
+            <td className={num}>{change(formatDays(q.totalDays), formatDays(reduced.totalDays))}</td>
+            <td className={num}>{change(formatWon(q.total), formatWon(reduced.total))}</td>
+          </tr>
+        )}
+      </tbody>
+    </table>
+  );
+}
+
+/** 앱 의뢰에 금액 대신 보여주는 안내. 함께 고른 다른 작업의 금액도 보여주지 않아요 */
+function AppNotice({ answers, earlyStart }: { answers: Answers; earlyStart: boolean }) {
+  const rows = QUESTIONS.filter((x) => ["service_types", "start_date", "deadline", "budget_range"].includes(x.id) && answers[x.id]);
+  return (
+    <article className="paper rounded-3xl bg-white p-6 shadow-sm sm:p-10">
+      <h1 className="text-base font-semibold">{String(answers.client_name ?? "")} 님 앱 의뢰</h1>
+      <p className="mt-6 text-2xl leading-snug font-bold tracking-tight break-keep sm:text-3xl">
+        앱은 범위를 확인한 뒤 따로 견적을 드려요
+      </p>
+      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-base">
+        {rows.map((x) => (
+          <div key={x.id} className="contents">
+            <dt className="text-soft">{x.summaryLabel}</dt>
+            <dd className="font-medium">{answerLabel(x, answers[x.id])}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
+        {earlyStart
+          ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화하면서 범위와 일정을 함께 정할게요."
+          : "디자이너가 의뢰 내용을 읽고 1영업일 안에 이메일로 연락드려요. 화면 수와 필요한 기능을 함께 정한 뒤 금액을 알려드릴게요."}
+      </p>
     </article>
   );
 }

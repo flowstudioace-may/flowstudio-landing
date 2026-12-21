@@ -4,15 +4,14 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { quoteDepositTerms } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
-import { QUESTIONS, activeQuestions, answerLabel, skippedQuestions, type Question } from "@/lib/questions";
+import { QUESTIONS, activeQuestions, answerLabel, isAppRequest, skippedQuestions, withApp, type Question } from "@/lib/questions";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
-import type { TossPublic } from "@/lib/toss";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
 import QuoteSheet from "./QuoteSheet";
 import SaveQuote, { type SaveState } from "./SaveQuote";
 import StartDatePicker from "./StartDatePicker";
-import { fillFromReply, fillFromRfp, saveQuote, startPdfUpload, uploadPhoto } from "./actions";
+import { fillFromReply, fillFromRfp, saveQuote, startPdfUpload, uploadPhoto, type SaveResult } from "./actions";
 
 const GREETING =
   "안녕하세요, 소현 designer예요. 의뢰서를 붙여넣거나 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.";
@@ -21,6 +20,14 @@ const STORY_RETRY = "조금만 더 알려주세요. 누구를 위한, 어떤 느
 
 // 새 견적은 지금 단가표로 계산해요
 const NEW_ANSWERS: Answers = { pricing_version: PRICING_VERSION };
+
+/** 위에 붙은 메뉴와 진행률에 가리지 않고, 방금 한 답도 조금 보이게 남기는 높이 */
+const UNDER_HEADER = "scroll-mt-52";
+
+/** 입력칸을 바로 쓸 수 있게 하되, 화면은 움직이지 않아요 */
+const focusQuietly = (el: HTMLElement | null) => {
+  el?.focus({ preventScroll: true });
+};
 
 type ReadState = "none" | "reading" | "done" | "failed";
 /** 의뢰서(RFP) 읽기. more는 추가 답변 읽기, filled는 AI가 채운 질문, count는 의뢰서에서 찾은 답 개수예요 */
@@ -51,10 +58,12 @@ async function sendFile(quoteId: string, position: number, file: Photo): Promise
   return !error;
 }
 
-export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
+export default function QuoteChat() {
   const [answers, setAnswers] = useState<Answers>(NEW_ANSWERS);
   // AI가 확인할 점을 찾았는지. 답변과 따로 둬서, 답을 고치면 새로 검토해요
   const [aiFlagged, setAiFlagged] = useState(false);
+  // 저장할 때 AI가 앱 의뢰로 확인했는지
+  const [appFound, setAppFound] = useState(false);
   const [helps, setHelps] = useState<Record<string, string>>({});
   const [rfp, setRfp] = useState<Rfp>(NO_RFP);
   const rfpRun = useRef(0);
@@ -63,8 +72,10 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   const [photos, setPhotos] = useState<Photo[]>([]);
   const [photoSave, setPhotoSave] = useState<PhotoSave>(NO_PHOTO_SAVE);
   // 마지막으로 저장한 답변. 답을 안 바꾸고 다시 확인하면 같은 링크를 그대로 써요.
-  const lastSaved = useRef<{ key: string; id: string; aiFlagged: boolean } | null>(null);
+  const lastSaved = useRef<{ key: string; id: string; aiFlagged: boolean; isApp: boolean } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
+  // 지금 답할 질문(또는 요약)의 맨 위
+  const currentRef = useRef<HTMLDivElement>(null);
 
   const questions = activeQuestions(answers);
   const reading = rfp.status === "reading" || rfp.more === "reading";
@@ -75,7 +86,13 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   const progress = Math.round((answeredCount / questions.length) * 100);
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    if (phase === "quote") {
+      window.scrollTo({ top: 0 });
+      return;
+    }
+    // 새 질문을 화면 위쪽부터 보여줘요. AI가 읽는 동안에는 질문이 없어서 맨 아래를 봐요
+    if (currentRef.current) currentRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
+    else bottomRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [answers, helps, phase, rfp]);
 
   // 의뢰서를 읽고 답을 채워요. 다시 붙여넣으면 전에 AI가 채운 답은 지우고, 직접 고른 답은 남겨요
@@ -161,18 +178,21 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     const key = JSON.stringify([answers, photos.map((p) => p.id)]);
     if (lastSaved.current?.key === key) {
       setAiFlagged(lastSaved.current.aiFlagged);
+      setAppFound(lastSaved.current.isApp);
       setSave({ kind: "saved", id: lastSaved.current.id });
       return;
     }
     setAiFlagged(false);
+    setAppFound(false);
     setPhotoSave(NO_PHOTO_SAVE);
     setSave({ kind: "saving" });
-    const result = await saveQuote(answers).catch(() => ({
+    const result: SaveResult = await saveQuote(answers).catch(() => ({
       ok: false as const,
       message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     }));
+    setAppFound(result.isApp ?? false);
     if (result.ok) {
-      lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged };
+      lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged, isApp: result.isApp };
       setAiFlagged(result.aiFlagged);
       setSave({ kind: "saved", id: result.id });
       await uploadPhotos(result.id, photos.map((_, i) => i + 1));
@@ -192,16 +212,26 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   };
 
   if (phase === "quote") {
-    const terms = quoteDepositTerms(calculateQuote(answers));
+    const shown = appFound ? withApp(answers) : answers;
+    const isApp = isAppRequest(shown);
+    // 의뢰 글이 앱인지 확인하기 전에는 금액을 보여주지 않아요
+    if (save.kind === "saving" && answers.request_note && !isApp) {
+      return (
+        <p role="status" className="mx-auto w-full max-w-3xl px-4 py-24 text-center text-base text-soft">
+          의뢰 내용과 고른 항목이 맞는지 확인하고 있어요. 조금만 기다려 주세요…
+        </p>
+      );
+    }
+    const terms = quoteDepositTerms(calculateQuote(shown));
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
-        <QuoteSheet answers={answers} aiFlagged={aiFlagged}>
-          {toss && terms && save.kind !== "error" && (
-            <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} terms={terms} toss={toss} />
+        <QuoteSheet answers={shown} aiFlagged={aiFlagged}>
+          {terms && save.kind !== "error" && (
+            <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} clientName={String(answers.client_name ?? "")} phone={String(answers.phone ?? "")} terms={terms} />
           )}
         </QuoteSheet>
         <div className="mt-4">
-          <SaveQuote state={save} onRetry={confirmAndSave} />
+          <SaveQuote state={save} onRetry={confirmAndSave} isApp={isApp} />
           {save.kind === "saved" && photoSave.status !== "none" && (
             <p role="status" className="no-print px-5 text-sm text-soft">
               {photoSave.status === "uploading" && "레퍼런스 파일을 올리는 중이에요. 창을 닫지 말아 주세요."}
@@ -272,7 +302,7 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
           // 답을 고치는 중이면, 고치는 질문 뒤의 답은 잠시 숨겨요 (답은 그대로 남아 있어요)
           if (current && questions.indexOf(q) > questions.indexOf(current)) return null;
           return (
-            <div key={q.id} className="flex flex-col gap-3">
+            <div key={q.id} ref={isCurrent ? currentRef : undefined} className={`flex flex-col gap-3 ${UNDER_HEADER}`}>
               <Bot strong={isCurrent}>
                 {q.text}
                 {q.id === "rfp_more" && <AskedList ids={[answers.rfp_asked ?? []].flat()} />}
@@ -301,7 +331,9 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
         })}
 
         {!current && !reading && (
-          <Summary answers={answers} questions={questions} photos={photos} onPhotos={setPhotos} onEdit={rfp.status === "done" ? edit : undefined} onConfirm={confirmAndSave} />
+          <div ref={currentRef} className={UNDER_HEADER}>
+            <Summary answers={answers} questions={questions} photos={photos} onPhotos={setPhotos} onEdit={rfp.status === "done" ? edit : undefined} onConfirm={confirmAndSave} />
+          </div>
         )}
         <div ref={bottomRef} />
       </div>
@@ -510,7 +542,7 @@ function AnswerInput({
       >
         {q.multiline ? (
           <textarea
-            autoFocus
+            ref={focusQuietly}
             rows={8}
             value={text}
             onChange={(e) => {
@@ -523,7 +555,7 @@ function AnswerInput({
           />
         ) : (
           <input
-            autoFocus={!q.photos}
+            ref={q.photos ? undefined : focusQuietly}
             type={q.type === "email" || q.type === "tel" ? q.type : "text"}
             value={text}
             onChange={(e) => {
@@ -605,7 +637,7 @@ function Summary({
       <div className="rounded-2xl bg-tint p-5">
         <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-3 text-base">
           {questions
-            .filter((q) => !["client_name", "email", "request_note", "rfp_more"].includes(q.id))
+            .filter((q) => !["client_name", "email", "phone", "request_note", "rfp_more"].includes(q.id))
             .map((q) => (
               <div key={q.id} className="contents">
                 <dt className="text-soft">{q.summaryLabel}</dt>
@@ -642,7 +674,7 @@ function Summary({
         onClick={onConfirm}
         className="self-end min-h-12 rounded-full bg-accent px-6 text-base font-semibold text-white"
       >
-        맞아요, 견적 받을게요
+        {isAppRequest(answers) ? "맞아요, 보낼게요" : "맞아요, 견적 받을게요"}
       </button>
     </div>
   );

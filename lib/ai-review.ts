@@ -17,6 +17,9 @@ const INSTRUCTIONS = `당신은 1인 디자인 스튜디오의 견적 검토 담
 - too_much: 고른 항목에는 있는데 의뢰 글에서는 필요 없다고 한 작업 (예: 개발은 직접 한다고 썼는데 코딩까지 고름)
 - mismatch: 페이지 수, 수량, 일정처럼 서로 다른 내용
 
+is_app: 휴대폰이나 태블릿에 설치해서 쓰는 앱(어플)을 만들거나 디자인해 달라는 의뢰면 true예요. 모바일 화면에 맞춘 웹사이트, 아임웹 같은 도구 이름, 참고로 말한 앱, 나중에 만들 계획인 앱은 false예요.
+- 앱 의뢰인데 고른 작업이 다르다는 내용은 is_app으로만 알리고 issues에는 적지 마세요.
+
 규칙:
 - 의뢰 글에 근거가 분명한 것만 적으세요. 짐작하지 말고, 문제가 없으면 issues를 빈 배열로 두세요.
 - 중요한 순서로 최대 4개. 같은 내용을 나눠 적지 마세요.
@@ -31,8 +34,9 @@ const INSTRUCTIONS = `당신은 1인 디자인 스튜디오의 견적 검토 담
 const SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["issues"],
+  required: ["is_app", "issues"],
   properties: {
+    is_app: { type: "boolean" },
     issues: {
       type: "array",
       items: {
@@ -62,12 +66,12 @@ function parseIssues(issues: unknown): string[] | null {
 }
 
 /**
- * 의뢰 글과 고른 항목을 비교해서 확인할 점을 돌려줘요. 문제가 없거나 의뢰 글이 없으면 빈 목록이에요.
+ * 의뢰 글과 고른 항목을 비교해서 확인할 점(issues)과 앱 의뢰인지(isApp)를 돌려줘요. 문제가 없거나 의뢰 글이 없으면 빈 목록이에요.
  * 키가 없거나 AI가 답하지 못하면 FALLBACK을 돌려줘서 디자이너가 직접 보게 해요.
  */
-export async function reviewFit(answers: Answers, ip: string): Promise<string[]> {
+export async function reviewFit(answers: Answers, ip: string): Promise<{ issues: string[]; isApp: boolean }> {
   const note = String(answers.request_note ?? "").trim().slice(0, RFP_MAX);
-  if (!note) return [];
+  if (!note) return { issues: [], isApp: false };
 
   // 이름과 이메일은 보내지 않아요
   const skip = new Set(["client_name", "email", "phone", "request_note", "rfp_more"]);
@@ -84,5 +88,5 @@ export async function reviewFit(answers: Answers, ip: string): Promise<string[]>
     schema: SCHEMA,
     ip,
   });
-  return (json && parseIssues(json.issues)) ?? FALLBACK;
+  return { issues: (json && parseIssues(json.issues)) ?? FALLBACK, isApp: json?.is_app === true };
 }

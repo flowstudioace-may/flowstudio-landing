@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 // 개인정보처리방침. 실제 코드가 하는 일만 적어요. (docs/decisions.md D18)
-// 개인정보를 받는 곳이나 보내는 곳이 바뀌면 이 페이지도 같이 고쳐요. 예: 토스 예약금 결제를 켤 때
+// 개인정보를 받는 곳이나 보내는 곳이 바뀌면 이 페이지도 같이 고쳐요
 
 // [가정] 운영자가 정하는 값
 const EFFECTIVE_DATE = "2026년 12월 21일";
@@ -19,8 +19,8 @@ export const metadata: Metadata = {
 const COLLECT = [
   {
     where: "견적 챗봇",
-    items: "이름 또는 회사명, 이메일, 고른 답변, 붙여넣은 의뢰서와 추가로 적은 내용, 레퍼런스 사진과 PDF(올린 경우), 전화번호(이미 마감된 기간에 시작을 원하는 경우)",
-    why: "견적서를 만들어 보여드리고, 확정 견적을 안내하려고요. 전화번호는 일정과 할증 금액을 확인할 때만 써요.",
+    items: "이름 또는 회사명, 이메일, 전화번호, 고른 답변, 붙여넣은 의뢰서와 추가로 적은 내용, 레퍼런스 사진과 PDF(올린 경우)",
+    why: "견적서를 만들어 보여드리고, 확정 견적을 안내하려고요. 전화번호는 견적과 일정을 안내하고, 예약금 결제창에 미리 채울 때만 써요.",
     basis: "계약 전에 고객이 요청한 견적을 처리하기 위해 (개인정보 보호법 제15조 제1항 제4호)",
     keep: KEEP_QUOTE,
   },
@@ -45,7 +45,7 @@ const PROCESSORS = [
   { name: "Vercel Inc.", work: "사이트 운영과 요청 처리" },
   { name: "OpenAI OpCo, LLC", work: "붙여넣은 의뢰서 분석" },
   { name: "Google LLC", work: "클래스 신청 내용 저장 (Google 스프레드시트)" },
-  { name: "(주)유디아이디 (페이앱)", work: "클래스 수강료 결제" },
+  { name: "(주)유디아이디 (페이앱)", work: "클래스 수강료와 작업 예약금 결제" },
 ];
 
 const OVERSEAS = [

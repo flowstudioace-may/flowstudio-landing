@@ -8,11 +8,20 @@ export type SaveState =
   | { kind: "error"; message: string };
 
 /** [S6] 견적서 위에 보이는 저장 상태 + 링크 복사 */
-export default function SaveQuote({ state, onRetry }: { state: SaveState; onRetry: () => void }) {
+export default function SaveQuote({
+  state,
+  onRetry,
+  isApp = false,
+}: {
+  state: SaveState;
+  onRetry: () => void;
+  /** 앱 의뢰는 견적서가 아니라 의뢰 내용이에요 */
+  isApp?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
 
   if (state.kind === "saving") {
-    return <Box>견적서를 저장하는 중이에요…</Box>;
+    return <Box>{isApp ? "의뢰 내용을" : "견적서를"} 저장하는 중이에요…</Box>;
   }
 
   if (state.kind === "error") {
@@ -35,13 +44,13 @@ export default function SaveQuote({ state, onRetry }: { state: SaveState; onRetr
 
   return (
     <Box>
-      <span>견적서가 저장됐어요. 링크로 결정권자에게 그대로 보내실 수 있어요.</span>
+      <span>{isApp ? "의뢰 내용이 저장됐어요. 링크로 다시 볼 수 있어요." : "견적서가 저장됐어요. 링크로 다시 보거나 공유할 수 있어요."}</span>
       <span className="mt-3 flex flex-wrap gap-2">
         <button
           onClick={copy}
           className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white"
         >
-          {copied ? "복사했어요" : "견적서 링크 복사"}
+          {copied ? "복사했어요" : isApp ? "링크 복사" : "견적서 링크 복사"}
         </button>
         <a
           href={path}

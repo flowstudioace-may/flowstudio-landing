@@ -4,12 +4,15 @@ import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
 import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
-import { isEarlyStart } from "@/lib/questions";
+import { isEarlyStart, withApp } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
 import { isStartDate } from "@/lib/schedule";
 import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
 
-export type SaveResult = { ok: true; id: string; aiFlagged: boolean } | { ok: false; message: string };
+/** isApp: 저장할 때 AI가 앱 의뢰로 확인했는지. 금액 대신 안내를 보여줘요 */
+export type SaveResult =
+  | { ok: true; id: string; aiFlagged: boolean; isApp: boolean }
+  | { ok: false; message: string; isApp?: boolean };
 
 /** 견적함에 남기는 의뢰서 길이. DB 한 칸의 크기 제한(20,000바이트)에 맞췄어요 */
 const STORED_NOTE_MAX = 4000;
@@ -42,15 +45,18 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   }
   const early = isEarlyStart(answers);
   answers.start_early = early ? "yes" : "no";
-  // 전화번호는 통화가 필요할 때만 저장해요
-  if (!early) delete answers.phone;
 
   const name = String(answers.client_name ?? "").trim();
   const email = String(answers.email ?? "").trim();
   if (!name || !email) return { ok: false, message: "이름과 이메일이 필요해요." };
+  const phone = String(answers.phone ?? "").trim().slice(0, 30);
+  if (phone.replace(/\D/g, "").length < 9) return { ok: false, message: "전화번호를 확인해 주세요." };
+  answers.phone = phone;
 
   // 의뢰 글이 있을 때만 AI가 고른 항목과 맞는지 확인해요. 실패해도 견적은 그대로 저장돼요
-  const aiReview = await reviewFit(answers, await clientIp());
+  const { issues: aiReview, isApp } = await reviewFit(answers, await clientIp());
+  // 다른 작업을 골랐어도 의뢰 글이 앱이면 앱으로 저장해요. 고객이 고른 앱은 AI가 빼지 않아요
+  if (isApp) answers.service_types = withApp(answers).service_types;
   if (aiReview.length > 0) answers.ai_review = aiReview;
 
   // 검토가 끝나면 긴 의뢰서는 앞부분만 저장해요 (PDF에서 딸려 오는 빈 문자는 DB가 받지 못해서 지워요)
@@ -75,10 +81,10 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
 
   if (error) {
     console.error("[saveQuote]", error.message);
-    return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+    return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", isApp };
   }
   // 확인할 점의 내용은 견적함에서만 보여줘서, 화면에는 있는지만 알려요
-  return { ok: true, id, aiFlagged: aiReview.length > 0 };
+  return { ok: true, id, aiFlagged: aiReview.length > 0, isApp };
 }
 
 /**

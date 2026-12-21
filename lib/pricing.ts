@@ -2,7 +2,7 @@
 // 근거 문서: docs/05_pricing-and-slots.md
 // ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
 
-import { isEarlyStart, skippedQuestions } from "./questions";
+import { isAppRequest, isEarlyStart, skippedQuestions } from "./questions";
 import { STUDIO_PROFILE } from "./studio";
 import { compareWithStandard, type DesignField, type StandardComparison } from "./wage-standard";
 
@@ -116,16 +116,18 @@ export type Quote = {
   rush: { label: string; amount: number } | null;
   /** 이미 찬 기간에 시작하고 싶어 함. 할증은 total에 없고, 통화한 뒤 정해요 */
   earlyStart: boolean;
+  /** 앱 의뢰. 단가표에 없어서 total은 고객에게 보여주지 않아요 */
+  isApp: boolean;
   total: number;
   /** 범위를 줄인 안 (기본 패키지만) */
-  alternative: { total: number; totalDays: number } | null;
+  alternative: { total: number; totalDays: number; rushAmount: number } | null;
   includes: string[];
   excludes: string[];
   assumptions: string[];
   /** 자동 발송 불가 사유. 비어 있으면 자동 발송 가능 */
   reviewReasons: string[];
   lowBudget: boolean;
-  /** 작업 기간 안에는 수정 횟수 제한이 없어요. 2026-12-21 이전 견적은 2회까지였어요 */
+  /** 작업 기간 내에는 수정 횟수 제한이 없어요. 2026-12-21 이전 견적은 2회까지였어요 */
   unlimitedRevisions: boolean;
   /** 같은 일수를 공공 디자인 대가기준으로 계산했을 때와 비교 */
   standard: StandardComparison | null;
@@ -175,7 +177,7 @@ export function calculateQuote(a: Answers): Quote {
     raw.push({ id, label: item.label, qty, unitDays: daysOf(id), isBase: item.kind === "base", field });
   };
 
-  const includes = ["원본 파일", legacy ? "수정 2회" : "작업 기간 안 수정 (횟수 제한 없음)", "납품 후 2주 경미 수정"];
+  const includes = ["원본 파일", legacy ? "수정 2회" : "작업 기간 내 수정 (횟수 제한 없음)", "납품 후 2주 경미 수정"];
   const excludes = ["유료 폰트·이미지 라이선스"];
   const assumptions: string[] = [];
   const reviewReasons: string[] = [];
@@ -326,9 +328,11 @@ export function calculateQuote(a: Answers): Quote {
   const hasOptions = lines.some((l) => !l.isBase);
   const alternative =
     hasOptions && baseDays > 0 && baseDays < totalDays
-      ? { total: roundWon(baseDays * dayRate * (1 + rushRate)), totalDays: baseDays }
+      ? { total: roundWon(baseDays * dayRate * (1 + rushRate)), totalDays: baseDays, rushAmount: baseDays * dayRate * rushRate }
       : null;
 
+  const isApp = isAppRequest(a);
+  if (isApp) reviewReasons.unshift("앱 의뢰예요. 범위를 확인하고 따로 견적을 보내 주세요");
   if (earlyStart) reviewReasons.push("이미 찬 기간에 시작을 원해요. 전화로 일정과 할증 금액을 정해 주세요");
   if (total > AUTO_SEND_LIMIT) reviewReasons.push("금액이 커서 디자이너가 한 번 더 확인해요");
   if (a.brand_story_unclear === "yes") reviewReasons.push("브랜드 설명을 디자이너가 다시 여쭤볼 수 있어요");
@@ -352,6 +356,7 @@ export function calculateQuote(a: Answers): Quote {
     subtotal,
     rush,
     earlyStart,
+    isApp,
     total,
     alternative,
     includes,

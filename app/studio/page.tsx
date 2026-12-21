@@ -23,6 +23,7 @@ const DETAIL_IDS = ["start_date", "phone", "references"];
 const SERVICE_LABEL: Record<string, string> = {
   branding: "브랜딩",
   web: "웹사이트",
+  app: "앱",
   detail: "상세페이지",
   print: "인쇄·패키지",
 };
@@ -131,7 +132,7 @@ async function Inbox() {
                 const note = [request_note, rfp_more && `[추가 답변]\n${rfp_more}`].filter(Boolean).join("\n\n");
                 const details = QUESTIONS.filter((x) => DETAIL_IDS.includes(x.id) && (q.answers as Answers)[x.id]);
                 const pics = photos.get(q.id) ?? [];
-                const { reviewReasons } = calculateQuote(q.answers as Answers);
+                const { reviewReasons, isApp } = calculateQuote(q.answers as Answers);
                 return (
                   <tr key={q.id} className="border-b border-line">
                     <td className="py-3 text-soft">
@@ -197,7 +198,7 @@ async function Inbox() {
                       )}
                     </td>
                     <td className="py-3">{serviceText}</td>
-                    <td className="py-3 text-right">{formatWon(q.total)}</td>
+                    <td className="py-3 text-right">{isApp ? "별도 견적" : formatWon(q.total)}</td>
                     <td className="py-3 text-right">
                       {q.needs_review ? (
                         <ReviewStatus quoteId={q.id} name={q.client_name} reviewed={Boolean(q.reviewed_at)} />
