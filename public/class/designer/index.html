@@ -699,6 +699,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .form>.btn{min-height:56px;border-radius:10px;background:#07080B;color:#fff;justify-content:center}
 .agree-row,.form .err,#ok,.form>.btn{grid-column:1/-1}
 .agree-row{display:flex;align-items:center;gap:12px;margin-top:-6px}
+.agree-row .detail{font-size:14px;opacity:.5;text-decoration:underline;text-underline-offset:4px}
 .form select{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23252525' stroke-opacity='.5' fill='none' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 20px center}
 .form .agree{display:flex;align-items:center;gap:10px;font-weight:400;opacity:.8;min-height:44px}
 .form .agree input{width:20px;min-height:20px;accent-color:var(--p)}
@@ -726,7 +727,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
     <label><span>연락처 <em>*</em></span><input name="tel" type="tel" autocomplete="tel" inputmode="tel" placeholder="010-0000-0000" required></label>
     <fieldset class="days" id="days"><legend>가능한 날짜 <em>*</em></legend><p>되는 날을 모두 골라 주세요. 맞춰 보고 날짜를 정해 연락드려요.</p><div></div></fieldset>
     <button class="btn btn-d" type="submit">신청하기</button>
-    <div class="agree-row"><label class="agree"><input type="checkbox" name="agree" required>개인정보 수집 · 이용에 동의</label></div>
+    <div class="agree-row"><label class="agree"><input type="checkbox" name="agree" required>개인정보 수집 · 이용에 동의</label><a class="detail" href="/privacy" target="_blank">자세히 보기</a></div>
     <p class="err" id="err" aria-live="polite"></p>
     <div id="ok" aria-live="polite"></div>
   </form>
@@ -769,6 +770,7 @@ document.querySelectorAll('[data-track]').forEach(a => a.addEventListener('click
 <footer class="foot"><div class="wrap">
   <a class="logo" href="#top" aria-label="맨 위로"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81" loading="lazy"></a>
   <p>Flow Studio | 대표 김소현 | 사업자등록번호 353-47-01117<br>주소 경기도 안양시 만안구 삼덕로 43 | 이메일 flowstudioace@gmail.com</p>
+  <p><a href="/privacy">개인정보처리방침</a></p>
   <small>© 2026 Flow Studio. All rights reserved.</small>
 </div></footer>
 

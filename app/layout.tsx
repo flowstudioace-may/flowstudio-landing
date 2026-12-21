@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Great_Vibes, Lora, Montserrat } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 import { SITE_URL } from "@/lib/site";
 import WaveCursor from "./WaveCursor";
@@ -45,8 +46,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </Suspense>
         <WaveCursor />
         <footer className="no-print border-t border-line">
-          <div className="mx-auto max-w-6xl px-4 py-8 text-xs text-soft sm:px-6">
-            © FLOW STUDIO
+          <div className="mx-auto flex max-w-6xl items-center gap-5 px-4 py-6 text-xs text-soft sm:px-6">
+            <span>© FLOW STUDIO</span>
+            <Link href="/privacy" className="py-2 font-semibold underline-offset-4 hover:text-foreground hover:underline">
+              개인정보처리방침
+            </Link>
           </div>
         </footer>
       </body>

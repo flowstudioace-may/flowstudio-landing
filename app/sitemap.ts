@@ -11,5 +11,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/quote",
     "/class",
     "/class/designer",
+    "/privacy",
   ].map((path) => ({ url: `${SITE_URL}${path === "/" ? "" : path}` }));
 }

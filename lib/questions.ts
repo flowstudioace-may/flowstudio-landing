@@ -59,6 +59,7 @@ export const QUESTIONS: Question[] = [
     text: "성함이나 회사명을 알려주세요.",
     type: "text",
     placeholder: "예: 김민지 / 플로우카페",
+    note: "이름과 이메일은 견적을 안내할 때만 써요.",
     summaryLabel: "이름·회사",
   },
   {

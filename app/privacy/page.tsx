@@ -1,0 +1,224 @@
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+
+// 개인정보처리방침. 실제 코드가 하는 일만 적어요. (docs/decisions.md D18)
+// 개인정보를 받는 곳이나 보내는 곳이 바뀌면 이 페이지도 같이 고쳐요. 예: 토스 예약금 결제를 켤 때
+
+// [가정] 운영자가 정하는 값
+const EFFECTIVE_DATE = "2026년 12월 21일";
+const KEEP_QUOTE = "견적을 받은 날부터 1년";
+const KEEP_CLASS = "신청한 날부터 1년";
+
+const EMAIL = "flowstudioace@gmail.com"; // 클래스 페이지 푸터에 이미 공개한 주소
+
+export const metadata: Metadata = {
+  title: "개인정보처리방침",
+  description: "FLOW STUDIO가 어떤 개인정보를 왜 받고, 얼마나 보관하고, 어디에 맡기는지 알려드려요.",
+};
+
+const COLLECT = [
+  {
+    where: "견적 챗봇",
+    items: "이름 또는 회사명, 이메일, 고른 답변, 붙여넣은 의뢰서와 추가로 적은 내용",
+    why: "견적서를 만들어 보여드리고, 확정 견적을 안내하려고요.",
+    basis: "계약 전에 고객이 요청한 견적을 처리하기 위해 (개인정보 보호법 제15조 제1항 제4호)",
+    keep: KEEP_QUOTE,
+  },
+  {
+    where: "클래스 신청",
+    items: "이름, 연락처, 관심 과정, 가능한 날짜(원데이클래스)",
+    why: "신청을 확인하고 일정과 결제를 안내하려고요.",
+    basis: "신청할 때 받은 동의 (같은 법 제15조 제1항 제1호)",
+    keep: KEEP_CLASS,
+  },
+  {
+    where: "사이트 접속",
+    items: "IP 주소",
+    why: "AI 기능을 한꺼번에 너무 많이 쓰는 것을 막으려고요.",
+    basis: "안정적인 운영을 위한 정당한 이익 (같은 법 제15조 제1항 제6호)",
+    keep: "따로 저장하지 않아요. 서버 메모리에서 횟수만 잠깐 세요.",
+  },
+];
+
+const PROCESSORS = [
+  { name: "Supabase Pte. Ltd.", work: "견적 내용 저장 (서울에 있는 서버)" },
+  { name: "Vercel Inc.", work: "사이트 운영과 요청 처리" },
+  { name: "OpenAI OpCo, LLC", work: "붙여넣은 의뢰서 분석" },
+  { name: "Google LLC", work: "클래스 신청 내용 저장 (Google 스프레드시트)" },
+  { name: "(주)유디아이디 (페이앱)", work: "클래스 수강료 결제" },
+];
+
+const OVERSEAS = [
+  {
+    name: "OpenAI OpCo, LLC",
+    contact: "privacy@openai.com",
+    country: "미국",
+    items: "붙여넣은 의뢰서, 추가로 적은 내용, 고른 항목. 이름과 이메일 칸은 보내지 않고, 글 속 이메일과 전화번호는 가려서 보내요.",
+    when: "의뢰서를 붙여넣고 보내거나 견적을 저장할 때 암호화된 통신으로 보내요.",
+    keep: "의뢰서 분석에 쓰고, 악용을 막기 위한 기록으로 최대 30일 보관해요. 법이나 안전 문제로 더 필요하면 길어질 수 있어요. AI 학습에는 쓰지 않아요.",
+    refuse: "의뢰서를 붙여넣지 않고 질문에 답하면 보내지 않아요. 견적은 똑같이 받을 수 있어요.",
+  },
+  {
+    name: "Vercel Inc.",
+    contact: "privacy@vercel.com",
+    country: "미국",
+    items: "챗봇에 입력한 내용, IP 주소",
+    when: "사이트에 접속하거나 챗봇에서 내용을 보낼 때 암호화된 통신으로 보내요.",
+    keep: "사이트를 보여드리고 요청을 처리하는 데 써요. 견적 내용은 처리하는 동안만 거쳐 가요. 접속 기록은 Vercel의 정책에 따라 보관돼요.",
+    refuse: "챗봇 대신 이메일로 문의해 주세요. 이 경우 챗봇에서 견적서를 바로 볼 수는 없어요.",
+  },
+  {
+    name: "Google LLC",
+    contact: "googlekrsupport@google.com",
+    country: "미국 등 Google 데이터 센터가 있는 나라",
+    items: "클래스 신청 때 적은 이름, 연락처, 관심 과정, 가능한 날짜",
+    when: "클래스 신청 버튼을 누를 때 암호화된 통신으로 보내요.",
+    keep: `신청 내용을 저장하는 데 써요. 보관 기간은 ${KEEP_CLASS}이에요.`,
+    refuse: "신청서를 보내지 않고 이메일로 문의해 주세요. 이 경우 사이트에서 바로 신청할 수는 없어요.",
+  },
+];
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="mt-14">
+      <h2 className="text-xl font-bold">{title}</h2>
+      <div className="mt-4 space-y-4 leading-relaxed text-soft">{children}</div>
+    </section>
+  );
+}
+
+function Card({ title, rows }: { title: string; rows: [string, string][] }) {
+  return (
+    <div className="rounded-2xl bg-tint p-5 sm:p-6">
+      <h3 className="font-bold text-foreground">{title}</h3>
+      <dl className="mt-3 space-y-3 text-sm sm:space-y-2">
+        {rows.map(([k, v]) => (
+          <div key={k} className="sm:grid sm:grid-cols-[7rem_1fr] sm:gap-4">
+            <dt className="font-semibold text-foreground">{k}</dt>
+            <dd className="min-w-0 break-words">{v}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  );
+}
+
+const mail = (
+  <a href={`mailto:${EMAIL}`} className="text-foreground underline underline-offset-4">
+    {EMAIL}
+  </a>
+);
+
+export default function PrivacyPage() {
+  return (
+    <main className="dark-page flex flex-1 flex-col">
+      <article className="mx-auto w-full max-w-3xl px-4 pb-28 pt-16 sm:px-6 md:pt-24">
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">개인정보처리방침</h1>
+        <p className="mt-5 leading-relaxed text-soft">
+          FLOW STUDIO(플로우스튜디오)는 견적과 클래스 신청에 필요한 개인정보만 받아요. 어떤 정보를 왜 받고, 어디에 맡기는지 알려드려요.
+        </p>
+        <p className="mt-2 text-sm text-soft">시행일: {EFFECTIVE_DATE}</p>
+
+        <Section title="1. 받는 정보와 보관 기간">
+          {COLLECT.map((c) => (
+            <Card
+              key={c.where}
+              title={c.where}
+              rows={[
+                ["받는 정보", c.items],
+                ["쓰는 이유", c.why],
+                ["근거", c.basis],
+                ["보관 기간", c.keep],
+              ]}
+            />
+          ))}
+          <p>
+            의뢰서는 앞부분 4,000자까지만 저장해요. 의뢰서에 다른 사람의 이름이나 민감한 내용이 있으면 빼고 붙여넣어 주세요.
+          </p>
+          <p>
+            계약하거나 결제하면 전자상거래법 시행령 제6조에 따라 계약·청약철회 기록과 대금결제·공급 기록은 5년, 소비자 불만·분쟁처리 기록은 3년 동안 보관해요.
+          </p>
+        </Section>
+
+        <Section title="2. 삭제하는 방법">
+          <p>보관 기간이 끝나거나 더 필요하지 않으면 지체 없이 삭제해요. 저장된 견적과 신청 기록을 되살릴 수 없게 지워요.</p>
+          <p>법에 따라 더 보관해야 하는 기록은 다른 정보와 나눠서 보관하고, 그 목적으로만 써요.</p>
+        </Section>
+
+        <Section title="3. 다른 사람에게 제공하는지">
+          <p>개인정보를 팔거나 다른 회사의 목적으로 제공하지 않아요. 법에 따라 꼭 제공해야 할 때만 예외예요.</p>
+          <p>
+            저장된 견적서는 링크를 아는 사람이면 누구나 볼 수 있어요. 견적서에는 이름이나 회사명이 들어 있으니, 링크는 필요한 분에게만 보내 주세요.
+          </p>
+        </Section>
+
+        <Section title="4. 일을 맡기는 곳">
+          <p>사이트를 운영하는 데 필요한 일을 아래 회사에 맡겨요.</p>
+          <ul className="space-y-3 rounded-2xl bg-tint p-5 text-sm sm:p-6">
+            {PROCESSORS.map((p) => (
+              <li key={p.name} className="sm:grid sm:grid-cols-[13rem_1fr] sm:gap-4">
+                <span className="block font-semibold text-foreground">{p.name}</span>
+                <span className="block">{p.work}</span>
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="5. 해외로 보내는 정보">
+          <p>
+            견적과 신청을 처리하려고 일부 정보를 해외에 있는 회사로 보내요. 근거는 개인정보 보호법 제28조의8 제1항 제3호예요.
+          </p>
+          {OVERSEAS.map((o) => (
+            <Card
+              key={o.name}
+              title={o.name}
+              rows={[
+                ["연락처", o.contact],
+                ["나라", o.country],
+                ["보내는 정보", o.items],
+                ["시기와 방법", o.when],
+                ["목적과 기간", o.keep],
+                ["거부하는 방법", o.refuse],
+              ]}
+            />
+          ))}
+        </Section>
+
+        <Section title="6. 내 정보를 보고 고치고 지우는 방법">
+          <p>
+            내 정보를 보여 달라고 하거나, 고치거나 지우거나, 그만 쓰라고 요청할 수 있어요. 동의한 내용은 언제든 취소할 수 있어요. {mail}로 알려 주세요.
+          </p>
+          <p>본인이 맞는지 확인한 뒤 처리해요. 법정대리인이나 위임받은 분도 요청할 수 있어요.</p>
+        </Section>
+
+        <Section title="7. 쿠키와 자동으로 모이는 정보">
+          <p>방문자를 추적하는 광고 쿠키나 분석 도구는 쓰지 않아요. 로그인 쿠키는 FLOW STUDIO 디자이너가 로그인할 때만 써요.</p>
+          <p>
+            클래스 페이지는 마지막으로 본 과정을 브라우저에 기억해 둬요. 브라우저 설정에서 사이트 데이터를 지우면 없어져요. 글꼴과 화면 효과를 jsDelivr, unpkg, Google Fonts에서 불러와서, 이때 IP 주소가 그 회사에 전달될 수 있어요. 브라우저에서 외부 콘텐츠를 막으면 전달되지 않지만 화면이 다르게 보일 수 있어요.
+          </p>
+        </Section>
+
+        <Section title="8. 안전하게 지키는 방법">
+          <ul className="list-disc space-y-2 pl-5">
+            <li>사이트와 주고받는 내용은 암호화해요(HTTPS).</li>
+            <li>견적과 클래스 신청 내용은 암호화해서 저장하는 서비스(Supabase, Google)에 보관해요.</li>
+            <li>견적 목록은 로그인한 디자이너만 볼 수 있어요.</li>
+            <li>견적서 링크에는 추측하기 어려운 긴 번호를 쓰고, 검색에 나오지 않게 해요.</li>
+            <li>의뢰서 속 이메일과 전화번호는 자동으로 가린 뒤 AI에 보내요. 형식이 특이하면 가려지지 않을 수 있어요.</li>
+          </ul>
+        </Section>
+
+        <Section title="9. 개인정보 보호책임자">
+          <Card
+            title="김소현 (대표)"
+            rows={[
+              ["이메일", EMAIL],
+              ["상호", "플로우스튜디오 (사업자등록번호 353-47-01117)"],
+              ["주소", "경기도 안양시 만안구 삼덕로 43"],
+            ]}
+          />
+        </Section>
+      </article>
+    </main>
+  );
+}

@@ -458,7 +458,15 @@ function AnswerInput({
           보내기
         </button>
       </form>
-      {q.note && <p className="w-full max-w-md text-xs text-soft">{q.note}</p>}
+      {q.note && (
+        <p className="w-full max-w-md text-xs text-soft">
+          {q.note}{" "}
+          {/* 답하던 내용이 사라지지 않게 새 창으로 열어요 */}
+          <a href="/privacy" target="_blank" className="whitespace-nowrap underline underline-offset-4 hover:text-foreground">
+            개인정보처리방침
+          </a>
+        </p>
+      )}
       {q.skipLabel && (
         <button onClick={() => onAnswer("")} className="min-h-11 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
           {q.skipLabel}
