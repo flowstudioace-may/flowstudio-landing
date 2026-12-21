@@ -118,6 +118,20 @@ html.wave-cursor:has(dialog[open]) * {
 html.wave-cursor dialog :is(a, button) {
   cursor: pointer !important;
 }
+/* 유리 느낌 모달. 클래스 페이지의 public/class/privacy-modal.js와 같은 값이에요 */
+.glass {
+  border: 1px solid rgb(255 255 255 / 0.4);
+  background: linear-gradient(160deg, rgb(255 255 255 / 0.16), rgb(255 255 255 / 0.04) 45%), rgb(7 8 11 / 0.7);
+  backdrop-filter: blur(40px) saturate(1.4);
+  scrollbar-width: thin;
+  scrollbar-color: rgb(255 255 255 / 0.35) transparent;
+}
+.glass * {
+  scrollbar-width: inherit;
+}
+.glass .bg-tint {
+  background: rgb(255 255 255 / 0.08);
+}
 /* 모달이 열려 있으면 뒤 화면은 스크롤되지 않아요 */
 html:has(dialog[open]) {
   overflow: hidden;

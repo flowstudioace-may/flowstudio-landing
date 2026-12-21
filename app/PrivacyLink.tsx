@@ -47,10 +47,10 @@ function PrivacyDialog({ onClose }: { onClose: () => void }) {
       onCancel={onClose}
       // 바깥의 어두운 부분을 누르면 닫아요
       onClick={(e) => e.target === e.currentTarget && onClose()}
-      className="m-auto h-dvh max-h-none w-full max-w-3xl overflow-hidden bg-background text-foreground backdrop:bg-black/70 sm:h-[86dvh] sm:rounded-3xl"
+      className="glass m-auto h-dvh max-h-none w-full max-w-3xl overflow-hidden text-foreground backdrop:bg-black/40 sm:h-[86dvh] sm:rounded-3xl"
     >
       <div className="flex h-full flex-col">
-        <div className="flex shrink-0 justify-end border-b border-line px-3 py-2">
+        <div className="flex shrink-0 justify-end border-b border-white/15 px-3 py-2">
           <button type="button" onClick={onClose} className="min-h-11 rounded-full px-4 text-base font-semibold hover:bg-tint">
             닫기
           </button>
