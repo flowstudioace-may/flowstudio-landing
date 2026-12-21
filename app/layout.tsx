@@ -37,15 +37,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="ko" className={`h-full antialiased ${montserrat.variable} ${lora.variable} ${greatVibes.variable}`}>
       <body className="min-h-full flex flex-col">
         {/* 나중에 /q/[번호] 같은 주소가 생겨도 빌드가 멈추지 않도록 Suspense로 감싸요 */}
-        <Suspense fallback={<div className="h-14 border-b border-line" />}>
+        <Suspense fallback={<div className="site-chrome h-14 border-b border-line" />}>
           <SiteHeader />
         </Suspense>
         {children}
         <Suspense>
           <QuoteFab />
         </Suspense>
-        <WaveCursor />
-        <footer className="no-print border-t border-line">
+        <div className="site-chrome">
+          <WaveCursor />
+        </div>
+        <footer className="site-chrome no-print border-t border-line">
           <div className="mx-auto flex max-w-6xl items-center gap-5 px-4 py-6 text-xs text-soft sm:px-6">
             <span>© FLOW STUDIO</span>
             <PrivacyLink className="py-2 font-semibold underline-offset-4 hover:text-foreground hover:underline" />

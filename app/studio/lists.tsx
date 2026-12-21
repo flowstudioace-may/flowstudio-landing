@@ -83,7 +83,7 @@ const Block = ({ title, children }: { title: string; children: ReactNode }) => (
   </section>
 );
 
-export function QuoteList({ quotes, files }: { quotes: QuoteRow[]; files: Map<string, QuoteFile[]> }) {
+export function QuoteList({ base, quotes, files }: { base: string; quotes: QuoteRow[]; files: Map<string, QuoteFile[]> }) {
   return (
     <ul className="space-y-3">
       {quotes.map((q) => {
@@ -133,7 +133,7 @@ export function QuoteList({ quotes, files }: { quotes: QuoteRow[]; files: Map<st
             }
           >
             <div className="mt-3 border-t border-line pt-1">
-              <Link href={`/q/${q.id}`} target="_blank" className={`${LINK} float-right font-semibold text-accent-dark`}>
+              <Link href={`${base}${q.id}`} target="_blank" className={`${LINK} float-right font-semibold text-accent-dark`}>
                 견적서 열기
               </Link>
               <details>

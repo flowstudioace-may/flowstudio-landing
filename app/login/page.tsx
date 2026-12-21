@@ -14,7 +14,7 @@ export default function LoginPage() {
         <p className="text-xs tracking-[0.2em] text-soft">FLOW STUDIO</p>
         <h1 className="mt-1 text-2xl font-bold">디자이너 로그인</h1>
         <p className="mt-2 text-sm leading-relaxed text-soft">
-          들어온 견적과 강의 신청을 보는 곳이에요. 고객은 로그인하지 않아요.
+          들어온 견적을 보는 곳이에요. 고객은 로그인하지 않아요.
         </p>
         <div className="mt-8">
           <LoginForm />

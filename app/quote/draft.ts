@@ -1,11 +1,13 @@
 import { PRICING_VERSION, type Answers } from "@/lib/pricing";
 import { isStartDate } from "@/lib/schedule";
+import { FLOW_SLUG } from "@/lib/studio";
 
 // 쓰던 견적 자동저장. 고객의 브라우저에만 남고 서버로 보내지 않아요.
 // 이름, 연락처, 의뢰서가 들어 있어서 오래 두지 않고, 견적이 저장되면 바로 지워요. (docs/decisions.md D28)
 // 보관 기간을 바꾸면 처리방침(app/privacy/PrivacyContent.tsx)도 같이 고쳐요
 
-const KEY = "flowstudio-quote-draft";
+// 디자이너마다 따로 저장해서 다른 디자이너의 화면에는 나오지 않아요
+const keyOf = (slug: string) => (slug === FLOW_SLUG ? "flowstudio-quote-draft" : `quote-draft-${slug}`);
 /** 보관 기간 (일) [가정] */
 const KEEP_DAYS = 7;
 
@@ -28,26 +30,26 @@ type DraftData = {
 };
 export type Draft = DraftData & { at: number };
 
-export function clearDraft() {
+export function clearDraft(slug: string) {
   try {
-    localStorage.removeItem(KEY);
+    localStorage.removeItem(keyOf(slug));
   } catch {
     // 저장을 막아 둔 브라우저에서는 자동저장 없이 그대로 써요
   }
 }
 
-export function writeDraft(data: DraftData) {
+export function writeDraft(slug: string, data: DraftData) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...data, at: Date.now() } satisfies Draft));
+    localStorage.setItem(keyOf(slug), JSON.stringify({ ...data, at: Date.now() } satisfies Draft));
   } catch {
     // 위와 같아요
   }
 }
 
 /** 이어서 쓸 수 있는 내용. 오래됐거나 단가표가 바뀌었으면 지우고 null */
-export function readDraft(): Draft | null {
+export function readDraft(slug: string): Draft | null {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(keyOf(slug));
     if (!raw) return null;
     const d = JSON.parse(raw) as Draft;
     const fresh = Date.now() - d.at < KEEP_DAYS * 24 * 60 * 60 * 1000;
@@ -55,7 +57,7 @@ export function readDraft(): Draft | null {
   } catch {
     // 읽을 수 없는 내용은 아래에서 지워요
   }
-  clearDraft();
+  clearDraft(slug);
   return null;
 }
 

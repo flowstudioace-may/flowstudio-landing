@@ -9,38 +9,63 @@ import { PRICING_VERSION, calculateQuote, withScope, withWorkDays, type Answers,
 import { RFP_MAX, isEarlyStart, withApp } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
 import { isStartDate } from "@/lib/schedule";
+import { FLOW_SLUG, withTerms, type Studio, type Terms } from "@/lib/studio";
+import { loadStudio } from "@/lib/studio-load";
 import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
 import { loadWorkDays } from "@/lib/work-days";
 
 /**
  * isApp: 저장할 때 AI가 앱 의뢰로 확인했는지. 금액 대신 안내를 보여줘요
- * days: 이 견적을 계산한 공수일
+ * days, terms: 이 견적을 계산한 공수일과 조건
  */
 export type SaveResult =
-  | { ok: true; id: string; aiFlagged: boolean; isApp: boolean; days: WorkDays }
+  | { ok: true; id: string; aiFlagged: boolean; isApp: boolean; days: WorkDays; terms: Terms | null }
   | { ok: false; message: string; isApp?: boolean };
 
 const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
 
+/** 없거나 못 읽으면 null */
+const findStudio = (slug: unknown): Promise<Studio | null> =>
+  loadStudio(slug).catch((e: Error) => {
+    console.error("[studio]", e.message);
+    return null;
+  });
+
+const fullMessage = (s: Studio) => `지금은 새 견적을 받을 수 없어요.${s.email ? ` ${s.email}로 문의해 주세요.` : ""}`;
+
+/** Beta 디자이너의 견적을 시작한 횟수만 세요. 누가 시작했는지는 남기지 않아요 (0009) */
+export async function countStart(slug: string) {
+  if (slug === FLOW_SLUG || !(await findStudio(slug))) return;
+  const { error } = await createPublicClient().from("quote_starts").insert({ studio_slug: slug });
+  if (error) console.error("[countStart]", error.message);
+}
+
 /** 붙여넣은 의뢰서(RFP)를 읽고 답을 채워요. 못 읽으면 null → 챗봇이 질문으로 답을 받아요 */
-export async function fillFromRfp(note: string): Promise<RfpResult | null> {
+export async function fillFromRfp(note: string, slug: string): Promise<RfpResult | null> {
   if (typeof note !== "string") return null;
-  return readRfp(note, await clientIp());
+  const studio = await findStudio(slug);
+  if (studio?.quotesLeft === 0) return null; // 견적을 받을 수 없으면 AI도 쓰지 않아요
+  return studio && readRfp(note, await clientIp(), studio.terms?.bookedUntil);
 }
 
 /** 말로 물어본 질문에 고객이 글로 답하면, 질문별 답을 찾아요 */
-export async function fillFromReply(reply: string, asked: string[]): Promise<Answers | null> {
+export async function fillFromReply(reply: string, asked: string[], slug: string): Promise<Answers | null> {
   if (typeof reply !== "string" || !Array.isArray(asked)) return null;
-  return readReply(reply, asked.map(String).slice(0, 40), await clientIp());
+  const studio = await findStudio(slug);
+  if (studio?.quotesLeft === 0) return null;
+  return studio && readReply(reply, asked.map(String).slice(0, 40), await clientIp(), studio.terms?.bookedUntil);
 }
 
 /**
  * [S6] 견적 저장
  * 고객 답변만 받아서, 금액은 서버에서 다시 계산해요 (화면에서 보낸 금액은 믿지 않아요).
  */
-export async function saveQuote(input: Answers): Promise<SaveResult> {
-  // 버전과 AI 검토 결과는 서버가 정해요 (화면에서 보낸 값은 버려요)
-  const answers: Answers = { ...input, pricing_version: PRICING_VERSION };
+export async function saveQuote(input: Answers, slug: string): Promise<SaveResult> {
+  const studio = await findStudio(slug);
+  if (!studio) return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+  if (studio.quotesLeft === 0) return { ok: false, message: fullMessage(studio) };
+  // 버전, 단가와 조건, AI 검토 결과는 서버가 정해요 (화면에서 보낸 값은 버려요)
+  const answers: Answers = withTerms({ ...input, pricing_version: PRICING_VERSION }, studio.terms);
   delete answers.ai_review;
   delete answers.start_early;
   delete answers.work_days;
@@ -60,7 +85,7 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   answers.phone = phone;
 
   // 공수일은 서버가 읽은 값으로 계산하고 견적에 함께 남겨요
-  const days = await loadWorkDays().catch((e: Error) => console.error("[saveQuote] 공수일", e.message));
+  const days = await loadWorkDays(studio.slug).catch((e: Error) => console.error("[saveQuote] 공수일", e.message));
   if (!days) return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 
   // 의뢰 글이 있을 때만 AI가 고른 항목과 맞는지 확인해요. 실패해도 견적은 그대로 저장돼요
@@ -81,7 +106,7 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   const supabase = createPublicClient();
   const { error } = await supabase.from("quotes").insert({
     id,
-    studio_slug: "flowstudio",
+    studio_slug: studio.slug,
     client_name: name,
     client_email: email,
     answers,
@@ -91,10 +116,12 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
 
   if (error) {
     console.error("[saveQuote]", error.message);
+    // 그새 다른 고객이 마지막 견적을 받았을 때 (0009)
+    if (error.message.includes("beta quote limit")) return { ok: false, message: fullMessage(studio), isApp };
     return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", isApp };
   }
   // 확인할 점의 내용은 견적함에서만 보여줘서, 화면에는 있는지만 알려요
-  return { ok: true, id, aiFlagged: aiReview.length > 0, isApp, days };
+  return { ok: true, id, aiFlagged: aiReview.length > 0, isApp, days, terms: studio.terms };
 }
 
 /**
@@ -109,7 +136,7 @@ export async function rescopeQuote(
   if (typeof quoteId !== "string" || !isQuoteId(quoteId)) return fail("견적을 찾을 수 없어요.");
   if (!picked || typeof picked !== "object") return fail("고른 항목을 다시 확인해 주세요.");
 
-  const { data, error } = await createPublicClient(quoteId).from("quotes").select("answers, created_at").eq("id", quoteId).maybeSingle();
+  const { data, error } = await createPublicClient(quoteId).from("quotes").select("answers, created_at, studio_slug").eq("id", quoteId).maybeSingle();
   if (error) console.error("[rescopeQuote] 읽기", error.message);
   if (!data) return fail("견적을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.");
   if (isQuoteExpired(data.created_at)) return fail("유효기간이 지난 견적이에요. 새 견적을 받아 주세요.");
@@ -130,7 +157,7 @@ export async function rescopeQuote(
   const id = crypto.randomUUID();
   const { error: saveError } = await createPublicClient().from("quotes").insert({
     id,
-    studio_slug: "flowstudio",
+    studio_slug: data.studio_slug,
     client_name: String(answers.client_name ?? ""),
     client_email: String(answers.email ?? ""),
     answers,

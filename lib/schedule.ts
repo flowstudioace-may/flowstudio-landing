@@ -1,7 +1,7 @@
 // 프로젝트 시작일 규칙
 
 /**
- * 이 날까지는 프로젝트가 다 차 있어요 (YYYY-MM-DD). 일정이 바뀌면 여기만 고쳐요.
+ * FLOW STUDIO는 이 날까지 프로젝트가 다 차 있어요 (YYYY-MM-DD). 일정이 바뀌면 여기만 고쳐요. Beta 디자이너는 설정 화면에서 고쳐요.
  * 이 날이나 그 전에 시작하려면 통화로 일정을 확인해요. 할증은 없어요.
  */
 export const BOOKED_UNTIL = "2027-01-31";
@@ -20,14 +20,13 @@ export function addDays(date: string, days: number) {
 /** 한국 시간으로 오늘 */
 export const todayKst = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
-/** 고를 수 있는 날짜. open은 바로 고르는 구간, early는 통화로 확인하는 구간 (마감이 지났으면 없음) */
-export function startRange(today = todayKst()) {
+/** 고를 수 있는 날짜. bookedUntil이 비어 있으면 찬 날이 없어요. open은 바로 고르는 구간, early는 통화로 확인하는 구간 (마감이 지났으면 없음) */
+export function startRange(bookedUntil = BOOKED_UNTIL, today = todayKst()) {
   const tomorrow = addDays(today, 1);
   const max = addDays(today, MAX_AHEAD);
-  const afterBooked = addDays(BOOKED_UNTIL, 1);
-  return tomorrow > BOOKED_UNTIL
+  return tomorrow > bookedUntil
     ? { open: { min: tomorrow, max }, early: null }
-    : { open: { min: afterBooked, max }, early: { min: tomorrow, max: BOOKED_UNTIL } };
+    : { open: { min: addDays(bookedUntil, 1), max }, early: { min: tomorrow, max: bookedUntil } };
 }
 
 /** 진짜 있는 날짜이고, 내일부터 고를 수 있는 기간 안인지 */
@@ -45,7 +44,7 @@ export function formatDate(v: string) {
 }
 
 /** "1월 31일" */
-export const bookedUntilLabel = () => {
-  const [, m, d] = BOOKED_UNTIL.split("-").map(Number);
+export const bookedUntilLabel = (bookedUntil = BOOKED_UNTIL) => {
+  const [, m, d] = bookedUntil.split("-").map(Number);
   return `${m}월 ${d}일`;
 };

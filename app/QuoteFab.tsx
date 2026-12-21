@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 // 견적 화면(/quote)과 견적서(/q/[번호]), 디자이너 로그인·견적함(고객용 화면이 아님)에서는 숨겨요.
 // 클래스 사이트(flowstudio-landing)에도 같은 모양의 버튼(.qfab)이 있어요.
 // 블로그 글(/blog/글주소)은 버튼이 본문을 가리고, 글 끝에 견적 버튼이 따로 있어서 숨겨요.
-const HIDDEN_ON = ["/q", "/login", "/studio", "/blog/"];
+const HIDDEN_ON = ["/q", "/s/", "/join", "/beta", "/login", "/studio", "/blog/"];
 
 export default function QuoteFab() {
   const pathname = usePathname();

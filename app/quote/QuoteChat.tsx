@@ -1,12 +1,13 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { quoteDepositTerms } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
 import { OTHER, OTHER_FROM, QUESTIONS, activeQuestions, answerLabel, skippedQuestions, withApp, withOther, type Question } from "@/lib/questions";
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
+import { FLOW_SLUG, FLOW_STUDIO, quoteBase, withTerms, type Studio } from "@/lib/studio";
 import PrivacyLink from "../PrivacyLink";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
@@ -14,15 +15,15 @@ import QuoteSheet from "./QuoteSheet";
 import SaveQuote, { type SaveState } from "./SaveQuote";
 import StartDatePicker from "./StartDatePicker";
 import { NO_RFP, clearDraft, readDraft, writeDraft, type Draft, type Rfp, type Typing } from "./draft";
-import { fillFromReply, fillFromRfp, saveQuote, startPdfUpload, uploadPhoto, type SaveResult } from "./actions";
+import { countStart, fillFromReply, fillFromRfp, saveQuote, startPdfUpload, uploadPhoto, type SaveResult } from "./actions";
 
-const GREETING =
-  "안녕하세요, 소현 designer예요. 의뢰서를 붙여넣거나 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.";
+/** 누구의 견적 챗봇인지. 말풍선 사진, 달력처럼 깊은 곳에서도 써요 */
+const StudioContext = createContext<Studio>(FLOW_STUDIO);
 
 const STORY_RETRY = "조금만 더 알려주세요. 누구를 위한, 어떤 느낌의 브랜드인지 적어 주시면 시안 방향을 잡기 좋아요.";
 
-// 새 견적은 지금 단가표로 계산해요
-const NEW_ANSWERS: Answers = { pricing_version: PRICING_VERSION };
+// 새 견적은 지금 단가표와 디자이너의 조건으로 계산해요
+const newAnswers = (studio: Studio): Answers => withTerms({ pricing_version: PRICING_VERSION }, studio.terms);
 
 /** 위에 붙은 메뉴와 진행률에 가리지 않고, 방금 한 답도 조금 보이게 남기는 높이 */
 const UNDER_HEADER = "scroll-mt-52";
@@ -56,10 +57,22 @@ async function sendFile(quoteId: string, position: number, file: Photo): Promise
   return !error;
 }
 
-export default function QuoteChat({ days }: { days: WorkDays }) {
-  const [answers, setAnswers] = useState<Answers>(NEW_ANSWERS);
-  // 금액을 계산하는 공수일. 저장하면 서버가 쓴 값으로 맞춰요
+export default function QuoteChat({ days, studio = FLOW_STUDIO }: { days: WorkDays; studio?: Studio }) {
+  return (
+    <StudioContext value={studio}>
+      <Chat days={days} studio={studio} />
+    </StudioContext>
+  );
+}
+
+function Chat({ days, studio }: { days: WorkDays; studio: Studio }) {
+  const { slug } = studio;
+  const [answers, setAnswers] = useState<Answers>(() => newAnswers(studio));
+  // 금액을 계산하는 공수일과 조건. 저장하면 서버가 쓴 값으로 맞춰요
   const [usedDays, setUsedDays] = useState(days);
+  const [usedTerms, setUsedTerms] = useState(studio.terms);
+  // 시작한 횟수는 한 번만 세요
+  const counted = useRef(false);
   // AI가 확인할 점을 찾았는지. 답변과 따로 둬서, 답을 고치면 새로 검토해요
   const [aiFlagged, setAiFlagged] = useState(false);
   // 저장할 때 AI가 앱 의뢰로 확인했는지
@@ -96,19 +109,20 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
   // 전에 쓰던 내용이 있는지 한 번만 확인해요. 브라우저에만 있어서 화면이 뜬 뒤에 읽어요
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setDraft(readDraft());
-  }, []);
+    setDraft(readDraft(slug));
+  }, [slug]);
 
   // 자동저장. 견적이 저장됐거나 아직 쓴 게 없으면 남기지 않아요
   useEffect(() => {
     if (draft !== null) return;
-    const empty = Object.keys(answers).length <= 1 && !typing?.text;
-    if (empty || lastSaved.current?.key === saveKey(answers, photos)) clearDraft();
-    else writeDraft({ answers, rfp, quiet, typing, hadPhotos: photos.length > 0 });
-  }, [draft, answers, rfp, quiet, typing, photos, save]);
+    const empty = Object.keys(answers).every((k) => k === "pricing_version" || k === "studio_terms") && !typing?.text;
+    if (empty || lastSaved.current?.key === saveKey(answers, photos)) clearDraft(slug);
+    else writeDraft(slug, { answers, rfp, quiet, typing, hadPhotos: photos.length > 0 });
+  }, [slug, draft, answers, rfp, quiet, typing, photos, save]);
 
   const resume = (d: Draft) => {
-    setAnswers(d.answers);
+    // 그새 디자이너가 조건을 바꿨으면 지금 조건으로 계산해요
+    setAnswers(withTerms(d.answers, studio.terms));
     setRfp(d.rfp);
     setQuiet(d.quiet);
     setTyping(d.typing);
@@ -137,7 +151,7 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
     if (!note) return setRfp(NO_RFP);
 
     setRfp({ ...NO_RFP, status: "reading" });
-    const result = await fillFromRfp(note).catch(() => null);
+    const result = await fillFromRfp(note, slug).catch(() => null);
     if (run !== rfpRun.current) return;
     if (!result) return setRfp({ ...NO_RFP, status: "failed" });
     const filled = Object.keys(result.answers).filter((id) => !(id in own));
@@ -158,7 +172,7 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
     if (!reply) return setRfp((prev) => ({ ...prev, more: "none" }));
 
     setRfp((prev) => ({ ...prev, more: "reading" }));
-    const found = await fillFromReply(reply, [...new Set([answers.rfp_asked ?? [], answers.rfp_missing ?? []].flat())]).catch(() => null);
+    const found = await fillFromReply(reply, [...new Set([answers.rfp_asked ?? [], answers.rfp_missing ?? []].flat())], slug).catch(() => null);
     if (run !== rfpRun.current) return;
     const ids = Object.keys(found ?? {});
     // 이미 고른 작업은 그대로 두고, 목록에 없는 작업만 더해요
@@ -174,6 +188,10 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
 
   const answer = (q: Question, value: string | string[]) => {
     setTyping(null);
+    if (!counted.current && slug !== FLOW_SLUG) {
+      counted.current = true;
+      void countStart(slug).catch(() => {});
+    }
     if (q.id === "request_note") return void pasteRfp(String(value));
     if (q.id === "rfp_more") return void replyMore(String(value));
     setAnswers((prev) => withAnswer(prev, q, value));
@@ -235,13 +253,14 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
     setAppFound(false);
     setPhotoSave(NO_PHOTO_SAVE);
     setSave({ kind: "saving" });
-    const result: SaveResult = await saveQuote(answers).catch(() => ({
+    const result: SaveResult = await saveQuote(answers, slug).catch(() => ({
       ok: false as const,
       message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     }));
     setAppFound(result.isApp ?? false);
     if (result.ok) {
       setUsedDays(result.days);
+      setUsedTerms(result.terms);
       lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged, isApp: result.isApp };
       setAiFlagged(result.aiFlagged);
       setSave({ kind: "saved", id: result.id });
@@ -258,7 +277,8 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
     setQuiet([]);
     setTyping(null);
     setPhotosLost(false);
-    setAnswers(NEW_ANSWERS);
+    setAnswers(newAnswers(studio));
+    setUsedTerms(studio.terms);
     setHelps({});
     photos.forEach((p) => URL.revokeObjectURL(p.url));
     setPhotos([]);
@@ -266,7 +286,7 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
   };
 
   if (phase === "quote") {
-    const shown = withWorkDays(appFound ? withApp(answers) : answers, usedDays);
+    const shown = withTerms(withWorkDays(appFound ? withApp(answers) : answers, usedDays), usedTerms);
     const quote = calculateQuote(shown);
     // 의뢰 글이 앱인지 확인하기 전에는 금액을 보여주지 않아요
     if (save.kind === "saving" && answers.request_note && !quote.noPrice) {
@@ -276,16 +296,16 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
         </p>
       );
     }
-    const terms = quoteDepositTerms(quote);
+    const terms = slug === FLOW_SLUG ? quoteDepositTerms(quote) : null;
     return (
       <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-28">
-        <QuoteSheet answers={shown} aiFlagged={aiFlagged} quoteId={save.kind === "saved" ? save.id : undefined}>
+        <QuoteSheet studio={studio} answers={shown} aiFlagged={aiFlagged} quoteId={save.kind === "saved" ? save.id : undefined}>
           {terms && save.kind !== "error" && (
             <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} clientName={String(answers.client_name ?? "")} terms={terms} />
           )}
         </QuoteSheet>
         <div className="mt-4">
-          <SaveQuote state={save} onRetry={confirmAndSave} noPrice={quote.noPrice} />
+          <SaveQuote state={save} onRetry={confirmAndSave} base={quoteBase(slug)} noPrice={quote.noPrice} />
           {save.kind === "saved" && photoSave.status !== "none" && (
             <p role="status" className="no-print px-5 text-sm text-soft">
               {photoSave.status === "uploading" && "레퍼런스 파일을 올리는 중이에요. 창을 닫지 말아 주세요."}
@@ -332,8 +352,8 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
     <div className="mx-auto flex w-full max-w-2xl flex-1 flex-col px-4">
       {/* 화면 아래에서 일렁이는 두 가지 파란 파도 (globals.css .chat-glow) */}
       <div aria-hidden className="chat-glow no-print">
-        <Wave id="wave-back" color="#2f54ff" opacity={0.5} />
-        <Wave id="wave-front" color="#36beff" opacity={0.36} />
+        <Wave id="wave-back" color="var(--wave-back, #2f54ff)" opacity={0.5} />
+        <Wave id="wave-front" color="var(--wave-front, #36beff)" opacity={0.36} />
       </div>
 
       {/* 진행률 */}
@@ -354,7 +374,7 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
       </div>
 
       <div className="flex flex-col gap-3 pb-10">
-        <Bot first>{GREETING}</Bot>
+        <Bot first>{studio.greeting}</Bot>
 
         {draft && (
           <>
@@ -516,18 +536,19 @@ function Bot({
   first?: boolean;
   strong?: boolean;
 }) {
+  const studio = useContext(StudioContext);
   return (
     <div className="flex max-w-[85%] items-start gap-2.5 self-start">
-      {/* 프로필 사진 (public/chat-avatar.webp) */}
-      <Image
+      {/* 프로필 사진 (public/chat-avatar.webp). 다른 디자이너는 스튜디오 이름 첫 글자 */}
+      {studio.slug !== FLOW_SLUG ? <Mark studio={studio} /> : <Image
         src="/chat-avatar.webp"
         alt=""
         width={36}
         height={36}
         className="mt-0.5 size-9 shrink-0 rounded-full ring-1 ring-white/15"
-      />
+      />}
       <div className="flex flex-col gap-1">
-        {first && <p className="font-display text-xs font-semibold text-soft">소현 designer</p>}
+        {first && <p className="font-display text-xs font-semibold text-soft">{studio.slug === FLOW_SLUG ? `${studio.designer} designer` : `${studio.designer} 디자이너`}</p>}
         <div
           className={`rounded-2xl rounded-tl-sm bg-tint px-4 py-3 text-base leading-relaxed ${strong ? "font-semibold" : ""}`}
         >
@@ -535,6 +556,15 @@ function Bot({
         </div>
       </div>
     </div>
+  );
+}
+
+/** 스튜디오 이름 첫 글자. 로고는 화면 맨 위에 크게 나와요 */
+function Mark({ studio }: { studio: Studio }) {
+  return (
+    <span aria-hidden className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-full bg-accent font-bold text-white">
+      {[...studio.name][0]}
+    </span>
   );
 }
 
@@ -577,11 +607,12 @@ function AnswerInput({
   submitLabel?: string;
   onTyping?: (text: string) => void;
 }) {
+  const studio = useContext(StudioContext);
   const [text, setText] = useState(String(initial ?? ""));
   const [picked, setPicked] = useState<string[]>([initial ?? []].flat());
   const [error, setError] = useState("");
 
-  if (q.type === "date") return <StartDatePicker initial={String(initial ?? "")} skipLabel={q.skipLabel} onAnswer={onAnswer} />;
+  if (q.type === "date") return <StartDatePicker initial={String(initial ?? "")} skipLabel={q.skipLabel} designer={studio.designer} bookedUntil={studio.terms?.bookedUntil} onAnswer={onAnswer} />;
 
   if (q.type === "single") {
     return (
@@ -670,7 +701,7 @@ function AnswerInput({
             onChange={(e) => type(e.target.value)}
             placeholder={q.placeholder}
             aria-label={q.text}
-            className="min-w-0 flex-1 resize-y rounded-xl bg-raised px-4 py-3 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
+            className="min-w-0 flex-1 resize-y rounded-xl bg-raised px-4 py-3 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[var(--ring,#6b95ff)]"
           />
         ) : (
           <input
@@ -680,7 +711,7 @@ function AnswerInput({
             onChange={(e) => type(e.target.value)}
             placeholder={q.placeholder}
             aria-label={q.text}
-            className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[#6b95ff]"
+            className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[var(--ring,#6b95ff)]"
           />
         )}
         <button type="submit" className="min-h-12 self-end shrink-0 rounded-full bg-accent px-6 text-base font-semibold text-white">

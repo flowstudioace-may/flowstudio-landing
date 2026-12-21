@@ -53,7 +53,7 @@ export default function SiteHeader() {
   };
 
   return (
-    <header className="no-print sticky top-0 z-30 border-b border-line bg-background/85 backdrop-blur">
+    <header className="site-chrome no-print sticky top-0 z-30 border-b border-line bg-background/85 backdrop-blur">
       {/* 폭 제한 없이 양옆 여백만 둬요 → 로고가 첫 화면 글자들과 같은 왼쪽 선(키라인)에 맞춰져요 */}
       <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" onClick={closeAll} aria-label="FLOW STUDIO 홈" className="shrink-0">

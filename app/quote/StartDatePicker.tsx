@@ -27,14 +27,19 @@ function monthDays(month: string) {
 export default function StartDatePicker({
   initial = "",
   skipLabel,
+  designer,
+  bookedUntil,
   onAnswer,
 }: {
   /** 전에 고른 날 */
   initial?: string;
   skipLabel?: string;
+  designer: string;
+  /** 이 날까지 예약이 찼어요. 없으면 FLOW STUDIO 값 */
+  bookedUntil?: string;
   onAnswer: (v: string) => void;
 }) {
-  const [range] = useState(() => startRange());
+  const [range] = useState(() => startRange(bookedUntil));
   const [early, setEarly] = useState(Boolean(initial && range.early && initial <= range.early.max));
   const [date, setDate] = useState(initial);
   const [month, setMonth] = useState((initial || range.open.min).slice(0, 7));
@@ -43,7 +48,7 @@ export default function StartDatePicker({
   const min = early ? first : range.open.min;
   const { max } = range.open;
   const isBooked = (d: string) => Boolean(range.early) && d >= first && d <= range.early!.max;
-  const booked = bookedUntilLabel();
+  const booked = range.early ? bookedUntilLabel(range.early.max) : "";
   const { title, blanks, days } = monthDays(month);
 
   const toggleEarly = () => {
@@ -109,14 +114,14 @@ export default function StartDatePicker({
             </p>
             <label
               className={`mt-3 flex cursor-pointer items-start gap-3 rounded-xl p-4 transition ${
-                early ? "bg-raised ring-2 ring-[#6b95ff]" : "bg-raised hover:brightness-110"
+                early ? "bg-raised ring-2 ring-[var(--ring,#6b95ff)]" : "bg-raised hover:brightness-110"
               }`}
             >
-              <input type="checkbox" checked={early} onChange={toggleEarly} className="mt-0.5 size-5 shrink-0 accent-[#2f6bff]" />
+              <input type="checkbox" checked={early} onChange={toggleEarly} className="mt-0.5 size-5 shrink-0 accent-accent" />
               <span>
                 <span className="block text-base font-semibold">예약이 찬 날에 시작하고 싶어요</span>
                 <span className="mt-1 block text-sm text-soft">
-                  가능한지 소현 디자이너와 통화한 뒤 확정해요.
+                  가능한지 {designer} 디자이너와 통화한 뒤 확정해요.
                 </span>
               </span>
             </label>

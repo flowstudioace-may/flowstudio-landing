@@ -4,8 +4,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { PHOTO_BUCKET } from "@/lib/photos";
 import { resolveDays } from "@/lib/pricing";
+import { FLOW_SLUG } from "@/lib/studio";
 import { createClient } from "@/lib/supabase/server";
 import StudioView, { type Tab } from "./StudioView";
+import type { Settings } from "./SettingsForm";
 import type { QuoteFile } from "./lists";
 
 export const metadata: Metadata = {
@@ -35,7 +37,6 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   // 미리 만들어 둘 수 없고, 요청할 때마다 새로 그려요
   await connection();
   const asked = (await searchParams).tab;
-  const tab: Tab = asked === "class" || asked === "days" ? asked : "quotes";
   const supabase = await createClient();
 
   // 로그인 확인 (proxy.ts가 먼저 막지만, 여기서도 한 번 더 확인해요)
@@ -44,7 +45,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
 
   // RLS 규칙 C, D, K: 내가 주인인 스튜디오의 것만 돌아와요 (조건을 안 붙여도 남의 것은 안 와요)
   const [studio, quotes, classes, days] = await Promise.all([
-    supabase.from("studios").select("slug, name").maybeSingle(),
+    supabase.from("studios").select("*").maybeSingle(),
     supabase
       .from("quotes")
       .select("id, client_name, client_email, answers, total, needs_review, reviewed_at, created_at")
@@ -59,10 +60,17 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   ]);
   for (const { error } of [studio, quotes, classes, days]) if (error) console.error("[studio]", error.message);
 
+  // 내 스튜디오에 있는 탭만 열어요
+  const mine = studio.data as Settings | null;
+  const isFlow = mine?.slug === FLOW_SLUG;
+  const allowed: Tab[] = isFlow ? ["quotes", "class", "days", "beta"] : ["quotes", "days", "settings"];
+  const tab = allowed.find((t) => t === asked) ?? "quotes";
+
   return (
     <StudioView
       tab={tab}
-      studioName={studio.data?.name ?? null}
+      studio={mine}
+      beta={tab === "beta" ? await loadBeta(supabase) : null}
       email={String(auth.claims.email ?? "")}
       quotes={quotes.data}
       files={tab === "quotes" ? await quoteFiles(supabase, (quotes.data ?? []).map((q) => q.id)) : new Map()}
@@ -70,6 +78,17 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
       days={days.error ? null : resolveDays(days.data?.days)}
     />
   );
+}
+
+/** 초대 코드와 Beta 현황. 운영자가 아니면 DB가 빈 목록을 돌려줘요 (0009) */
+async function loadBeta(supabase: Awaited<ReturnType<typeof createClient>>) {
+  const [invites, studios] = await Promise.all([
+    supabase.from("invites").select("code, memo, created_at, used_at, studio_slug").order("created_at", { ascending: false }),
+    supabase.rpc("beta_overview"),
+  ]);
+  const error = invites.error ?? studios.error;
+  if (error) console.error("[studio] Beta", error.message);
+  return error ? null : { invites: invites.data ?? [], studios: studios.data ?? [] };
 }
 
 /** 견적별 레퍼런스 파일. RLS 규칙 F, H: 내 스튜디오 것만 돌아와요. 못 불러와도 견적은 보여줘요 */

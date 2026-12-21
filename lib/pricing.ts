@@ -3,11 +3,12 @@
 // ⚠️ 여기 적힌 작업 일수(days)는 처음 값이에요. 실제로 쓰는 값은 대시보드의 "공수일" 탭에서 고쳐요 (lib/work-days.ts)
 
 import { OTHER_MAX, hasOther, isAppRequest, isEarlyStart, skippedQuestions } from "./questions";
+import { termsOf, type Terms } from "./studio";
 import { compareWithStandard, type StandardComparison } from "./wage-standard";
 
 export type CompanySize = "small" | "large";
 
-/** 일단가 (VAT 포함), 2026-12-05 확정 */
+/** FLOW STUDIO 일단가 (VAT 포함), 2026-12-05 확정. Beta 디자이너의 단가는 답변의 studio_terms에 있어요 */
 export const DAY_RATE: Record<CompanySize, number> = {
   small: 220_000, // 1인·중소기업
   large: 330_000, // 중견·대기업
@@ -184,6 +185,8 @@ export type Quote = {
   budgetMax: number | null;
   /** 작업 기간 내에는 수정 횟수 제한이 없어요. 2026-12-21 이전 견적은 2회까지였어요 */
   unlimitedRevisions: boolean;
+  /** Beta 디자이너의 견적 조건. FLOW STUDIO 견적은 null */
+  terms: Terms | null;
   /** 같은 일수를 KOSA 평균임금(인건비)으로 계산했을 때와 비교 */
   standard: StandardComparison | null;
 };
@@ -218,7 +221,7 @@ export const withScope = (a: Answers, picked: Record<string, number>): Answers =
   scope: Object.entries({ ...scopeOf(a), ...picked }).map(([id, qty]) => `${id}:${qty}`),
 });
 
-const PRICE_KEYS = ["service_types", "company_size", "pricing_version", "work_days", "scope", "deadline", "start_date", "start_early", "budget_range", "other_work"];
+const PRICE_KEYS = ["service_types", "company_size", "pricing_version", "work_days", "studio_terms", "scope", "deadline", "start_date", "start_early", "budget_range", "other_work"];
 /** 금액 계산에 필요한 답만. 이름, 연락처, 의뢰서가 브라우저로 넘어가지 않게 해요 */
 export const priceAnswers = (a: Answers): Answers =>
   Object.fromEntries(
@@ -243,9 +246,17 @@ export const BUDGET_MAX: Record<string, number | null> = {
   "모르겠어요": null,
 };
 
+/** Beta 디자이너가 설정에서 정한 포함 내용 */
+const termIncludes = (t: Terms) => [
+  ...(t.source ? ["원본 파일"] : []),
+  t.revisions ? `수정 ${t.revisions}회` : "작업 기간 내 수정 (횟수 제한 없음)",
+  ...(t.afterDays ? [`납품 후 ${t.afterDays}일까지 디자인 수정`] : []),
+];
+
 export function calculateQuote(a: Answers): Quote {
   const companySize: CompanySize = one(a, "company_size") === "large" ? "large" : "small";
-  const dayRate = DAY_RATE[companySize];
+  const terms = termsOf(a);
+  const dayRate = (terms ?? DAY_RATE)[companySize];
   // 고객이 줄인 범위. 정하지 않은 항목은 그대로 둬요
   const scope = scopeOf(a);
   const cut = (id: string, qty: number) => Math.max(0, Math.min(qty, scope[id] ?? qty));
@@ -274,8 +285,8 @@ export function calculateQuote(a: Answers): Quote {
     return qty;
   };
 
-  const includes = ["원본 파일", legacy ? "수정 2회" : "작업 기간 내 수정 (횟수 제한 없음)", legacy ? "납품 후 2주 경미 수정" : "납품 후 7일까지 디자인 수정"];
-  const excludes = ["유료 폰트·이미지 라이선스"];
+  const includes = terms ? termIncludes(terms) : ["원본 파일", legacy ? "수정 2회" : "작업 기간 내 수정 (횟수 제한 없음)", legacy ? "납품 후 2주 경미 수정" : "납품 후 7일까지 디자인 수정"];
+  const excludes = [...(terms && !terms.source ? ["원본 파일"] : []), "유료 폰트·이미지 라이선스"];
   const assumptions: string[] = [];
   const reviewReasons: string[] = [];
 
@@ -467,7 +478,8 @@ export function calculateQuote(a: Answers): Quote {
     assumptions,
     reviewReasons,
     budgetMax,
-    unlimitedRevisions: !legacy,
+    unlimitedRevisions: terms ? terms.revisions === 0 : !legacy,
+    terms,
     standard: compareWithStandard(lines, dayRate),
   };
 }

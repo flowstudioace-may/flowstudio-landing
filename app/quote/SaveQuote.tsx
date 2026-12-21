@@ -11,10 +11,13 @@ export type SaveState =
 export default function SaveQuote({
   state,
   onRetry,
+  base,
   noPrice = false,
 }: {
   state: SaveState;
   onRetry: () => void;
+  /** 견적서 주소의 앞부분 (lib/studio.ts quoteBase) */
+  base: string;
   /** 따로 견적을 드리는 의뢰는 견적서가 아니라 의뢰 내용이에요 */
   noPrice?: boolean;
 }) {
@@ -35,7 +38,7 @@ export default function SaveQuote({
     );
   }
 
-  const path = `/q/${state.id}`;
+  const path = `${base}${state.id}`;
   const copy = async () => {
     await navigator.clipboard.writeText(`${window.location.origin}${path}`);
     setCopied(true);

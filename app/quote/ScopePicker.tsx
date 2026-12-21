@@ -9,12 +9,15 @@ import { rescopeQuote } from "./actions";
 export default function ScopePicker({
   answers,
   quoteId,
+  base,
   expired = false,
 }: {
   /** 계산에 필요한 답만 (lib/pricing.ts priceAnswers) */
   answers: Answers;
   /** 저장된 견적 번호. 저장 중이면 undefined */
   quoteId?: string;
+  /** 견적서 주소의 앞부분 */
+  base: string;
   expired?: boolean;
 }) {
   const router = useRouter();
@@ -37,7 +40,7 @@ export default function ScopePicker({
     start(async () => {
       if (!quoteId) return;
       const result = await rescopeQuote(quoteId, picked).catch(() => null);
-      if (result?.ok) router.push(`/q/${result.id}`);
+      if (result?.ok) router.push(`${base}${result.id}`);
       else setError(result?.message ?? "새 견적을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");
     });
 
@@ -60,7 +63,7 @@ export default function ScopePicker({
                     checked={qty > 0}
                     disabled={forced}
                     onChange={() => change(l.id, qty > 0 ? 0 : l.qty)}
-                    className="size-5 shrink-0 accent-[#1d4ed8]"
+                    className="size-5 shrink-0 accent-accent-dark"
                   />
                   <span className={qty > 0 ? "font-medium" : "text-soft"}>{l.label}</span>
                 </label>

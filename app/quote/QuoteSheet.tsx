@@ -12,7 +12,7 @@ import {
 import { DEPOSIT_AMOUNT, depositTerms } from "@/lib/deposit";
 import { activeQuestions, answerLabel, isAppRequest } from "@/lib/questions";
 import { formatDate } from "@/lib/schedule";
-import { STUDIO_PROFILE } from "@/lib/studio";
+import { FLOW_STUDIO, quoteBase, type Studio } from "@/lib/studio";
 import {
   WAGE_SOURCE,
   type StandardComparison,
@@ -45,6 +45,10 @@ const compareRows = (unlimited: boolean): [string, string, string][] => [
   ["포함 / 미포함 / 가정 명시", "✕", "✓"],
 ];
 
+/** 착수금과 잔금 나누기 */
+const payment = (upfront: number) =>
+  [upfront > 0 && `착수금 ${upfront}% (계약 시)`, upfront < 100 && `잔금 ${100 - upfront}% (납품 시)`].filter(Boolean).join(", ");
+
 /** 괄호 설명을 뺀 짧은 작업 이름. 세 개부터는 "외 n개"로 줄여요 */
 function shortWork(labels: string[]) {
   const names = labels.map((l) => l.replace(/\s*\(.*\)$/, ""));
@@ -56,6 +60,7 @@ function shortWork(labels: string[]) {
  * 인쇄할 때는 PrintOpen이 모두 펼쳐요.
  */
 export default function QuoteSheet({
+  studio = FLOW_STUDIO,
   answers,
   issuedAt,
   paid = false,
@@ -64,6 +69,7 @@ export default function QuoteSheet({
   expired = false,
   children,
 }: {
+  studio?: Studio;
   answers: Answers;
   /** 저장된 견적서(/q/[번호])는 저장한 날을 발행일로 써요. 없으면 오늘 */
   issuedAt?: string;
@@ -87,7 +93,11 @@ export default function QuoteSheet({
   const name = String(answers.client_name ?? "");
   const deposit = paid ? depositTerms(q.total) : null;
 
-  if (q.noPrice) return <CustomNotice answers={answers} earlyStart={q.earlyStart} />;
+  const base = quoteBase(studio.slug);
+  // 답장 시간은 FLOW STUDIO의 약속이라, 다른 디자이너 견적에는 적지 않아요
+  const soon = q.terms ? "" : "1영업일 안에 ";
+
+  if (q.noPrice) return <CustomNotice studio={studio} soon={soon} answers={answers} earlyStart={q.earlyStart} />;
 
   const overBudget = q.budgetMax !== null && q.budgetMax < q.total;
   // 뺄 수 있는 게 있을 때만 범위 칸을 보여줘요
@@ -99,6 +109,13 @@ export default function QuoteSheet({
       <SectionNav items={canScope ? SECTIONS : SECTIONS_NO_SCOPE} />
 
       <section id="q-total" className={CARD}>
+        {q.terms && (
+          <div className="mb-5 flex items-center gap-3 border-b border-line pb-4">
+            {/* eslint-disable-next-line @next/next/no-img-element -- DB에 저장된 작은 그림이에요 */}
+            {studio.logo && <img src={studio.logo} alt="" className="h-9 max-w-32 object-contain object-left" />}
+            <p className="font-bold">{studio.name}</p>
+          </div>
+        )}
         <h1 className="font-semibold">{name} 님 견적서</h1>
         <p className="mt-4 text-xs text-soft">
           {needsReview ? "예상 금액" : "총액"} (VAT 포함){deposit && " · 예약금 5% 할인 적용"}
@@ -115,7 +132,7 @@ export default function QuoteSheet({
         {typeof answers.scope_from === "string" && (
           <p className="mt-1 text-xs text-soft">
             범위를 줄인 견적이에요.{" "}
-            <a href={`/q/${answers.scope_from}`} className="no-print inline-block py-2 underline underline-offset-4">
+            <a href={`${base}${answers.scope_from}`} className="no-print inline-block py-2 underline underline-offset-4">
               처음 견적 보기
             </a>
           </p>
@@ -135,7 +152,7 @@ export default function QuoteSheet({
           {q.earlySurcharge && (
             <>
               <dt className="text-soft">시작일 할증</dt>
-              <dd className="font-medium">소현 디자이너와 통화 후 확정</dd>
+              <dd className="font-medium">{studio.designer} 디자이너와 통화 후 확정</dd>
             </>
           )}
           <dt className="text-soft">유효기간</dt>
@@ -145,10 +162,10 @@ export default function QuoteSheet({
         {needsReview && (
           <p className="mt-4 rounded-xl bg-tint px-4 py-3 text-xs leading-relaxed">
             {q.earlySurcharge
-              ? "희망하신 시작일은 일정 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 소현 디자이너와 통화한 뒤 일정과 금액을 확정해요."
+              ? `희망하신 시작일은 일정 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, ${studio.designer} 디자이너와 통화한 뒤 일정과 금액을 확정해요.`
               : q.earlyStart
-                ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화한 뒤 일정을 확정해요."
-                : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
+                ? `희망하신 시작일은 일정 확인이 필요해요. ${studio.designer} 디자이너와 통화한 뒤 일정을 확정해요.`
+                : `디자이너가 확인한 뒤 ${soon}확정 견적을 보내드려요.`}
           </p>
         )}
       </section>
@@ -168,7 +185,7 @@ export default function QuoteSheet({
       {canScope && (
         <section id="q-scope" className={`${CARD} no-print`}>
           <Fold title="범위 조절하기" hint={overBudget ? "예산에 맞춰 보세요" : "항목별로 빼 보기"} open={overBudget}>
-            <ScopePicker key={quoteId} answers={priceAnswers(answers)} quoteId={quoteId} expired={expired} />
+            <ScopePicker key={quoteId} answers={priceAnswers(answers)} base={base} quoteId={quoteId} expired={expired} />
           </Fold>
         </section>
       )}
@@ -182,18 +199,21 @@ export default function QuoteSheet({
           </div>
           <h3 className="mt-5 font-semibold">지급 · 수정 조건</h3>
           <ul className="mt-1.5 space-y-1 text-soft">
-            <li>· 지급: 착수금 50% (계약 시), 잔금 50% (납품 시)</li>
+            <li>· 지급: {payment(q.terms?.upfront ?? 50)}</li>
             {deposit && <li>· 예약금 {formatWon(DEPOSIT_AMOUNT)}은 착수금에서 빼요.</li>}
             <li>
               · 수정:{" "}
-              {q.unlimitedRevisions
+              {q.terms
+                ? `${q.unlimitedRevisions ? "작업 기간 내에는 횟수 제한 없이 해 드려요." : `${q.terms.revisions}회 포함.`} 그 뒤의 수정은 범위에 따라 추가 비용을 안내해 드려요.`
+                : q.unlimitedRevisions
                 ? "작업 기간 내에는 횟수 제한 없이 해 드려요. 기간이 지나면 1회당 1일 기준으로 추가돼요."
                 : "2회 포함. 이후 1회당 1일 기준으로 추가돼요."}
             </li>
             <li>· &lsquo;가정&rsquo;이 달라지면 금액이 바뀔 수 있어요.</li>
             <li>
-              · 발행일 {fmtDate(today)}, {STUDIO_PROFILE.name}
+              · 발행일 {fmtDate(today)}, {studio.name}
             </li>
+            {studio.email && <li>· 문의: {studio.email}</li>}
           </ul>
         </Fold>
       </section>
@@ -201,7 +221,8 @@ export default function QuoteSheet({
       <section id="q-compare" className={CARD}>
         <Fold title="이 금액, 적당한가요?" hint="KOSA 인건비와 비교">
           {q.standard && <StandardBox s={q.standard} rushed={q.rush !== null} />}
-          <table className={`w-full ${q.standard ? "mt-5" : ""}`}>
+          {/* 저가 상품과의 비교는 FLOW STUDIO 작업 방식이라, 다른 디자이너 견적에는 넣지 않아요 */}
+          {!q.terms && <table className={`w-full ${q.standard ? "mt-5" : ""}`}>
             <thead>
               <tr className="border-b border-line text-left text-xs text-soft">
                 <th className="py-2 font-normal">항목</th>
@@ -218,7 +239,7 @@ export default function QuoteSheet({
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table>}
         </Fold>
       </section>
     </article>
@@ -262,7 +283,7 @@ function ItemTable({ q }: { q: Quote }) {
 }
 
 /** 앱 의뢰에 금액 대신 보여주는 안내. 함께 고른 다른 작업의 금액도 보여주지 않아요 */
-function CustomNotice({ answers, earlyStart }: { answers: Answers; earlyStart: boolean }) {
+function CustomNotice({ studio, soon, answers, earlyStart }: { studio: Studio; soon: string; answers: Answers; earlyStart: boolean }) {
   const isApp = isAppRequest(answers);
   const rows = activeQuestions(answers).filter((x) => ["service_types", "other_work", "start_date", "deadline", "budget_range"].includes(x.id) && answers[x.id]);
   return (
@@ -281,8 +302,8 @@ function CustomNotice({ answers, earlyStart }: { answers: Answers; earlyStart: b
       </dl>
       <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
         {earlyStart
-          ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화하면서 범위와 일정을 함께 정할게요."
-          : `디자이너가 의뢰 내용을 읽고 1영업일 안에 이메일로 연락드려요. ${isApp ? "화면 수와 필요한 기능을" : "작업 범위를"} 함께 정한 뒤 금액을 알려드릴게요.`}
+          ? `희망하신 시작일은 일정 확인이 필요해요. ${studio.designer} 디자이너와 통화하면서 범위와 일정을 함께 정할게요.`
+          : `디자이너가 의뢰 내용을 읽고 ${soon}이메일로 연락드려요. ${isApp ? "화면 수와 필요한 기능을" : "작업 범위를"} 함께 정한 뒤 금액을 알려드릴게요.`}
       </p>
     </article>
   );

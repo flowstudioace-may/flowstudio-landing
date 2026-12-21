@@ -1,11 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { DAY_RATE, WORK_GROUPS, formatWon, isWorkDay, type WorkDays } from "@/lib/pricing";
+import { WORK_GROUPS, formatWon, isWorkDay, type WorkDays } from "@/lib/pricing";
 import { saveWorkDays, type DaysState } from "./actions";
 
 /** 작업별 공수일 고치기. 금액은 공수일 × 하루 단가로 바로 보여줘요 */
-export default function WorkDaysForm({ days }: { days: WorkDays }) {
+export default function WorkDaysForm({ days, rates }: { days: WorkDays; rates: { small: number; large: number } }) {
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(Object.entries(days).map(([id, v]) => [id, String(v)])),
   );
@@ -56,7 +56,7 @@ export default function WorkDaysForm({ days }: { days: WorkDays }) {
                         ? "100 이하 숫자, 소수는 한 자리까지 적어 주세요"
                         : percent
                           ? "웹 디자인 공수일 기준"
-                          : `${formatWon(Math.round(Number(v) * DAY_RATE.small))} / ${formatWon(Math.round(Number(v) * DAY_RATE.large))}`}
+                          : `${formatWon(Math.round(Number(v) * rates.small))} / ${formatWon(Math.round(Number(v) * rates.large))}`}
                     </span>
                   </li>
                 );
@@ -66,7 +66,7 @@ export default function WorkDaysForm({ days }: { days: WorkDays }) {
         ))}
       </div>
       <p className="mt-3 text-sm text-soft">
-        금액은 1인·중소기업({formatWon(DAY_RATE.small)}) / 중견·대기업({formatWon(DAY_RATE.large)}) 하루 단가로 계산했어요. VAT 포함이에요.
+        금액은 1인·중소기업({formatWon(rates.small)}) / 중견·대기업({formatWon(rates.large)}) 하루 단가로 계산했어요. VAT 포함이에요.
       </p>
       <div className="sticky bottom-0 mt-4 flex flex-wrap items-center justify-end gap-4 border-t border-line bg-background py-4">
         <p role="status" className={state.ok || edited ? "text-soft" : "text-danger"}>

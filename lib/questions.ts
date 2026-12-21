@@ -4,6 +4,7 @@
 
 import type { Answers } from "./pricing";
 import { BOOKED_UNTIL, formatDate } from "./schedule";
+import { termsOf } from "./studio";
 
 export type Option = {
   value: string;
@@ -48,7 +49,7 @@ const has = (a: Answers, key: string, value: string) => {
  * 저장할 때 서버가 start_early를 적어 둬서, 나중에 마감 날짜를 바꿔도 예전 견적은 그대로예요.
  */
 export const isEarlyStart = (a: Answers) =>
-  a.start_early !== undefined ? a.start_early === "yes" : Boolean(a.start_date) && String(a.start_date) <= BOOKED_UNTIL;
+  a.start_early !== undefined ? a.start_early === "yes" : Boolean(a.start_date) && String(a.start_date) <= (termsOf(a)?.bookedUntil ?? BOOKED_UNTIL);
 
 /** 앱 작업이 들어 있는지. 단가표에 앱이 없어서 금액을 보여주지 않고 따로 견적을 드려요 */
 export const isAppRequest = (a: Answers) => has(a, "service_types", "app");
