@@ -1,5 +1,5 @@
 // 예약금 규칙 [S8]. 화면과 서버가 같은 규칙을 써요.
-import { VALID_DAYS } from "./pricing";
+import { VALID_DAYS, type Quote } from "./pricing";
 
 /** 예약금 (원) */
 export const DEPOSIT_AMOUNT = 100_000;
@@ -22,6 +22,9 @@ export function depositTerms(total: number): DepositTerms | null {
   if (discountedTotal <= DEPOSIT_AMOUNT) return null;
   return { discountedTotal, saved, rest: discountedTotal - DEPOSIT_AMOUNT };
 }
+
+/** 통화한 뒤 할증을 정하는 견적은 금액이 아직 확정되지 않아서 예약금을 받지 않아요 */
+export const quoteDepositTerms = (q: Quote) => (q.earlyStart ? null : depositTerms(q.total));
 
 /** [가정] 예약금 할인은 견적 유효기간 안에만 받을 수 있어요 */
 export function isQuoteExpired(issuedAt: string, now = Date.now()) {

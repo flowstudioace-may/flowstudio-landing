@@ -2,14 +2,17 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
-import { depositTerms } from "@/lib/deposit";
+import { quoteDepositTerms } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
 import { QUESTIONS, activeQuestions, answerLabel, skippedQuestions, type Question } from "@/lib/questions";
+import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
 import type { TossPublic } from "@/lib/toss";
 import DepositBox from "./DepositBox";
+import PhotoPicker, { type Photo } from "./PhotoPicker";
 import QuoteSheet from "./QuoteSheet";
 import SaveQuote, { type SaveState } from "./SaveQuote";
-import { fillFromReply, fillFromRfp, saveQuote } from "./actions";
+import StartDatePicker from "./StartDatePicker";
+import { fillFromReply, fillFromRfp, saveQuote, startPdfUpload, uploadPhoto } from "./actions";
 
 const GREETING =
   "안녕하세요, 소현 designer예요. 의뢰서를 붙여넣거나 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.";
@@ -26,6 +29,28 @@ const NO_RFP: Rfp = { status: "none", more: "none", filled: [], count: 0 };
 
 type Phase = "chat" | "quote";
 
+/** 사진 올리기. left는 아직 못 올린 사진의 번호 */
+type PhotoSave = { status: "none" | "uploading" | "done" | "failed"; left: number[] };
+const NO_PHOTO_SAVE: PhotoSave = { status: "none", left: [] };
+
+/** 사진은 우리 서버로, PDF는 커서 보관함으로 바로 올려요 */
+async function sendFile(quoteId: string, position: number, file: Photo): Promise<boolean> {
+  if (file.kind === "jpg") {
+    const form = new FormData();
+    form.set("photo", file.blob, "photo.jpg");
+    return uploadPhoto(quoteId, position, form);
+  }
+  const slot = await startPdfUpload(quoteId, position);
+  if (!slot.ok) return false;
+  if (!slot.token) return true;
+  // PDF를 올리는 고객만 이 코드를 내려받아요
+  const { createPublicClient } = await import("@/lib/supabase/public");
+  const { error } = await createPublicClient()
+    .storage.from(PHOTO_BUCKET)
+    .uploadToSignedUrl(slot.path, slot.token, file.blob, { contentType: "application/pdf" });
+  return !error;
+}
+
 export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   const [answers, setAnswers] = useState<Answers>(NEW_ANSWERS);
   // AI가 확인할 점을 찾았는지. 답변과 따로 둬서, 답을 고치면 새로 검토해요
@@ -35,6 +60,8 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
   const rfpRun = useRef(0);
   const [phase, setPhase] = useState<Phase>("chat");
   const [save, setSave] = useState<SaveState>({ kind: "saving" });
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [photoSave, setPhotoSave] = useState<PhotoSave>(NO_PHOTO_SAVE);
   // 마지막으로 저장한 답변. 답을 안 바꾸고 다시 확인하면 같은 링크를 그대로 써요.
   const lastSaved = useRef<{ key: string; id: string; aiFlagged: boolean } | null>(null);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -115,22 +142,40 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     });
   };
 
+  // 견적이 저장된 뒤 사진을 한 장씩 올려요. 실패해도 견적은 그대로예요
+  const uploadPhotos = async (quoteId: string, positions: number[]) => {
+    if (positions.length === 0) return setPhotoSave(NO_PHOTO_SAVE);
+    setPhotoSave({ status: "uploading", left: positions });
+    const left: number[] = [];
+    for (const position of positions) {
+      const ok = await sendFile(quoteId, position, photos[position - 1]).catch(() => false);
+      if (!ok) left.push(position);
+    }
+    setPhotoSave({ status: left.length > 0 ? "failed" : "done", left });
+  };
+
   // [S6] "맞아요"를 누르면 견적서를 보여주면서 저장해요
   const confirmAndSave = async () => {
     setPhase("quote");
-    const key = JSON.stringify(answers);
+    // 사진이 바뀌어도 새 견적으로 저장해요
+    const key = JSON.stringify([answers, photos.map((p) => p.id)]);
     if (lastSaved.current?.key === key) {
       setAiFlagged(lastSaved.current.aiFlagged);
       setSave({ kind: "saved", id: lastSaved.current.id });
       return;
     }
     setAiFlagged(false);
+    setPhotoSave(NO_PHOTO_SAVE);
     setSave({ kind: "saving" });
-    const result = await saveQuote(answers);
+    const result = await saveQuote(answers).catch(() => ({
+      ok: false as const,
+      message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
+    }));
     if (result.ok) {
       lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged };
       setAiFlagged(result.aiFlagged);
       setSave({ kind: "saved", id: result.id });
+      await uploadPhotos(result.id, photos.map((_, i) => i + 1));
     } else {
       setSave({ kind: "error", message: result.message });
     }
@@ -141,11 +186,13 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
     setRfp(NO_RFP);
     setAnswers(NEW_ANSWERS);
     setHelps({});
+    photos.forEach((p) => URL.revokeObjectURL(p.url));
+    setPhotos([]);
     setPhase("chat");
   };
 
   if (phase === "quote") {
-    const terms = depositTerms(calculateQuote(answers).total);
+    const terms = quoteDepositTerms(calculateQuote(answers));
     return (
       <div className="mx-auto w-full max-w-3xl px-4 py-8">
         <QuoteSheet answers={answers} aiFlagged={aiFlagged}>
@@ -155,6 +202,20 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
         </QuoteSheet>
         <div className="mt-4">
           <SaveQuote state={save} onRetry={confirmAndSave} />
+          {save.kind === "saved" && photoSave.status !== "none" && (
+            <p role="status" className="no-print px-5 text-sm text-soft">
+              {photoSave.status === "uploading" && "레퍼런스 파일을 올리는 중이에요. 창을 닫지 말아 주세요."}
+              {photoSave.status === "done" && `레퍼런스를 디자이너에게 보냈어요. (${countFiles(photos)})`}
+              {photoSave.status === "failed" && (
+                <>
+                  파일 {photoSave.left.length}개를 올리지 못했어요.{" "}
+                  <button onClick={() => uploadPhotos(save.id, photoSave.left)} className="underline underline-offset-4">
+                    다시 올리기
+                  </button>
+                </>
+              )}
+            </p>
+          )}
         </div>
         <div className="no-print mt-6 flex flex-wrap gap-3">
           <button
@@ -218,7 +279,7 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
               </Bot>
               {helps[q.id] && <Bot>{helps[q.id]}</Bot>}
               {answered && (
-                <User onEdit={reading ? undefined : () => edit(q)}>{answerLabel(q, answers[q.id])}</User>
+                <User onEdit={reading ? undefined : () => edit(q)}>{labelWithPhotos(q, answers, photos)}</User>
               )}
               {q.id === "request_note" && answered && rfp.status !== "none" && <Bot>{rfpMessage(rfp)}</Bot>}
               {q.id === "rfp_more" && answered && rfp.more !== "none" && <Bot>{MORE_MESSAGE[rfp.more]}</Bot>}
@@ -226,6 +287,8 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
                 <AnswerInput
                   key={q.id}
                   question={q}
+                  photos={photos}
+                  onPhotos={setPhotos}
                   onAnswer={(v) => answer(q, v)}
                   onHelp={(text) => setHelps((prev) => ({ ...prev, [q.id]: text }))}
                   onStoryRetry={() => setHelps((prev) => ({ ...prev, [q.id]: STORY_RETRY }))}
@@ -238,12 +301,18 @@ export default function QuoteChat({ toss }: { toss: TossPublic | null }) {
         })}
 
         {!current && !reading && (
-          <Summary answers={answers} questions={questions} onEdit={rfp.status === "done" ? edit : undefined} onConfirm={confirmAndSave} />
+          <Summary answers={answers} questions={questions} photos={photos} onPhotos={setPhotos} onEdit={rfp.status === "done" ? edit : undefined} onConfirm={confirmAndSave} />
         )}
         <div ref={bottomRef} />
       </div>
     </div>
   );
+}
+
+/** 레퍼런스 답에는 사진과 PDF 수도 함께 보여줘요 */
+function labelWithPhotos(q: Question, answers: Answers, photos: Photo[]) {
+  if (!q.photos || photos.length === 0) return answerLabel(q, answers[q.id]);
+  return [answers[q.id], countFiles(photos)].filter(Boolean).join(", ");
 }
 
 function rfpMessage(rfp: Rfp) {
@@ -340,6 +409,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function AnswerInput({
   question: q,
+  photos,
+  onPhotos,
   onAnswer,
   onHelp,
   onStoryRetry,
@@ -347,6 +418,8 @@ function AnswerInput({
   onStoryUnclear,
 }: {
   question: Question;
+  photos: Photo[];
+  onPhotos: (photos: Photo[]) => void;
   onAnswer: (v: string | string[]) => void;
   onHelp: (text: string) => void;
   onStoryRetry: () => void;
@@ -356,6 +429,8 @@ function AnswerInput({
   const [text, setText] = useState("");
   const [picked, setPicked] = useState<string[]>([]);
   const [error, setError] = useState("");
+
+  if (q.type === "date") return <StartDatePicker skipLabel={q.skipLabel} onAnswer={onAnswer} />;
 
   if (q.type === "single") {
     return (
@@ -399,12 +474,13 @@ function AnswerInput({
 
   const submit = () => {
     const v = text.trim();
-    if (!v) return setError("내용을 적어 주세요.");
+    if (!v && !(q.photos && photos.length > 0)) return setError(q.photos ? "파일을 올리거나 내용을 적어 주세요." : "내용을 적어 주세요.");
     if (q.maxLength && v.length > q.maxLength) {
       const n = (x: number) => x.toLocaleString("ko-KR");
       return setError(`${n(q.maxLength)}자까지 읽을 수 있어요. 지금은 ${n(v.length)}자예요. 작업 범위와 일정 부분만 남겨 주세요.`);
     }
     if (q.type === "email" && !EMAIL_RE.test(v)) return setError("이메일 형식을 확인해 주세요.");
+    if (q.type === "tel" && v.replace(/\D/g, "").length < 9) return setError("전화번호를 확인해 주세요.");
     // 브랜드 소개가 너무 짧으면 한 번만 다시 묻고, 그래도 짧으면 받은 그대로 저장 (06 문서 3-6)
     if (q.id === "brand_story" && v.length < 10) {
       if (!storyRetried) {
@@ -419,6 +495,11 @@ function AnswerInput({
 
   return (
     <div className="flex flex-col items-end gap-2">
+      {q.photos && (
+        <div className="w-full max-w-md pb-1">
+          <PhotoPicker photos={photos} onChange={onPhotos} />
+        </div>
+      )}
       <form
         noValidate
         onSubmit={(e) => {
@@ -442,8 +523,8 @@ function AnswerInput({
           />
         ) : (
           <input
-            autoFocus
-            type={q.type === "email" ? "email" : "text"}
+            autoFocus={!q.photos}
+            type={q.type === "email" || q.type === "tel" ? q.type : "text"}
             value={text}
             onChange={(e) => {
               setText(e.target.value);
@@ -467,7 +548,7 @@ function AnswerInput({
           </a>
         </p>
       )}
-      {q.skipLabel && (
+      {q.skipLabel && !(q.photos && photos.length > 0) && (
         <button onClick={() => onAnswer("")} className="min-h-11 px-2 text-sm text-soft underline underline-offset-4 hover:text-foreground">
           {q.skipLabel}
         </button>
@@ -504,11 +585,15 @@ function Chip({
 function Summary({
   answers,
   questions,
+  photos,
+  onPhotos,
   onEdit,
   onConfirm,
 }: {
   answers: Answers;
   questions: Question[];
+  photos: Photo[];
+  onPhotos: (photos: Photo[]) => void;
   /** 의뢰서로 채웠을 때는 요약에서 바로 고쳐요 */
   onEdit?: (q: Question) => void;
   onConfirm: () => void;
@@ -525,8 +610,10 @@ function Summary({
               <div key={q.id} className="contents">
                 <dt className="text-soft">{q.summaryLabel}</dt>
                 <dd className="flex items-start justify-between gap-3">
-                  <span className={q.id in answers ? "min-w-0 break-words" : "text-soft"}>
-                    {q.id in answers ? answerLabel(q, answers[q.id]) : "디자이너와 정할게요"}
+                  <span className={q.id in answers || (q.photos && photos.length > 0) ? "min-w-0 break-words" : "text-soft"}>
+                    {q.id in answers || (q.photos && photos.length > 0)
+                      ? labelWithPhotos(q, answers, photos)
+                      : "디자이너와 정할게요"}
                   </span>
                   {onEdit && (
                     <button
@@ -541,6 +628,15 @@ function Summary({
               </div>
             ))}
         </dl>
+        {/* 의뢰서로 채우면 레퍼런스 질문이 안 나와서, 사진은 여기서 받아요 */}
+        {onEdit && (
+          <div className="mt-5 border-t border-line pt-4">
+            <p className="mb-3 text-base">
+              레퍼런스 사진·PDF <span className="text-sm text-soft">(없으면 넘어가도 돼요)</span>
+            </p>
+            <PhotoPicker photos={photos} onChange={onPhotos} />
+          </div>
+        )}
       </div>
       <button
         onClick={onConfirm}

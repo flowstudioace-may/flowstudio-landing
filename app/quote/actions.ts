@@ -2,9 +2,12 @@
 
 import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
+import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
 import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
+import { isEarlyStart } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
-import { createPublicClient } from "@/lib/supabase/public";
+import { isStartDate } from "@/lib/schedule";
+import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
 
 export type SaveResult = { ok: true; id: string; aiFlagged: boolean } | { ok: false; message: string };
 
@@ -33,6 +36,14 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   // 버전과 AI 검토 결과는 서버가 정해요 (화면에서 보낸 값은 버려요)
   const answers: Answers = { ...input, pricing_version: PRICING_VERSION };
   delete answers.ai_review;
+  delete answers.start_early;
+  if (answers.start_date && !isStartDate(String(answers.start_date))) {
+    return { ok: false, message: "시작 희망일을 다시 골라 주세요." };
+  }
+  const early = isEarlyStart(answers);
+  answers.start_early = early ? "yes" : "no";
+  // 전화번호는 통화가 필요할 때만 저장해요
+  if (!early) delete answers.phone;
 
   const name = String(answers.client_name ?? "").trim();
   const email = String(answers.email ?? "").trim();
@@ -68,4 +79,65 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   }
   // 확인할 점의 내용은 견적함에서만 보여줘서, 화면에는 있는지만 알려요
   return { ok: true, id, aiFlagged: aiReview.length > 0 };
+}
+
+/**
+ * 레퍼런스 사진 1장 저장. 브라우저에서 줄인 JPG만 받아요.
+ * 표에 자리를 먼저 적고 그 자리에 파일을 올려요. 규칙은 DB가 한 번 더 확인해요 (0003_quote_photos.sql).
+ * 중간에 끊기면 같은 사진으로 다시 불러도 돼요.
+ */
+export async function uploadPhoto(quoteId: string, position: number, form: FormData): Promise<boolean> {
+  const file = form.get("photo");
+  if (typeof quoteId !== "string" || !isQuoteId(quoteId)) return false;
+  if (!Number.isInteger(position) || position < 1 || position > PHOTO_MAX) return false;
+  if (!(file instanceof Blob) || file.size === 0 || file.size > PHOTO_BYTES) return false;
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  // 이름만 바꾼 다른 파일을 막아요. JPG는 늘 이 세 바이트로 시작해요
+  if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return false;
+
+  const supabase = createPublicClient(quoteId);
+  const { error: rowError } = await supabase.from("quote_photos").insert({ quote_id: quoteId, position });
+  // 23505: 다시 시도라서 자리가 이미 적혀 있음
+  if (rowError && rowError.code !== "23505") {
+    console.error("[uploadPhoto] 표", rowError.message);
+    return false;
+  }
+  const { error } = await supabase.storage
+    .from(PHOTO_BUCKET)
+    .upload(photoPath(quoteId, position, "jpg"), bytes, { contentType: "image/jpeg" });
+  if (error && !/already exists/i.test(error.message)) {
+    console.error("[uploadPhoto] 파일", error.message);
+    return false;
+  }
+  return true;
+}
+
+/**
+ * PDF 1개를 올릴 자리 만들기. PDF는 커서 우리 서버를 거치지 않고, 브라우저가 보관함에 바로 올려요.
+ * 여기서는 표에 자리를 적고 그 자리에만 쓸 수 있는 1회용 허가(token)를 줘요.
+ * 크기와 형식은 보관함이 확인해요 (0004_quote_pdf.sql).
+ */
+export async function startPdfUpload(
+  quoteId: string,
+  position: number,
+): Promise<{ ok: false } | { ok: true; path: string; token: string | null }> {
+  if (typeof quoteId !== "string" || !isQuoteId(quoteId)) return { ok: false };
+  if (!Number.isInteger(position) || position < 1 || position > PHOTO_MAX) return { ok: false };
+
+  const supabase = createPublicClient(quoteId);
+  const { error: rowError } = await supabase.from("quote_photos").insert({ quote_id: quoteId, position, kind: "pdf" });
+  // 23505: 다시 시도라서 자리가 이미 적혀 있음
+  if (rowError && rowError.code !== "23505") {
+    console.error("[startPdfUpload] 표", rowError.message);
+    return { ok: false };
+  }
+  const path = photoPath(quoteId, position, "pdf");
+  const { data, error } = await supabase.storage.from(PHOTO_BUCKET).createSignedUploadUrl(path);
+  if (error) {
+    // 파일이 이미 올라가 있으면 더 할 일이 없어요
+    if (/already exists/i.test(error.message)) return { ok: true, path, token: null };
+    console.error("[startPdfUpload] 허가", error.message);
+    return { ok: false };
+  }
+  return { ok: true, path, token: data.token };
 }

@@ -2,7 +2,7 @@
 // 근거 문서: docs/05_pricing-and-slots.md
 // ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
 
-import { skippedQuestions } from "./questions";
+import { isEarlyStart, skippedQuestions } from "./questions";
 import { STUDIO_PROFILE } from "./studio";
 import { compareWithStandard, type DesignField, type StandardComparison } from "./wage-standard";
 
@@ -87,7 +87,7 @@ export const RATIO_OPTIONS = {
   web_i18n: { label: "다국어 버전 추가 (번역문은 고객 제공)", ratio: 0.3 },
 } as const;
 
-/** 급행 할증 */
+/** 급행 할증. 초급행은 2026-12-21에 없앴고, 그 전에 보낸 견적을 다시 계산할 때만 써요 */
 export const RUSH = {
   rush_2w: { label: "급행 할증 (2주 미만)", rate: 0.3 },
   rush_1w: { label: "초급행 할증 (1주 미만)", rate: 0.5 },
@@ -114,6 +114,8 @@ export type Quote = {
   totalDays: number;
   subtotal: number;
   rush: { label: string; amount: number } | null;
+  /** 이미 찬 기간에 시작하고 싶어 함. 할증은 total에 없고, 통화한 뒤 정해요 */
+  earlyStart: boolean;
   total: number;
   /** 범위를 줄인 안 (기본 패키지만) */
   alternative: { total: number; totalDays: number } | null;
@@ -306,8 +308,9 @@ export function calculateQuote(a: Answers): Quote {
   const totalDays = lines.reduce((s, l) => s + (l.days ?? 0), 0);
   const subtotal = totalDays * dayRate;
 
-  // 급행 할증
-  const deadline = one(a, "deadline");
+  // 급행 할증. 이미 찬 기간에 시작하면 할증을 통화로 정하니까, 여기서 두 번 붙이지 않아요
+  const earlyStart = isEarlyStart(a);
+  const deadline = earlyStart ? undefined : one(a, "deadline");
   let rush: Quote["rush"] = null;
   if (deadline === "1w") {
     rush = { label: RUSH.rush_1w.label, amount: subtotal * RUSH.rush_1w.rate };
@@ -326,6 +329,7 @@ export function calculateQuote(a: Answers): Quote {
       ? { total: roundWon(baseDays * dayRate * (1 + rushRate)), totalDays: baseDays }
       : null;
 
+  if (earlyStart) reviewReasons.push("이미 찬 기간에 시작을 원해요. 전화로 일정과 할증 금액을 정해 주세요");
   if (total > AUTO_SEND_LIMIT) reviewReasons.push("금액이 커서 디자이너가 한 번 더 확인해요");
   if (a.brand_story_unclear === "yes") reviewReasons.push("브랜드 설명을 디자이너가 다시 여쭤볼 수 있어요");
   if (one(a, "company_size") === "unknown") reviewReasons.push("회사 규모를 디자이너가 확인해요");
@@ -347,6 +351,7 @@ export function calculateQuote(a: Answers): Quote {
     totalDays,
     subtotal,
     rush,
+    earlyStart,
     total,
     alternative,
     includes,

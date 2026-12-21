@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { calculateQuote, formatWon, type Answers } from "@/lib/pricing";
+import { PHOTO_BUCKET, countFiles, type PhotoKind } from "@/lib/photos";
+import { QUESTIONS, answerLabel } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
 
@@ -11,6 +13,11 @@ export const metadata: Metadata = {
   title: "견적함",
   robots: { index: false, follow: false },
 };
+
+/** 사진 주소는 1시간만 열려요. 지나면 새로고침해요 */
+const PHOTO_URL_SECONDS = 60 * 60;
+/** 의뢰 내용에 함께 보여줄 답 */
+const DETAIL_IDS = ["start_date", "phone", "references"];
 
 const SERVICE_LABEL: Record<string, string> = {
   branding: "브랜딩",
@@ -52,6 +59,28 @@ async function Inbox() {
     .limit(100);
 
   if (error) console.error("[studio]", error.message);
+
+  // RLS 규칙 F, H: 내 스튜디오 사진만 돌아와요. 못 불러와도 견적은 보여줘요
+  const photos = new Map<string, { url: string; kind: PhotoKind }[]>();
+  if (quotes && quotes.length > 0) {
+    const { data: rows, error: photoError } = await supabase
+      .from("quote_photos")
+      .select("quote_id, path")
+      .in("quote_id", quotes.map((q) => q.id))
+      .order("position");
+    if (photoError) console.error("[studio] 사진", photoError.message);
+    if (rows && rows.length > 0) {
+      const { data: signed } = await supabase.storage
+        .from(PHOTO_BUCKET)
+        .createSignedUrls(rows.map((r) => r.path), PHOTO_URL_SECONDS);
+      const urls = new Map((signed ?? []).filter((s) => s.signedUrl).map((s) => [s.path, s.signedUrl]));
+      for (const r of rows) {
+        const url = urls.get(r.path);
+        const kind = r.path.endsWith(".pdf") ? "pdf" : "jpg";
+        if (url) photos.set(r.quote_id, [...(photos.get(r.quote_id) ?? []), { url, kind }]);
+      }
+    }
+  }
 
   return (
     <>
@@ -99,6 +128,8 @@ async function Inbox() {
                   .join(", ");
                 const { request_note, rfp_more } = q.answers as Record<string, unknown>;
                 const note = [request_note, rfp_more && `[추가 답변]\n${rfp_more}`].filter(Boolean).join("\n\n");
+                const details = QUESTIONS.filter((x) => DETAIL_IDS.includes(x.id) && (q.answers as Answers)[x.id]);
+                const pics = photos.get(q.id) ?? [];
                 const { reviewReasons } = calculateQuote(q.answers as Answers);
                 return (
                   <tr key={q.id} className="border-b border-line">
@@ -122,6 +153,38 @@ async function Inbox() {
                               <li key={r}>· {r}</li>
                             ))}
                           </ul>
+                        </details>
+                      )}
+                      {(details.length > 0 || pics.length > 0) && (
+                        <details className="mt-1 text-xs text-soft">
+                          <summary className="cursor-pointer">
+                            {[...details.map((x) => x.summaryLabel), countFiles(pics)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </summary>
+                          <ul className="mt-2 max-w-md space-y-1 break-words">
+                            {details.map((x) => (
+                              <li key={x.id}>
+                                {x.summaryLabel}: {answerLabel(x, (q.answers as Answers)[x.id])}
+                              </li>
+                            ))}
+                          </ul>
+                          {pics.length > 0 && (
+                            <div className="mt-2 flex max-w-md flex-wrap gap-2">
+                              {pics.map(({ url, kind }, i) => (
+                                <a key={url} href={url} target="_blank" rel="noreferrer">
+                                  {kind === "pdf" ? (
+                                    <span className="grid size-20 place-items-center rounded-lg bg-raised text-sm font-bold">
+                                      PDF {i + 1}
+                                    </span>
+                                  ) : (
+                                    /* eslint-disable-next-line @next/next/no-img-element -- 1시간만 열리는 비공개 주소라 이미지 최적화를 거치지 않아요 */
+                                    <img src={url} alt={`레퍼런스 사진 ${i + 1}`} loading="lazy" className="size-20 rounded-lg object-cover" />
+                                  )}
+                                </a>
+                              ))}
+                            </div>
+                          )}
                         </details>
                       )}
                       {note && (

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { depositTerms, isQuoteExpired } from "@/lib/deposit";
+import { isQuoteExpired, quoteDepositTerms } from "@/lib/deposit";
 import { calculateQuote, type Answers } from "@/lib/pricing";
 import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
 import { getDepositStatus, tossPublic } from "@/lib/toss";
@@ -39,7 +39,7 @@ export default async function SavedQuotePage({
 
   // [S8] 예약금: 키가 있고, 유효기간 안이고, 아직 안 냈을 때만 결제 버튼을 보여줘요
   const toss = tossPublic();
-  const terms = depositTerms(calculateQuote(data.answers as Answers).total);
+  const terms = quoteDepositTerms(calculateQuote(data.answers as Answers));
   const status = toss && terms ? await getDepositStatus(id) : null;
   const expired = isQuoteExpired(data.created_at);
 

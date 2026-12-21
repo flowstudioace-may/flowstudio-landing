@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { DEPOSIT_AMOUNT, depositOrderId, depositTerms, isQuoteExpired } from "@/lib/deposit";
+import { DEPOSIT_AMOUNT, depositOrderId, isQuoteExpired, quoteDepositTerms } from "@/lib/deposit";
 import { calculateQuote, type Answers } from "@/lib/pricing";
 import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
 import { confirmDeposit } from "@/lib/toss";
@@ -26,7 +26,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     .eq("id", id)
     .maybeSingle();
   if (!data) return fail();
-  if (!depositTerms(calculateQuote(data.answers as Answers).total)) return fail();
+  if (!quoteDepositTerms(calculateQuote(data.answers as Answers))) return fail();
   if (isQuoteExpired(data.created_at)) return go(`/q/${id}?pay=expired`);
 
   return (await confirmDeposit(id, paymentKey)) ? go(`/q/${id}`) : fail();

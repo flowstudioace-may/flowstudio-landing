@@ -70,7 +70,7 @@ export async function reviewFit(answers: Answers, ip: string): Promise<string[]>
   if (!note) return [];
 
   // 이름과 이메일은 보내지 않아요
-  const skip = new Set(["client_name", "email", "request_note", "rfp_more"]);
+  const skip = new Set(["client_name", "email", "phone", "request_note", "rfp_more"]);
   const selected = Object.fromEntries(
     activeQuestions(answers)
       .filter((q) => !skip.has(q.id))

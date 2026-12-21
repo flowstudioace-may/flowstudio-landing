@@ -3,6 +3,7 @@
 // 1차 버전은 AI 없이, 정해진 순서와 버튼으로 묻는다.
 
 import type { Answers } from "./pricing";
+import { BOOKED_UNTIL, bookedUntilLabel, formatDate } from "./schedule";
 
 export type Option = {
   value: string;
@@ -14,7 +15,7 @@ export type Option = {
 export type Question = {
   id: string;
   text: string;
-  type: "single" | "multi" | "text" | "email";
+  type: "single" | "multi" | "text" | "email" | "tel" | "date";
   options?: Option[];
   placeholder?: string;
   /** 입력칸 아래에 작게 보여줄 안내 */
@@ -25,6 +26,8 @@ export type Question = {
   multiline?: boolean;
   /** 최대 글자 수 */
   maxLength?: number;
+  /** 사진과 PDF도 함께 받아요 */
+  photos?: boolean;
   /** 이 조건일 때만 묻는다 */
   when?: (a: Answers) => boolean;
   /** 요약에 보여줄 이름 */
@@ -35,6 +38,13 @@ const has = (a: Answers, key: string, value: string) => {
   const v = a[key];
   return Array.isArray(v) ? v.includes(value) : v === value;
 };
+
+/**
+ * 이미 찬 기간에 시작하고 싶은지 (할증 대상).
+ * 저장할 때 서버가 start_early를 적어 둬서, 나중에 마감 날짜를 바꿔도 예전 견적은 그대로예요.
+ */
+export const isEarlyStart = (a: Answers) =>
+  a.start_early !== undefined ? a.start_early === "yes" : Boolean(a.start_date) && String(a.start_date) <= BOOKED_UNTIL;
 
 /** 붙여넣을 수 있는 의뢰서 길이 (글자 수) */
 export const RFP_MAX = 10_000;
@@ -374,11 +384,26 @@ export const QUESTIONS: Question[] = [
 
   // ── 공통 마무리 (매니저 질문)
   {
+    id: "start_date",
+    text: "언제 시작하면 좋으세요?",
+    type: "date",
+    skipLabel: "상담하고 정할게요",
+    summaryLabel: "시작 희망일",
+  },
+  {
+    id: "phone",
+    text: `${bookedUntilLabel()}까지는 예약이 다 차서 May에게 확인이 필요해요. 할증 금액은 통화한 뒤 확정할게요. 통화할 번호를 알려주세요.`,
+    type: "tel",
+    placeholder: "010-0000-0000",
+    note: "번호는 일정과 금액을 확인할 때만 써요.",
+    when: isEarlyStart,
+    summaryLabel: "연락처",
+  },
+  {
     id: "deadline",
-    text: "언제까지 필요하세요?",
+    text: "작업을 시작하면 언제까지 필요하세요?",
     type: "single",
     options: [
-      { value: "1w", label: "1주 안" },
       { value: "2w", label: "2주 안" },
       { value: "1m", label: "한 달 안" },
       { value: "flex", label: "여유 있어요" },
@@ -412,8 +437,10 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "references",
-    text: "마음에 드는 레퍼런스가 있나요? 링크를 붙여 주셔도 좋아요.",
+    text: "마음에 드는 레퍼런스가 있나요? 사진이나 PDF를 올리거나 링크를 붙여 주세요.",
     type: "text",
+    photos: true,
+    note: "5개까지 올릴 수 있고, 디자이너만 봐요.",
     placeholder: "링크나 설명",
     skipLabel: "없어요",
     summaryLabel: "레퍼런스",
@@ -429,6 +456,7 @@ function countLabel(id: string, v: string) {
   if (id === "detail_count") return `${v}개`;
   if (id === "print_pages") return `${v}p`;
   if (id === "pkg_sku") return `${v}종`;
+  if (id === "deadline" && v === "1w") return "1주 안"; // 2026-12-21 이전 견적
   return v;
 }
 
@@ -444,6 +472,7 @@ export function answerLabel(q: Question, value: string | string[] | undefined): 
     const flat = values.join(" ").replace(/\s+/g, " ").trim();
     return flat.length > 80 ? `${flat.slice(0, 80)}… (${flat.length.toLocaleString("ko-KR")}자)` : flat;
   }
+  if (q.type === "date") return formatDate(values[0]);
   if (!q.options) return values.join(", ");
   return values.map((v) => q.options!.find((o) => o.value === v)?.label ?? countLabel(q.id, v)).join(", ");
 }

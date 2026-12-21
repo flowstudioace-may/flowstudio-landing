@@ -8,6 +8,7 @@ import {
   type Answers,
 } from "@/lib/pricing";
 import { DEPOSIT_AMOUNT, depositTerms } from "@/lib/deposit";
+import { formatDate } from "@/lib/schedule";
 import { STUDIO_PROFILE } from "@/lib/studio";
 import {
   FIELD_LABEL,
@@ -88,13 +89,27 @@ export default function QuoteSheet({
         <dd className="font-medium">{shortWork(q.lines.map((l) => l.label))}</dd>
         <dt className="text-soft">작업 기간</dt>
         <dd className="font-medium">{formatDays(q.totalDays)}</dd>
+        {answers.start_date && (
+          <>
+            <dt className="text-soft">시작 희망일</dt>
+            <dd className="font-medium">{formatDate(String(answers.start_date))}</dd>
+          </>
+        )}
+        {q.earlyStart && (
+          <>
+            <dt className="text-soft">시작일 할증</dt>
+            <dd className="font-medium">담당자와 통화 후 확정</dd>
+          </>
+        )}
         <dt className="text-soft">유효기간</dt>
         <dd className="font-medium">{fmtDate(validUntil)}까지</dd>
       </dl>
 
       {needsReview && (
         <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
-          디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요.
+          {q.earlyStart
+            ? "희망하신 시작일은 May에게 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 담당자와 통화한 뒤 일정과 금액을 확정해요."
+            : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
         </p>
       )}
 
