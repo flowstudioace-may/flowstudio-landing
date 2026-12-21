@@ -48,6 +48,7 @@
 | `answers` | 고객 답변 전체 |
 | `total` | 총액 (견적함 목록용) |
 | `needs_review` | 디자이너 확인 필요 여부 |
+| `reviewed_at` | 디자이너가 확인을 마친 시각. 비어 있으면 확인 전 (`0005_quote_reviewed.sql`) |
 | `status` | 상태 (지금은 `new`) |
 | `created_at` | 만든 시각 |
 

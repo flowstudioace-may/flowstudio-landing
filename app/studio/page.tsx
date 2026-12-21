@@ -8,6 +8,7 @@ import { PHOTO_BUCKET, countFiles, type PhotoKind } from "@/lib/photos";
 import { QUESTIONS, answerLabel } from "@/lib/questions";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
+import ReviewStatus from "./ReviewStatus";
 
 export const metadata: Metadata = {
   title: "견적함",
@@ -54,7 +55,7 @@ async function Inbox() {
   // RLS 규칙 D: 내 스튜디오 견적만 돌아와요 (조건을 안 붙여도 남의 견적은 안 와요)
   const { data: quotes, error } = await supabase
     .from("quotes")
-    .select("id, client_name, answers, total, needs_review, created_at")
+    .select("id, client_name, answers, total, needs_review, reviewed_at, created_at")
     .order("created_at", { ascending: false })
     .limit(100);
 
@@ -135,6 +136,7 @@ async function Inbox() {
                   <tr key={q.id} className="border-b border-line">
                     <td className="py-3 text-soft">
                       {new Date(q.created_at).toLocaleDateString("ko-KR", {
+                        timeZone: "Asia/Seoul",
                         month: "short",
                         day: "numeric",
                         hour: "2-digit",
@@ -198,9 +200,9 @@ async function Inbox() {
                     <td className="py-3 text-right">{formatWon(q.total)}</td>
                     <td className="py-3 text-right">
                       {q.needs_review ? (
-                        <span className="rounded-full bg-accent/15 px-2.5 py-1 text-xs">확인 필요</span>
+                        <ReviewStatus quoteId={q.id} name={q.client_name} reviewed={Boolean(q.reviewed_at)} />
                       ) : (
-                        <span className="text-xs text-soft">자동 발송 가능</span>
+                        <span className="text-xs text-soft">바로 확정 가능</span>
                       )}
                     </td>
                   </tr>
