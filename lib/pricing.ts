@@ -274,7 +274,7 @@ export function calculateQuote(a: Answers): Quote {
     return qty;
   };
 
-  const includes = ["원본 파일", legacy ? "수정 2회" : "작업 기간 내 수정 (횟수 제한 없음)", "납품 후 2주 경미 수정"];
+  const includes = ["원본 파일", legacy ? "수정 2회" : "작업 기간 내 수정 (횟수 제한 없음)", legacy ? "납품 후 2주 경미 수정" : "납품 후 7일까지 디자인 수정"];
   const excludes = ["유료 폰트·이미지 라이선스"];
   const assumptions: string[] = [];
   const reviewReasons: string[] = [];
