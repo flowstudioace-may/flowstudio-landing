@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cachedWorkDays } from "@/lib/work-days";
 import QuoteChat from "./QuoteChat";
 
 export const metadata: Metadata = {
@@ -9,10 +10,10 @@ export const metadata: Metadata = {
 // AI 적합성 검토를 기다릴 수 있게 서버 작업 시간을 넉넉히 둬요 (초)
 export const maxDuration = 30;
 
-export default function QuotePage() {
+export default async function QuotePage() {
   return (
     <main className="dark-page relative isolate flex flex-1 flex-col">
-      <QuoteChat />
+      <QuoteChat days={await cachedWorkDays()} />
     </main>
   );
 }

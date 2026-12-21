@@ -927,9 +927,8 @@ if (!reduce && nums.length) {
   new IntersectionObserver(([e]) => { if (e.isIntersecting) run(); else { cancelAnimationFrame(raf); nums.forEach(n => set(n, 0)); } }, { threshold: .6 }).observe(nums[0].closest('.stats'));
 }
 
-/* Form → Google Sheet (same Apps Script as 제작반) */
+/* 신청서는 우리 DB에 저장되고 /studio 대시보드에서 봐요 (app/api/class-apply) */
 const form = document.getElementById('form'), err = document.getElementById('err'), ok = document.getElementById('ok');
-const SHEET_URL = 'https://script.google.com/macros/s/AKfycbz7IRiCX3SFsbTuj6_STI1Cbrr_FMddMxioo6bL1W5CSf6e1zHyjCx2pDS0-Opr-HfneQ/exec';
 
 /* 수업 가능한 날짜: 여기만 고치면 신청 폼이 바뀌어요. 지난 날짜는 저절로 사라져요. */
 const OPEN_DATES = ['2026-12-26', '2026-12-27', '2027-01-02', '2027-01-03', '2027-01-09', '2027-01-10', '2027-01-16', '2027-01-17'];
@@ -956,13 +955,15 @@ form.addEventListener('submit', e => {
   err.textContent = '';
   const btn = form.querySelector('button[type=submit]');
   btn.disabled = true; btn.textContent = '보내는 중…';
-  // 시트에 날짜 칸이 따로 없어서 관심 과정 칸에 함께 적어요
+  // 페이앱 결제 기록에는 과정과 날짜를 한 줄로 남겨요
   const track = f.track.value + (picked.length ? ` / 가능 날짜: ${picked.join(', ')}` : '');
   const buyer = { name: f.name.value.trim(), tel: f.tel.value.trim(), memo: track };
   const oneDay = f.track.value.startsWith('ONE DAY');
-  const body = new URLSearchParams({ track, name: buyer.name, tel: buyer.tel });
-  fetch(SHEET_URL, { method: 'POST', mode: 'no-cors', body })
-    .then(() => {
+  const body = JSON.stringify({ course: f.track.value, name: buyer.name, phone: buyer.tel, days: picked });
+  fetch('/api/class-apply', { method: 'POST', headers: { 'content-type': 'application/json' }, body })
+    .then(res => res.json())
+    .then(res => {
+      if (!res.ok) { err.textContent = res.message; return; }
       form.reset(); syncDays(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>';
       // 결제는 원데이클래스만, 그리고 선택이에요 (4주반은 오픈 알림만 받아요)
       if (oneDay) window.FlowPay?.offer(ok, { name: '포트폴리오 웹 원데이클래스', price: 150000, note: '결제하지 않아도 신청은 접수됐어요. 날짜는 고른 날 중에서 맞춰 연락드려요. 수업 7일 전까지 전액 환불돼요.' }, buyer);

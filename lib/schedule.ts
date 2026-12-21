@@ -2,7 +2,7 @@
 
 /**
  * 이 날까지는 프로젝트가 다 차 있어요 (YYYY-MM-DD). 일정이 바뀌면 여기만 고쳐요.
- * 이 날이나 그 전에 시작하면 할증이 붙어요. 금액은 견적서에 넣지 않고, 통화한 뒤 정해요.
+ * 이 날이나 그 전에 시작하려면 통화로 일정을 확인해요. 할증은 없어요.
  */
 export const BOOKED_UNTIL = "2027-01-31";
 /** 시작일은 이만큼 앞까지 고를 수 있어요 (일) [가정] */
@@ -20,7 +20,7 @@ export function addDays(date: string, days: number) {
 /** 한국 시간으로 오늘 */
 export const todayKst = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Seoul" });
 
-/** 고를 수 있는 날짜. open은 바로 고르는 구간, early는 할증이 붙는 구간 (마감이 지났으면 없음) */
+/** 고를 수 있는 날짜. open은 바로 고르는 구간, early는 통화로 확인하는 구간 (마감이 지났으면 없음) */
 export function startRange(today = todayKst()) {
   const tomorrow = addDays(today, 1);
   const max = addDays(today, MAX_AHEAD);

@@ -109,7 +109,7 @@ export default function QuoteSheet({
             <dd className="font-medium">{formatDate(String(answers.start_date))}</dd>
           </>
         )}
-        {q.earlyStart && (
+        {q.earlySurcharge && (
           <>
             <dt className="text-soft">시작일 할증</dt>
             <dd className="font-medium">소현 디자이너와 통화 후 확정</dd>
@@ -121,9 +121,11 @@ export default function QuoteSheet({
 
       {needsReview && (
         <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
-          {q.earlyStart
+          {q.earlySurcharge
             ? "희망하신 시작일은 일정 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 소현 디자이너와 통화한 뒤 일정과 금액을 확정해요."
-            : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
+            : q.earlyStart
+              ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화한 뒤 일정을 확정해요."
+              : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
         </p>
       )}
 
@@ -164,7 +166,7 @@ export default function QuoteSheet({
         </Fold>
 
         <Fold title="이 금액, 적당한가요?">
-          {q.standard && <StandardBox s={q.standard} />}
+          {q.standard && <StandardBox s={q.standard} rushed={q.rush !== null} />}
           <table className={`w-full ${q.standard ? "mt-6" : ""}`}>
             <thead>
               <tr className="border-b border-line text-left text-soft">
@@ -191,7 +193,7 @@ export default function QuoteSheet({
 
 /**
  * 항목별 일수와 금액. reduced를 주면 "범위를 줄이면" 표가 돼요.
- * 빠지는 항목(기본 작업이 아닌 것)에 줄을 긋고, 바뀐 할증과 합계를 옆에 적어요.
+ * 빠지는 항목(기본 작업이 아닌 것)에 줄을 긋고, 바뀐 합계를 옆에 적어요.
  */
 function ItemTable({ q, reduced }: { q: Quote; reduced?: NonNullable<Quote["alternative"]> }) {
   const num = "py-2 pl-2 text-right whitespace-nowrap align-top";
@@ -313,7 +315,7 @@ function Fold({ title, hint, children }: { title: string; hint?: string; childre
 // 천 원 단위로 보여줘요
 const won1k = (n: number) => formatWon(Math.round(n / 1000) * 1000);
 
-function StandardBox({ s }: { s: StandardComparison }) {
+function StandardBox({ s, rushed }: { s: StandardComparison; rushed: boolean }) {
   const below = s.percentBelowMin > 0;
   // 막대 길이: 대가기준 최대값을 100%로
   const pct = (n: number) => `${Math.max(4, Math.min(100, (n / s.standardTotal.max) * 100))}%`;
@@ -348,7 +350,7 @@ function StandardBox({ s }: { s: StandardComparison }) {
         </div>
         <div>
           <div className="flex justify-between">
-            <span className="font-medium">이 견적 ({formatDays(s.days)}, 급행 할증 제외)</span>
+            <span className="font-medium">이 견적 ({formatDays(s.days)}{rushed && ", 급행 할증 제외"})</span>
             <span className="font-semibold">{won1k(s.myTotal)}</span>
           </div>
           <div className="mt-1 h-2.5 rounded-full bg-white">

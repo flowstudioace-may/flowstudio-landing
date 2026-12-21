@@ -1,6 +1,6 @@
 // 단가표와 견적 계산 규칙
 // 근거 문서: docs/05_pricing-and-slots.md
-// ⚠️ 작업 일수(days)는 [가정]이에요. 실제로 걸리는 날짜로 고치면 금액이 자동으로 바뀌어요.
+// ⚠️ 여기 적힌 작업 일수(days)는 처음 값이에요. 실제로 쓰는 값은 대시보드의 "공수일" 탭에서 고쳐요 (lib/work-days.ts)
 
 import { OTHER_MAX, hasOther, isAppRequest, isEarlyStart, skippedQuestions } from "./questions";
 import { STUDIO_PROFILE } from "./studio";
@@ -42,7 +42,7 @@ export const ITEMS = {
   // 공통
   extra_concept: { label: "추가 시안", days: 1.5, kind: "option" },
   // 브랜딩
-  brand_logo: { label: "로고 디자인 (시안 2안)", days: 5, kind: "base" },
+  brand_logo: { label: "로고 디자인 (시안 2안)", days: 2, kind: "base" },
   brand_bi: { label: "브랜드 세트 (로고 + 컬러 + 서체 + 기본 응용 3종)", days: 7, kind: "base" },
   brand_guide: { label: "브랜드 가이드북 (20p 내외)", days: 4, kind: "option" },
   // 브랜드 세트에 이미 색·서체 규칙이 있어서, 문서로 정리하는 일수만 더해요
@@ -79,6 +79,8 @@ export type ItemId = keyof typeof ITEMS;
 
 /** 2026-12-21 이전 견적의 작업 일수 (버전 1) */
 const LEGACY_DAYS: Partial<Record<ItemId, number>> = { brand_bi: 12, web_site: 12, web_page_add: 1.5 };
+/** 공수일을 견적에 함께 저장하기 전(work_days가 없는 견적)의 작업 일수. 로고는 2026-12-21에 5일 → 2일 */
+const UNSAVED_DAYS: Partial<Record<ItemId, number>> = { brand_logo: 5 };
 
 /** 퍼센트로 붙는 옵션: 디자인 일수 × 비율 [가정] */
 export const RATIO_OPTIONS = {
@@ -87,7 +89,60 @@ export const RATIO_OPTIONS = {
   web_i18n: { label: "다국어 버전 추가 (번역문은 고객 제공)", ratio: 0.3 },
 } as const;
 
-/** 급행 할증. 초급행은 2026-12-21에 없앴고, 그 전에 보낸 견적을 다시 계산할 때만 써요 */
+/** 작업별 공수일. RATIO_OPTIONS는 퍼센트로 적어요 (60 = 60%) */
+export type WorkDays = Record<string, number>;
+
+const DEFAULT_DAYS: WorkDays = Object.fromEntries([
+  ...Object.entries(ITEMS).flatMap(([id, item]) => (item.days === null ? [] : [[id, item.days]])),
+  ...Object.entries(RATIO_OPTIONS).map(([id, o]) => [id, Math.round(o.ratio * 100)]),
+]);
+
+/** 공수일로 쓸 수 있는 값인지. 0보다 크고 100 이하, 소수는 한 자리까지 */
+export const isWorkDay = (v: unknown) => /^\d{1,3}(\.\d)?$/.test(String(v).trim()) && Number(v) > 0 && Number(v) <= 100;
+
+/** 저장된 값에서 쓸 수 있는 것만 처음 값 위에 덮어요 */
+export function resolveDays(saved: unknown): WorkDays {
+  const s = (saved && typeof saved === "object" ? saved : {}) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(DEFAULT_DAYS).map(([id, d]) => [id, isWorkDay(s[id]) ? Number(s[id]) : d]));
+}
+
+type WorkRow = { id: string; label: string; /** 무엇 하나의 공수일인지 */ per?: string; percent?: boolean };
+const PER: Partial<Record<ItemId, string>> = {
+  extra_concept: "1안",
+  web_page_add: "1페이지",
+  detail_basic: "상품 1개",
+  detail_plan: "상품 1개",
+  detail_variant: "1곳",
+  detail_retouch: "1컷",
+  print_page_add: "1페이지",
+  pkg_sku_add: "1종",
+};
+const rowsOf = (test: RegExp): WorkRow[] =>
+  (Object.keys(ITEMS) as ItemId[])
+    .filter((id) => test.test(id) && ITEMS[id].days !== null)
+    .map((id) => ({ id, label: ITEMS[id].label, per: PER[id] }));
+
+/** 대시보드에서 고치는 순서 */
+export const WORK_GROUPS: { title: string; items: WorkRow[] }[] = [
+  { title: "브랜딩", items: rowsOf(/^(brand_|extra_concept)/) },
+  { title: "웹사이트", items: [...rowsOf(/^web_/), ...Object.entries(RATIO_OPTIONS).map(([id, o]) => ({ id, label: o.label, percent: true }))] },
+  { title: "상세페이지", items: rowsOf(/^detail_/) },
+  { title: "인쇄·패키지", items: rowsOf(/^(print_|pkg_)/) },
+];
+
+/** 견적 답변에 함께 저장하는 공수일. 나중에 공수일을 고쳐도 이 견적의 금액은 그대로예요 */
+export const withWorkDays = (a: Answers, days: WorkDays): Answers => ({ ...a, work_days: JSON.stringify(days) });
+
+function savedDays(a: Answers): WorkDays | null {
+  if (typeof a.work_days !== "string") return null;
+  try {
+    return resolveDays(JSON.parse(a.work_days));
+  } catch {
+    return null;
+  }
+}
+
+/** 할증은 2026-12-21에 모두 없앴어요. 그 전에 보낸 견적(work_days가 없는 견적)을 다시 계산할 때만 써요 */
 export const RUSH = {
   rush_2w: { label: "급행 할증 (2주 미만)", rate: 0.3 },
   rush_1w: { label: "초급행 할증 (1주 미만)", rate: 0.5 },
@@ -114,8 +169,10 @@ export type Quote = {
   totalDays: number;
   subtotal: number;
   rush: { label: string; amount: number } | null;
-  /** 이미 찬 기간에 시작하고 싶어 함. 할증은 total에 없고, 통화한 뒤 정해요 */
+  /** 이미 찬 기간에 시작하고 싶어 함. 일정은 통화한 뒤 정해요 */
   earlyStart: boolean;
+  /** 시작일 할증을 통화로 정하기로 한 예전 견적인지. 새 견적은 할증이 없어요 */
+  earlySurcharge: boolean;
   /** 단가표로 계산할 수 없는 의뢰(앱, 기타만 고른 경우). total은 고객에게 보여주지 않아요 */
   noPrice: boolean;
   total: number;
@@ -165,7 +222,10 @@ export function calculateQuote(a: Answers): Quote {
   const dayRate = DAY_RATE[companySize];
   const services = many(a, "service_types");
   const legacy = one(a, "pricing_version") !== PRICING_VERSION;
-  const daysOf = (id: ItemId): number | null => (legacy ? LEGACY_DAYS[id] : undefined) ?? ITEMS[id].days;
+  const own = savedDays(a);
+  const daysOf = (id: ItemId): number | null =>
+    own?.[id] ?? (legacy ? LEGACY_DAYS[id] : undefined) ?? UNSAVED_DAYS[id] ?? ITEMS[id].days;
+  const ratioOf = (id: keyof typeof RATIO_OPTIONS) => (own ? own[id] / 100 : RATIO_OPTIONS[id].ratio);
 
   type Raw = { id?: ItemId; label: string; qty: number; unitDays: number | null; isBase: boolean; field: DesignField };
   const raw: Raw[] = [];
@@ -222,16 +282,15 @@ export function calculateQuote(a: Answers): Quote {
     }
     const build = one(a, "web_build");
     if (build === "code" || build === "nocode") {
-      const opt = RATIO_OPTIONS[build === "code" ? "web_publish" : "web_nocode"];
-      raw.push({ label: opt.label, qty: 1, unitDays: designDays * opt.ratio, isBase: false, field });
+      const id = build === "code" ? "web_publish" : "web_nocode";
+      raw.push({ label: RATIO_OPTIONS[id].label, qty: 1, unitDays: designDays * ratioOf(id), isBase: false, field });
     } else {
       assumptions.push("디자인만 진행 (개발·구축은 별도)");
     }
     const langs = Number(one(a, "web_lang") ?? 1);
     if (one(a, "web_lang") === undefined) assumptions.push("한국어 사이트");
     if (langs > 1) {
-      const opt = RATIO_OPTIONS.web_i18n;
-      raw.push({ label: opt.label, qty: langs - 1, unitDays: designDays * opt.ratio, isBase: false, field });
+      raw.push({ label: RATIO_OPTIONS.web_i18n.label, qty: langs - 1, unitDays: designDays * ratioOf("web_i18n"), isBase: false, field });
     }
     if (one(a, "web_features") === undefined) assumptions.push("로그인·결제·게시판 같은 기능이 없는 기준");
     const features = many(a, "web_features").filter((f) => f !== "none");
@@ -322,9 +381,9 @@ export function calculateQuote(a: Answers): Quote {
   const totalDays = lines.reduce((s, l) => s + (l.days ?? 0), 0);
   const subtotal = totalDays * dayRate;
 
-  // 급행 할증. 이미 찬 기간에 시작하면 할증을 통화로 정하니까, 여기서 두 번 붙이지 않아요
+  // 급행 할증은 예전 견적에만 있어요. 새 견적에는 공수일(work_days)이 함께 저장돼서 구분할 수 있어요
   const earlyStart = isEarlyStart(a);
-  const deadline = earlyStart ? undefined : one(a, "deadline");
+  const deadline = own || earlyStart ? undefined : one(a, "deadline");
   let rush: Quote["rush"] = null;
   if (deadline === "1w") {
     rush = { label: RUSH.rush_1w.label, amount: subtotal * RUSH.rush_1w.rate };
@@ -345,7 +404,7 @@ export function calculateQuote(a: Answers): Quote {
 
   const isApp = isAppRequest(a);
   if (isApp) reviewReasons.unshift("앱 의뢰예요. 범위를 확인하고 따로 견적을 보내 주세요");
-  if (earlyStart) reviewReasons.push("이미 찬 기간에 시작을 원해요. 전화로 일정과 할증 금액을 정해 주세요");
+  if (earlyStart) reviewReasons.push("이미 찬 기간에 시작을 원해요. 전화로 일정을 정해 주세요");
   if (total > AUTO_SEND_LIMIT) reviewReasons.push("금액이 커서 디자이너가 한 번 더 확인해요");
   if (a.brand_story_unclear === "yes") reviewReasons.push("브랜드 설명을 디자이너가 다시 여쭤볼 수 있어요");
   if (one(a, "company_size") === "unknown") reviewReasons.push("회사 규모를 디자이너가 확인해요");
@@ -369,6 +428,7 @@ export function calculateQuote(a: Answers): Quote {
     subtotal,
     rush,
     earlyStart,
+    earlySurcharge: earlyStart && !own,
     noPrice: isApp || totalDays === 0,
     total,
     alternative,

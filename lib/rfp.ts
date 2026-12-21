@@ -100,7 +100,7 @@ function toAnswer(q: Question, v: unknown): string | string[] | undefined {
     if (typeof v !== "number" || !Number.isInteger(v) || v < count.min || v > count.max) return undefined;
     return String(count.toAnswer ? count.toAnswer(v) : v);
   }
-  // 예약이 찬 날은 할증이 붙어서, 고객이 달력에서 직접 고르게 해요
+  // 예약이 찬 날은 통화로 일정을 확인해야 해서, 고객이 달력에서 직접 고르게 해요
   if (q.type === "date") return typeof v === "string" && isStartDate(v) && v > BOOKED_UNTIL ? v : undefined;
   if (q.id === "other_work" && typeof v === "string" && /^(없음|없어요|필요 없음)?[.\s]*$/.test(v.trim())) return undefined;
   if (!q.options) return typeof v === "string" && v.trim() ? v.trim().slice(0, 500) : undefined;

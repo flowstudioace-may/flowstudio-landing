@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { quoteDepositTerms } from "@/lib/deposit";
-import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
+import { PRICING_VERSION, calculateQuote, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
 import { OTHER, OTHER_FROM, QUESTIONS, activeQuestions, answerLabel, skippedQuestions, withApp, withOther, type Question } from "@/lib/questions";
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
@@ -56,8 +56,10 @@ async function sendFile(quoteId: string, position: number, file: Photo): Promise
   return !error;
 }
 
-export default function QuoteChat() {
+export default function QuoteChat({ days }: { days: WorkDays }) {
   const [answers, setAnswers] = useState<Answers>(NEW_ANSWERS);
+  // 금액을 계산하는 공수일. 저장하면 서버가 쓴 값으로 맞춰요
+  const [usedDays, setUsedDays] = useState(days);
   // AI가 확인할 점을 찾았는지. 답변과 따로 둬서, 답을 고치면 새로 검토해요
   const [aiFlagged, setAiFlagged] = useState(false);
   // 저장할 때 AI가 앱 의뢰로 확인했는지
@@ -239,6 +241,7 @@ export default function QuoteChat() {
     }));
     setAppFound(result.isApp ?? false);
     if (result.ok) {
+      setUsedDays(result.days);
       lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged, isApp: result.isApp };
       setAiFlagged(result.aiFlagged);
       setSave({ kind: "saved", id: result.id });
@@ -263,7 +266,7 @@ export default function QuoteChat() {
   };
 
   if (phase === "quote") {
-    const shown = appFound ? withApp(answers) : answers;
+    const shown = withWorkDays(appFound ? withApp(answers) : answers, usedDays);
     const quote = calculateQuote(shown);
     // 의뢰 글이 앱인지 확인하기 전에는 금액을 보여주지 않아요
     if (save.kind === "saving" && answers.request_note && !quote.noPrice) {

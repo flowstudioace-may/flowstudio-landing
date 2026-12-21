@@ -4,19 +4,20 @@ import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
 import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
-import { PRICING_VERSION, calculateQuote, type Answers } from "@/lib/pricing";
-import { isEarlyStart, withApp } from "@/lib/questions";
+import { PRICING_VERSION, calculateQuote, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
+import { RFP_MAX, isEarlyStart, withApp } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
 import { isStartDate } from "@/lib/schedule";
 import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
+import { loadWorkDays } from "@/lib/work-days";
 
-/** isApp: 저장할 때 AI가 앱 의뢰로 확인했는지. 금액 대신 안내를 보여줘요 */
+/**
+ * isApp: 저장할 때 AI가 앱 의뢰로 확인했는지. 금액 대신 안내를 보여줘요
+ * days: 이 견적을 계산한 공수일
+ */
 export type SaveResult =
-  | { ok: true; id: string; aiFlagged: boolean; isApp: boolean }
+  | { ok: true; id: string; aiFlagged: boolean; isApp: boolean; days: WorkDays }
   | { ok: false; message: string; isApp?: boolean };
-
-/** 견적함에 남기는 의뢰서 길이. DB 한 칸의 크기 제한(20,000바이트)에 맞췄어요 */
-const STORED_NOTE_MAX = 4000;
 
 const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
 
@@ -41,6 +42,7 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   const answers: Answers = { ...input, pricing_version: PRICING_VERSION };
   delete answers.ai_review;
   delete answers.start_early;
+  delete answers.work_days;
   if (answers.start_date && !isStartDate(String(answers.start_date))) {
     return { ok: false, message: "시작 희망일을 다시 골라 주세요." };
   }
@@ -54,17 +56,21 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   if (!isPhone(phone)) return { ok: false, message: PHONE_ERROR };
   answers.phone = phone;
 
+  // 공수일은 서버가 읽은 값으로 계산하고 견적에 함께 남겨요
+  const days = await loadWorkDays().catch((e: Error) => console.error("[saveQuote] 공수일", e.message));
+  if (!days) return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
+
   // 의뢰 글이 있을 때만 AI가 고른 항목과 맞는지 확인해요. 실패해도 견적은 그대로 저장돼요
   const { issues: aiReview, isApp } = await reviewFit(answers, await clientIp());
   // 다른 작업을 골랐어도 의뢰 글이 앱이면 앱으로 저장해요. 고객이 고른 앱은 AI가 빼지 않아요
   if (isApp) answers.service_types = withApp(answers).service_types;
   if (aiReview.length > 0) answers.ai_review = aiReview;
 
-  // 검토가 끝나면 긴 의뢰서는 앞부분만 저장해요 (PDF에서 딸려 오는 빈 문자는 DB가 받지 못해서 지워요)
-  const note = String(answers.request_note ?? "").replaceAll("\0", "");
-  answers.request_note =
-    note.length > STORED_NOTE_MAX ? `${note.slice(0, STORED_NOTE_MAX)}\n(길어서 뒷부분은 저장하지 않았어요)` : note;
+  // 의뢰서는 그대로 저장해요 (0006_full_rfp.sql). 길이는 입력칸에서 RFP_MAX까지로 막아요.
+  // PDF에서 딸려 오는 빈 문자만 DB가 받지 못해서 지워요
+  answers.request_note = String(answers.request_note ?? "").replaceAll("\0", "").slice(0, RFP_MAX);
 
+  answers.work_days = withWorkDays({}, days).work_days;
   const quote = calculateQuote(answers);
   // 번호는 서버에서 만들어요. 그래야 저장한 뒤 따로 읽어 오지 않아도 링크를 알 수 있어요.
   const id = crypto.randomUUID();
@@ -85,7 +91,7 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
     return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.", isApp };
   }
   // 확인할 점의 내용은 견적함에서만 보여줘서, 화면에는 있는지만 알려요
-  return { ok: true, id, aiFlagged: aiReview.length > 0, isApp };
+  return { ok: true, id, aiFlagged: aiReview.length > 0, isApp, days };
 }
 
 /**

@@ -44,7 +44,7 @@ const has = (a: Answers, key: string, value: string) => {
 };
 
 /**
- * 이미 찬 기간에 시작하고 싶은지 (할증 대상).
+ * 이미 찬 기간에 시작하고 싶은지 (통화로 일정 확인).
  * 저장할 때 서버가 start_early를 적어 둬서, 나중에 마감 날짜를 바꿔도 예전 견적은 그대로예요.
  */
 export const isEarlyStart = (a: Answers) =>

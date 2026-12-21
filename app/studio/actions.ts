@@ -1,33 +1,66 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { refresh, updateTag } from "next/cache";
+import { isWorkDay, resolveDays } from "@/lib/pricing";
 import { isQuoteId } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
+import { WORK_DAYS_TAG } from "@/lib/work-days";
 
-export type ReviewState = { message: string };
+export type StatusState = { message: string };
 
-/**
- * 견적을 확인 완료로 바꾸거나 되돌려요.
- * 내 스튜디오 견적인지는 DB 규칙 I가 확인해요 (0005_quote_reviewed.sql).
- */
-export async function setReviewed(quoteId: string, done: boolean): Promise<ReviewState> {
+/** 처리한 시각을 적거나 지워요. 내 스튜디오 것인지는 DB 규칙 I, L이 확인해요 (0005, 0007) */
+async function mark(table: string, column: string, id: string, done: boolean): Promise<StatusState> {
   const failed = { message: "저장하지 못했어요. 다시 눌러 주세요." };
-  if (typeof quoteId !== "string" || !isQuoteId(quoteId)) return failed;
+  if (typeof id !== "string" || !isQuoteId(id)) return failed;
 
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims?.sub) return { message: "로그인이 끝났어요. 새로고침해서 다시 로그인해 주세요." };
 
   const { data, error } = await supabase
-    .from("quotes")
-    .update({ reviewed_at: done === true ? new Date().toISOString() : null })
-    .eq("id", quoteId)
+    .from(table)
+    .update({ [column]: done === true ? new Date().toISOString() : null })
+    .eq("id", id)
     .select("id");
   // 규칙에 막히면 오류 없이 바뀐 줄이 0개로 와요
   if (error || data.length === 0) {
-    console.error("[setReviewed]", error?.message ?? "바뀐 견적이 없음");
+    console.error("[studio]", table, error?.message ?? "바뀐 줄이 없음");
     return failed;
   }
   refresh();
   return { message: "" };
+}
+
+export type DaysState = { ok: boolean; message: string };
+
+/** 작업별 공수일 저장. 내 스튜디오 것인지는 DB 규칙 N이 확인해요 (0008) */
+export async function saveWorkDays(values: Record<string, string>): Promise<DaysState> {
+  const fail = (message: string) => ({ ok: false, message });
+  if (!values || typeof values !== "object" || !Object.values(values).every(isWorkDay)) return fail("숫자를 확인해 주세요. 0보다 크고 100 이하, 소수는 한 자리까지예요.");
+
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getClaims();
+  if (!auth?.claims?.sub) return fail("로그인이 끝났어요. 새로고침해서 다시 로그인해 주세요.");
+  const { data: studio } = await supabase.from("studios").select("slug").maybeSingle();
+  if (!studio) return fail("이 계정에 연결된 스튜디오가 없어요.");
+
+  const { error } = await supabase
+    .from("work_days")
+    .upsert({ studio_slug: studio.slug, days: resolveDays(values), updated_at: new Date().toISOString() });
+  if (error) {
+    console.error("[saveWorkDays]", error.message);
+    return fail("저장하지 못했어요. 다시 눌러 주세요.");
+  }
+  updateTag(WORK_DAYS_TAG);
+  return { ok: true, message: "저장했어요. 새 견적부터 적용돼요." };
+}
+
+/** 견적을 확인 완료로 바꾸거나 되돌려요 */
+export async function setReviewed(id: string, done: boolean) {
+  return mark("quotes", "reviewed_at", id, done);
+}
+
+/** 강의 신청을 연락 완료로 바꾸거나 되돌려요 */
+export async function setContacted(id: string, done: boolean) {
+  return mark("class_applications", "contacted_at", id, done);
 }
