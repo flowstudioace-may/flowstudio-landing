@@ -8,7 +8,7 @@ import BrandDemo from "./BrandDemo";
 // 아직 공개 전이라 메뉴, 사이트맵, 검색에 넣지 않아요 (docs/decisions.md D38)
 export const metadata: Metadata = {
   title: { absolute: "디자이너용 견적 챗봇 Beta" },
-  description: "고객이 질문에 답하면 내 단가로 계산한 견적서가 바로 나와요. 초대받은 디자이너만 쓸 수 있어요.",
+  description: "고객이 질문에 답하면 내 단가로 계산한 견적서가 바로 나와요. 지금은 무료 Beta예요.",
   robots: { index: false, follow: false },
 };
 
@@ -45,10 +45,10 @@ export default function BetaPage() {
             이름은 내 스튜디오로
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-soft">
-            고객이 질문에 답하면 내 단가로 계산한 견적서가 바로 나와요. 지금은 초대 코드를 받은 디자이너만 쓸 수 있어요.
+            고객이 질문에 답하면 내 단가로 계산한 견적서가 바로 나와요. 로고와 색도 내 것으로 바꿀 수 있어요. 지금은 무료 Beta예요.
           </p>
           <Link href="/join" className={`${CTA} mt-8`}>
-            초대 코드로 시작하기
+            무료로 시작하기
           </Link>
         </section>
 

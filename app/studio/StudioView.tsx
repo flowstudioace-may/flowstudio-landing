@@ -2,7 +2,7 @@ import Link from "next/link";
 import { DAY_RATE, type WorkDays } from "@/lib/pricing";
 import { BETA_QUOTES, FLOW_SLUG, quoteBase } from "@/lib/studio";
 import { signOut } from "../login/actions";
-import BetaPanel, { type BetaRow, type InviteRow } from "./BetaPanel";
+import BetaPanel, { type BetaRow } from "./BetaPanel";
 import CopyLink from "./CopyLink";
 import SettingsForm, { type Settings } from "./SettingsForm";
 import WorkDaysForm from "./WorkDaysForm";
@@ -29,8 +29,8 @@ export default function StudioView({
   files: Map<string, QuoteFile[]>;
   classes: ClassRow[] | null;
   days: WorkDays | null;
-  /** 초대와 Beta 현황. FLOW STUDIO만 봐요 */
-  beta: { invites: InviteRow[]; studios: BetaRow[] } | null;
+  /** Beta 링크와 현황. FLOW STUDIO만 봐요 */
+  beta: { studios: BetaRow[] } | null;
 }) {
   const isFlow = studio?.slug === FLOW_SLUG;
   const todo = {
@@ -42,7 +42,7 @@ export default function StudioView({
     isFlow && { id: "class" as const, label: "강의 신청", href: "/studio?tab=class", todo: todo.class, what: "연락 필요" },
     { id: "days" as const, label: "공수일", href: "/studio?tab=days", todo: 0, what: "" },
     studio && !isFlow && { id: "settings" as const, label: "설정", href: "/studio?tab=settings", todo: 0, what: "" },
-    isFlow && { id: "beta" as const, label: "초대", href: "/studio?tab=beta", todo: 0, what: "" },
+    isFlow && { id: "beta" as const, label: "디자이너", href: "/studio?tab=beta", todo: 0, what: "" },
   ].filter((t) => t !== null && t !== false);
   const loaded = { quotes, class: classes, days, settings: studio, beta }[tab];
   const rates = !isFlow && studio?.rate_small && studio.rate_large ? { small: studio.rate_small, large: studio.rate_large } : DAY_RATE;

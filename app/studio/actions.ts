@@ -112,33 +112,3 @@ export async function saveSettings(_prev: DaysState, form: FormData): Promise<Da
   }
   return { ok: true, message: "저장했어요. 새 견적부터 적용돼요." };
 }
-
-/** 헷갈리는 글자(I, O, 0, 1)를 뺀 초대 코드 12자리 */
-function newCode() {
-  const letters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32개라서 고르게 뽑혀요
-  return Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) => letters[b % 32]).join("");
-}
-
-/** 초대 코드 만들기. 운영자인지는 DB가 확인해요 (0009) */
-export async function createInvite(_prev: StatusState, form: FormData): Promise<StatusState> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("invites").insert({ code: newCode(), memo: String(form.get("memo") ?? "").trim().slice(0, 60) });
-  if (error) {
-    console.error("[createInvite]", error.message);
-    return { message: "초대 코드를 만들지 못했어요. 다시 눌러 주세요." };
-  }
-  refresh();
-  return { message: "" };
-}
-
-/** 아직 안 쓴 초대 코드 지우기 */
-export async function deleteInvite(code: string): Promise<StatusState> {
-  const supabase = await createClient();
-  const { data, error } = await supabase.from("invites").delete().eq("code", String(code)).select("code");
-  if (error || data.length === 0) {
-    console.error("[deleteInvite]", error?.message ?? "지운 줄이 없음");
-    return { message: "지우지 못했어요. 이미 쓴 코드일 수 있어요." };
-  }
-  refresh();
-  return { message: "" };
-}

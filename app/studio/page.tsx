@@ -80,15 +80,11 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   );
 }
 
-/** 초대 코드와 Beta 현황. 운영자가 아니면 DB가 빈 목록을 돌려줘요 (0009) */
+/** Beta 현황. 운영자가 아니면 DB가 빈 목록을 돌려줘요 (0009) */
 async function loadBeta(supabase: Awaited<ReturnType<typeof createClient>>) {
-  const [invites, studios] = await Promise.all([
-    supabase.from("invites").select("code, memo, created_at, used_at, studio_slug").order("created_at", { ascending: false }),
-    supabase.rpc("beta_overview"),
-  ]);
-  const error = invites.error ?? studios.error;
+  const { data, error } = await supabase.rpc("beta_overview");
   if (error) console.error("[studio] Beta", error.message);
-  return error ? null : { invites: invites.data ?? [], studios: studios.data ?? [] };
+  return error ? null : { studios: data ?? [] };
 }
 
 /** 견적별 레퍼런스 파일. RLS 규칙 F, H: 내 스튜디오 것만 돌아와요. 못 불러와도 견적은 보여줘요 */

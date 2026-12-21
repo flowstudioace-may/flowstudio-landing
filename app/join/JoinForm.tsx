@@ -7,16 +7,13 @@ import { join, type JoinState } from "./actions";
 
 const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-raised px-4 text-base outline-none focus:border-accent";
 
-export default function JoinForm({ code }: { code: string }) {
-  const [{ message, values: v, at }, action, pending] = useActionState<JoinState, FormData>(join, { message: "", values: { code }, at: 0 });
+export default function JoinForm() {
+  const [{ message, values: v, at }, action, pending] = useActionState<JoinState, FormData>(join, { message: "", values: {}, at: 0 });
 
   return (
     // 틀린 칸이 있어도 적은 내용이 남게, 답이 올 때마다 새로 그려요
     <form action={action} key={at} className="space-y-10">
       <Group title="계정">
-        <Field label="초대 코드">
-          <input name="code" required defaultValue={v.code} autoComplete="off" autoCapitalize="characters" className={`${INPUT} tracking-widest uppercase`} />
-        </Field>
         <Field label="이메일" note="로그인할 때 쓰고, 고객이 문의할 이메일로도 보여요. 문의 이메일은 가입 후 바꿀 수 있어요.">
           <input name="email" type="email" required defaultValue={v.email} autoComplete="email" className={INPUT} />
         </Field>

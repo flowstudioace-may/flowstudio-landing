@@ -64,7 +64,7 @@ export default function SiteHeader() {
             width={143}
             height={81}
             priority
-            className="h-8 w-auto [body:not(:has(.dark-page))_&]:invert"
+            className="h-8 w-auto site-logo"
           />
         </Link>
 

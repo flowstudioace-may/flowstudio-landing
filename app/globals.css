@@ -45,8 +45,9 @@ body {
   word-break: keep-all;
 }
 
+/* Next.js는 다른 화면으로 넘어가면 이전 화면을 display: none으로 숨겨 둬요. 그래서 숨긴 화면은 빼고 세요 */
 /* 어두운 테마: 홈·포트폴리오처럼 <main className="dark-page">가 있는 화면은 메뉴·푸터까지 어둡게 바뀌어요 */
-body:has(.dark-page) {
+body:has(.dark-page:not([style*="display: none"])) {
   --background: #07080b;
   --background-tint: #222836; /* 말풍선·상자: 선 대신 면 밝기로 구분해요 */
   --raised: #35405a; /* 누를 수 있는 면: 상자보다 한 단계 더 밝게 */
@@ -70,15 +71,20 @@ body:has(.dark-page) {
   color-scheme: light;
 }
 
+/* 로고 그림은 흰색이라 밝은 화면에서는 뒤집어요 */
+body:not(:has(.dark-page:not([style*="display: none"]))) .site-logo {
+  filter: invert(1);
+}
+
 /* Beta 디자이너의 견적 화면(/s/주소)에는 FLOW STUDIO 메뉴, 푸터, 파도 커서가 나오지 않아요 */
-body:has(.studio-page) .site-chrome {
+body:has(.studio-page:not([style*="display: none"])) .site-chrome {
   display: none;
 }
-html.wave-cursor:has(.studio-page),
-html.wave-cursor:has(.studio-page) * {
+html.wave-cursor:has(.studio-page:not([style*="display: none"])),
+html.wave-cursor:has(.studio-page:not([style*="display: none"])) * {
   cursor: auto !important;
 }
-html.wave-cursor:has(.studio-page) :is(a, button, label, summary, input[type="checkbox"]):not(:disabled) {
+html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(a, button, label, summary, input[type="checkbox"]):not(:disabled) {
   cursor: pointer !important;
 }
 
