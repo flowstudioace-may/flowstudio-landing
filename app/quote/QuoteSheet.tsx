@@ -14,9 +14,6 @@ import { activeQuestions, answerLabel, isAppRequest } from "@/lib/questions";
 import { formatDate } from "@/lib/schedule";
 import { STUDIO_PROFILE } from "@/lib/studio";
 import {
-  FIELD_LABEL,
-  GRADE_LABEL,
-  GRADE_YEARS,
   WAGE_SOURCE,
   type StandardComparison,
 } from "@/lib/wage-standard";
@@ -202,7 +199,7 @@ export default function QuoteSheet({
       </section>
 
       <section id="q-compare" className={CARD}>
-        <Fold title="이 금액, 적당한가요?" hint="공공 기준과 비교">
+        <Fold title="이 금액, 적당한가요?" hint="KOSA 인건비와 비교">
           {q.standard && <StandardBox s={q.standard} rushed={q.rush !== null} />}
           <table className={`w-full ${q.standard ? "mt-5" : ""}`}>
             <thead>
@@ -322,36 +319,28 @@ function Fold({ title, hint, open, children }: { title: string; hint?: string; o
 const won1k = (n: number) => formatWon(Math.round(n / 1000) * 1000);
 
 function StandardBox({ s, rushed }: { s: StandardComparison; rushed: boolean }) {
-  const below = s.percentBelowMin > 0;
-  // 막대 길이: 대가기준 최대값을 100%로
-  const pct = (n: number) => `${Math.max(4, Math.min(100, (n / s.standardTotal.max) * 100))}%`;
+  // 막대 길이: 둘 중 큰 금액을 100%로
+  const pct = (n: number) => `${Math.max(4, Math.min(100, (n / Math.max(s.wageTotal, s.myTotal)) * 100))}%`;
   return (
     <section className="rounded-2xl bg-tint p-4 sm:p-5">
-      <h3 className="font-semibold">공공 디자인 대가기준과 비교</h3>
+      <h3 className="font-semibold">KOSA 평균 인건비와 비교</h3>
       <p className="mt-1 text-xs text-soft">
-        디자이너 경력 {s.careerYears}년 → {GRADE_LABEL[s.grade]} ({GRADE_YEARS[s.grade]}) ·{" "}
-        {WAGE_SOURCE.publisher} {WAGE_SOURCE.appliesTo} 노임단가 · 금액은 모두 VAT 별도
+        {WAGE_SOURCE.publisher} {WAGE_SOURCE.title} · {WAGE_SOURCE.job} · {WAGE_SOURCE.appliesTo} · 금액은 모두 VAT 별도
       </p>
 
-      <dl className="mt-4 grid gap-3 sm:grid-cols-3">
-        <Stat label={`하루 인건비 (노임단가 · ${FIELD_LABEL[s.mainField]})`} value={won1k(s.dayWage)} />
-        <Stat
-          label="대가기준 하루 금액 (제경비·창작료 포함)"
-          value={`${won1k(s.dayStandard.min)} – ${won1k(s.dayStandard.max)}`}
-        />
+      <dl className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Stat label="KOSA 하루 평균 인건비" value={won1k(s.dayWage)} />
         <Stat label="이 견적의 일단가" value={formatWon(s.myDayRate)} strong />
       </dl>
 
       <div className="mt-5 space-y-2 text-xs">
         <div>
           <div className="flex justify-between text-soft">
-            <span>대가기준으로 계산 ({formatDays(s.days)})</span>
-            <span>
-              {won1k(s.standardTotal.min)} – {won1k(s.standardTotal.max)}
-            </span>
+            <span>KOSA 평균 인건비 ({formatDays(s.days)})</span>
+            <span>{won1k(s.wageTotal)}</span>
           </div>
           <div className="mt-1 h-2.5 rounded-full bg-white">
-            <div className="h-2.5 rounded-full bg-foreground/30" style={{ width: pct(s.standardTotal.max) }} />
+            <div className="h-2.5 rounded-full bg-foreground/30" style={{ width: pct(s.wageTotal) }} />
           </div>
         </div>
         <div>
@@ -365,23 +354,18 @@ function StandardBox({ s, rushed }: { s: StandardComparison; rushed: boolean }) 
         </div>
       </div>
 
-      <p className="mt-4">
-        {below ? (
-          <>
-            같은 작업을 공공 대가기준으로 계산한 최저 금액보다{" "}
-            <span className="font-semibold">약 {s.percentBelowMin}% 낮아요.</span>
-          </>
-        ) : (
-          <>공공 대가기준으로 계산한 금액 범위 안에 있어요.</>
-        )}
-      </p>
+      {/* KOSA 인건비보다 높을 때는 퍼센트 문장을 보여주지 않아요 (D34) */}
+      {s.percentBelow > 0 && (
+        <p className="mt-4">
+          같은 일수의 KOSA 평균 인건비보다 <span className="font-semibold">약 {s.percentBelow}% 낮아요.</span>
+        </p>
+      )}
 
       <p className="mt-3 text-[11px] leading-relaxed text-soft">
-        노임단가는 디자이너 인건비만 계산한 금액이에요. 공공 대가기준은 인건비에 제경비(110–120%)와
-        창작료(20–40%)를 더해 계산해요 (직접경비 제외). 등급은 경력 연차로만 정했고, 작업 종류는 브랜딩 →
-        시각(B.I), 웹 → 서비스·경험, 상세페이지·인쇄 → 시각(E.G), 패키지 → 패키지 분야로 비교했어요. 출처:{" "}
+        KOSA 평균임금에는 회사 운영비와 이윤이 들어 있지 않아요. 소프트웨어 직군 기준이라, 브랜딩·인쇄 같은
+        작업에는 참고로만 봐 주세요. 출처:{" "}
         <a href={WAGE_SOURCE.url} className="underline" target="_blank" rel="noreferrer">
-          디자인대가기준종합정보시스템
+          {WAGE_SOURCE.publisher}
         </a>
       </p>
     </section>

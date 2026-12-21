@@ -5,11 +5,8 @@
 export type StudioProfile = {
   /** 스튜디오 이름 (견적서 머리말) */
   name: string;
-  /** 디자인 실무 경력 (년). 디자이너 등급과 노임단가 비교에 써요 */
-  careerYears: number;
 };
 
 export const STUDIO_PROFILE: StudioProfile = {
   name: "FLOW STUDIO",
-  careerYears: 6,
 };

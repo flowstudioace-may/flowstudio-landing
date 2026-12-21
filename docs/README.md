@@ -16,7 +16,7 @@ Claude는 기능을 만들기 전에 이 폴더의 문서를 먼저 읽어요.
 
 | 파일 | 내용 |
 | --- | --- |
-| `05_pricing-and-slots.md` | 단가표, 공공 대가기준 비교, 챗봇이 꼭 물어야 할 질문(슬롯) |
+| `05_pricing-and-slots.md` | 단가표, KOSA 기준 비교, 챗봇이 꼭 물어야 할 질문(슬롯) |
 | `06_chatbot-conversation.md` | 견적 챗봇 대화 시나리오 |
 | `07_market-price-comparison.md` | 시세 비교 기준과 견적서 표시 규칙 |
 | `08_quote-template.md` | 견적서 템플릿 *(아직 없음)* |

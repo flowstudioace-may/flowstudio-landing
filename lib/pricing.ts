@@ -3,8 +3,7 @@
 // ⚠️ 여기 적힌 작업 일수(days)는 처음 값이에요. 실제로 쓰는 값은 대시보드의 "공수일" 탭에서 고쳐요 (lib/work-days.ts)
 
 import { OTHER_MAX, hasOther, isAppRequest, isEarlyStart, skippedQuestions } from "./questions";
-import { STUDIO_PROFILE } from "./studio";
-import { compareWithStandard, type DesignField, type StandardComparison } from "./wage-standard";
+import { compareWithStandard, type StandardComparison } from "./wage-standard";
 
 export type CompanySize = "small" | "large";
 
@@ -160,8 +159,6 @@ export type QuoteLine = {
   days: number | null; // 한 줄 전체 일수
   amount: number | null; // null이면 직접 검토
   isBase: boolean;
-  /** 공공 대가기준 비교용 디자인 분야 [가정: 작업 종류 → 분야 대응] */
-  field: DesignField;
 };
 
 export type Quote = {
@@ -187,7 +184,7 @@ export type Quote = {
   budgetMax: number | null;
   /** 작업 기간 내에는 수정 횟수 제한이 없어요. 2026-12-21 이전 견적은 2회까지였어요 */
   unlimitedRevisions: boolean;
-  /** 같은 일수를 공공 디자인 대가기준으로 계산했을 때와 비교 */
+  /** 같은 일수를 KOSA 평균임금(인건비)으로 계산했을 때와 비교 */
   standard: StandardComparison | null;
 };
 
@@ -265,16 +262,15 @@ export function calculateQuote(a: Answers): Quote {
     own?.[id] ?? (legacy ? LEGACY_DAYS[id] : undefined) ?? UNSAVED_DAYS[id] ?? ITEMS[id].days;
   const ratioOf = (id: keyof typeof RATIO_OPTIONS) => (own ? own[id] / 100 : RATIO_OPTIONS[id].ratio);
 
-  type Raw = { id: string; label: string; qty: number; unitDays: number | null; isBase: boolean; field: DesignField };
+  type Raw = { id: string; label: string; qty: number; unitDays: number | null; isBase: boolean };
   const raw: Raw[] = [];
   // 지금 계산 중인 작업의 디자인 분야 (아래 작업 종류마다 바뀜)
-  let field: DesignField = "visual_bi";
   /** 줄인 범위를 반영해 넣고, 실제로 들어간 수량을 돌려줘요 */
   const add = (id: ItemId, wanted = 1) => {
     const qty = cut(id, wanted);
     if (qty <= 0) return 0;
     const item: PriceItem = ITEMS[id];
-    raw.push({ id, label: item.label, qty, unitDays: daysOf(id), isBase: item.kind === "base", field });
+    raw.push({ id, label: item.label, qty, unitDays: daysOf(id), isBase: item.kind === "base" });
     return qty;
   };
 
@@ -285,7 +281,6 @@ export function calculateQuote(a: Answers): Quote {
 
   // 브랜딩
   if (services.includes("branding")) {
-    field = "visual_bi";
     const isSet = one(a, "brand_scope") === "bi";
     add(isSet ? "brand_bi" : "brand_logo");
     const addons = many(a, "brand_addons");
@@ -310,7 +305,6 @@ export function calculateQuote(a: Answers): Quote {
 
   // 웹
   if (services.includes("web")) {
-    field = "service";
     const isSite = one(a, "web_type") === "site";
     const baseId: ItemId = isSite ? "web_site" : "web_landing";
     add(baseId);
@@ -322,14 +316,14 @@ export function calculateQuote(a: Answers): Quote {
     const build = one(a, "web_build");
     const buildId = build === "code" ? "web_publish" : "web_nocode";
     if ((build === "code" || build === "nocode") && cut(buildId, 1)) {
-      raw.push({ id: buildId, label: RATIO_OPTIONS[buildId].label, qty: 1, unitDays: designDays * ratioOf(buildId), isBase: false, field });
+      raw.push({ id: buildId, label: RATIO_OPTIONS[buildId].label, qty: 1, unitDays: designDays * ratioOf(buildId), isBase: false });
     } else {
       assumptions.push("디자인만 진행 (개발·구축은 별도)");
     }
     const langs = cut("web_i18n", Number(one(a, "web_lang") ?? 1) - 1);
     if (one(a, "web_lang") === undefined) assumptions.push("한국어 사이트");
     if (langs > 0) {
-      raw.push({ id: "web_i18n", label: RATIO_OPTIONS.web_i18n.label, qty: langs, unitDays: designDays * ratioOf("web_i18n"), isBase: false, field });
+      raw.push({ id: "web_i18n", label: RATIO_OPTIONS.web_i18n.label, qty: langs, unitDays: designDays * ratioOf("web_i18n"), isBase: false });
     }
     if (one(a, "web_features") === undefined) assumptions.push("로그인·결제·게시판 같은 기능이 없는 기준");
     const features = many(a, "web_features").filter((f) => f !== "none");
@@ -352,7 +346,6 @@ export function calculateQuote(a: Answers): Quote {
 
   // 상세페이지
   if (services.includes("detail")) {
-    field = "visual_eg";
     const count = add("detail_basic", Number(one(a, "detail_count") ?? 1));
     const planned = one(a, "detail_plan") === "yes" && add("detail_plan", count) > 0;
     if (!planned) assumptions.push("상품 설명 원고는 고객이 제공");
@@ -377,7 +370,6 @@ export function calculateQuote(a: Answers): Quote {
   if (services.includes("print")) {
     const items = many(a, "print_item");
     const before = raw.length;
-    field = "visual_eg";
     // 명함은 브랜딩에서 이미 골랐으면 두 번 받지 않아요
     if (items.includes("card") && !(services.includes("branding") && many(a, "brand_addons").includes("card"))) add("brand_card");
     if (items.includes("leaflet")) add("print_leaflet");
@@ -387,7 +379,6 @@ export function calculateQuote(a: Answers): Quote {
       if (one(a, "print_pages") === undefined) assumptions.push("브로슈어 8p 기준");
     }
     if (items.includes("poster")) add("print_poster");
-    field = "package";
     if (items.includes("box") && add("pkg_box")) {
       add("pkg_sku_add", Number(one(a, "pkg_sku") ?? 1) - 1);
     }
@@ -401,7 +392,7 @@ export function calculateQuote(a: Answers): Quote {
   // 목록에 없는 작업은 금액을 비워 두고 디자이너가 확인해요
   if (hasOther(a) && cut("other", 1)) {
     const work = String(one(a, "other_work") ?? "").slice(0, OTHER_MAX);
-    raw.push({ id: "other", label: work ? `기타 작업 (${work})` : "기타 작업", qty: 1, unitDays: null, isBase: false, field: "visual_eg" });
+    raw.push({ id: "other", label: work ? `기타 작업 (${work})` : "기타 작업", qty: 1, unitDays: null, isBase: false });
     reviewReasons.push(`목록에 없는 작업이에요. 범위와 금액을 정해 주세요${work ? `: ${work}` : ""}`);
   }
 
@@ -415,7 +406,6 @@ export function calculateQuote(a: Answers): Quote {
       days,
       amount: days === null ? null : days * dayRate,
       isBase: r.isBase,
-      field: r.field,
     };
   });
   const totalDays = lines.reduce((s, l) => s + (l.days ?? 0), 0);
@@ -478,6 +468,6 @@ export function calculateQuote(a: Answers): Quote {
     reviewReasons,
     budgetMax,
     unlimitedRevisions: !legacy,
-    standard: compareWithStandard(lines, dayRate, STUDIO_PROFILE.careerYears),
+    standard: compareWithStandard(lines, dayRate),
   };
 }
