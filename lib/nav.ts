@@ -11,6 +11,7 @@ export type NavItem =
 export const NAV: NavItem[] = [
   { label: "홈", href: "/" },
   { label: "포트폴리오", href: "/portfolio" },
+  { label: "블로그", href: "/blog" },
   {
     label: "클래스",
     children: [
