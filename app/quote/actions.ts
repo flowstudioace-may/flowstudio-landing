@@ -4,7 +4,8 @@ import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
 import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
-import { PRICING_VERSION, calculateQuote, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
+import { isQuoteExpired } from "@/lib/deposit";
+import { PRICING_VERSION, calculateQuote, withScope, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
 import { RFP_MAX, isEarlyStart, withApp } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
 import { isStartDate } from "@/lib/schedule";
@@ -43,6 +44,8 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   delete answers.ai_review;
   delete answers.start_early;
   delete answers.work_days;
+  delete answers.scope;
+  delete answers.scope_from;
   if (answers.start_date && !isStartDate(String(answers.start_date))) {
     return { ok: false, message: "시작 희망일을 다시 골라 주세요." };
   }
@@ -92,6 +95,53 @@ export async function saveQuote(input: Answers): Promise<SaveResult> {
   }
   // 확인할 점의 내용은 견적함에서만 보여줘서, 화면에는 있는지만 알려요
   return { ok: true, id, aiFlagged: aiReview.length > 0, isApp, days };
+}
+
+/**
+ * 저장된 견적에서 항목을 빼거나 수량을 줄여 새 견적으로 저장해요 (decisions.md D33).
+ * 답과 공수일은 DB에 있는 처음 견적의 것을 그대로 써서, 하루 단가와 공수일은 바뀌지 않아요. 처음 견적도 남아 있어요.
+ */
+export async function rescopeQuote(
+  quoteId: string,
+  picked: Record<string, number>,
+): Promise<{ ok: true; id: string } | { ok: false; message: string }> {
+  const fail = (message: string) => ({ ok: false as const, message });
+  if (typeof quoteId !== "string" || !isQuoteId(quoteId)) return fail("견적을 찾을 수 없어요.");
+  if (!picked || typeof picked !== "object") return fail("고른 항목을 다시 확인해 주세요.");
+
+  const { data, error } = await createPublicClient(quoteId).from("quotes").select("answers, created_at").eq("id", quoteId).maybeSingle();
+  if (error) console.error("[rescopeQuote] 읽기", error.message);
+  if (!data) return fail("견적을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+  if (isQuoteExpired(data.created_at)) return fail("유효기간이 지난 견적이에요. 새 견적을 받아 주세요.");
+
+  const original = data.answers as Answers;
+  // 견적에 있는 항목만, 줄이는 쪽으로만 받아요
+  const smaller = Object.fromEntries(
+    calculateQuote(original).lines.flatMap((l) => {
+      const n = picked[l.id];
+      return Number.isInteger(n) && n >= 0 && n < l.qty ? [[l.id, n]] : [];
+    }),
+  );
+  if (Object.keys(smaller).length === 0) return fail("줄인 항목이 없어요.");
+  const answers: Answers = { ...withScope(original, smaller), scope_from: quoteId };
+  const quote = calculateQuote(answers);
+  if (quote.noPrice) return fail("금액이 있는 항목을 하나는 남겨 주세요.");
+
+  const id = crypto.randomUUID();
+  const { error: saveError } = await createPublicClient().from("quotes").insert({
+    id,
+    studio_slug: "flowstudio",
+    client_name: String(answers.client_name ?? ""),
+    client_email: String(answers.email ?? ""),
+    answers,
+    total: quote.total,
+    needs_review: true,
+  });
+  if (saveError) {
+    console.error("[rescopeQuote] 저장", saveError.message);
+    return fail("새 견적을 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");
+  }
+  return { ok: true, id };
 }
 
 /**

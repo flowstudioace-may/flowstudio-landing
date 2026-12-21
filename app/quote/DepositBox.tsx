@@ -81,13 +81,13 @@ export default function DepositBox({
   };
 
   return (
-    <section aria-label="예약금 결제" className="no-print mt-6 rounded-2xl bg-accent/10 p-5">
-      <p className="text-lg font-bold break-keep">지금 예약금을 걸면 전체 금액 5% 할인</p>
-      <p className="mt-1 text-2xl font-bold">
+    <section aria-label="예약금 결제" className="no-print mt-5 rounded-2xl bg-accent/10 p-4 sm:p-5">
+      <p className="text-base font-bold tracking-[-0.02em] break-keep">지금 예약금을 걸면 전체 금액 5% 할인</p>
+      <p className="mt-0.5 text-xl font-bold tracking-[-0.02em]">
         {formatWon(terms.discountedTotal)}
-        <span className="ml-2 text-sm font-normal whitespace-nowrap text-soft">{formatWon(terms.saved)} 할인</span>
+        <span className="ml-2 text-xs font-normal whitespace-nowrap text-soft">{formatWon(terms.saved)} 할인</span>
       </p>
-      <p className="mt-1 text-sm text-soft">
+      <p className="mt-1 text-xs text-soft">
         예약금 {formatWon(DEPOSIT_AMOUNT)}은 총액에 포함돼요. 남은 금액은 {formatWon(terms.rest)}이에요.
       </p>
       {state === "failed" ? (
@@ -98,7 +98,7 @@ export default function DepositBox({
         <button
           onClick={pay}
           disabled={!quoteId || state === "loading"}
-          className="mt-4 min-h-12 w-full rounded-full bg-accent-dark px-6 text-base font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+          className="mt-4 min-h-12 w-full rounded-full bg-accent-dark px-6 text-sm font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
         >
           {!quoteId
             ? "견적서를 저장하는 중이에요…"
@@ -112,7 +112,7 @@ export default function DepositBox({
           새 창에서 결제를 마쳐 주세요. 결제가 확인되면 1영업일 안에 연락드려요. 이미 결제하셨다면 다시 누르지 않아도 돼요.
         </p>
       )}
-      <p className="mt-3 text-sm text-soft">
+      <p className="mt-3 text-xs text-soft">
         작업을 시작하기 전까지는 예약금을 전액 환불해 드려요. 디자이너가 검토한 뒤 작업 범위에 따라 총액이 바뀔 수 있어요.
       </p>
     </section>

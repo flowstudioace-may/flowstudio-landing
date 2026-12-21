@@ -4,6 +4,7 @@ import {
   calculateQuote,
   formatDays,
   formatWon,
+  priceAnswers,
   roundWon,
   type Answers,
   type Quote,
@@ -20,6 +21,22 @@ import {
   type StandardComparison,
 } from "@/lib/wage-standard";
 import PrintOpen from "./PrintOpen";
+import ScopePicker from "./ScopePicker";
+import SectionNav from "./SectionNav";
+
+/** 아래쪽 이동 메뉴의 순서 */
+const SECTIONS = [
+  { id: "q-total", label: "금액" },
+  { id: "q-items", label: "항목" },
+  { id: "q-scope", label: "범위" },
+  { id: "q-terms", label: "조건" },
+  { id: "q-compare", label: "비교" },
+];
+const SECTIONS_NO_SCOPE = SECTIONS.filter((s) => s.id !== "q-scope");
+
+/** 섹션 하나. 위쪽 메뉴에 가리지 않게 이동 위치를 띄워요 */
+const CARD = "scroll-mt-20 rounded-2xl bg-white p-5 shadow-sm sm:p-7";
+const TITLE = "text-base font-bold tracking-[-0.02em]";
 
 // 포함 항목 비교 (docs/07 3-2). "플랫폼 저가 상품" 칸은 [가정]이라 공개 전에 근거를 채워야 해요.
 const compareRows = (unlimited: boolean): [string, string, string][] => [
@@ -38,7 +55,7 @@ function shortWork(labels: string[]) {
 }
 
 /**
- * 견적서. 위에는 금액과 항목별 금액·작업·기간을 보여주고, 나머지는 접어 둬요.
+ * 견적서. 금액, 항목, 범위, 조건, 비교를 카드로 나누고 아래쪽 메뉴로 오가요. 긴 내용은 접어 둬요.
  * 인쇄할 때는 PrintOpen이 모두 펼쳐요.
  */
 export default function QuoteSheet({
@@ -46,6 +63,8 @@ export default function QuoteSheet({
   issuedAt,
   paid = false,
   aiFlagged = false,
+  quoteId,
+  expired = false,
   children,
 }: {
   answers: Answers;
@@ -55,6 +74,10 @@ export default function QuoteSheet({
   paid?: boolean;
   /** AI 검토에서 확인할 점이 나왔는지. 내용은 고객에게 보여주지 않고 견적함에서만 봐요 */
   aiFlagged?: boolean;
+  /** 저장된 견적 번호. 있어야 줄인 범위로 새 견적을 받을 수 있어요 */
+  quoteId?: string;
+  /** 유효기간이 지났는지 */
+  expired?: boolean;
   /** 항목별 금액 바로 아래에 넣을 것 (예약금 결제) */
   children?: React.ReactNode;
 }) {
@@ -69,87 +92,99 @@ export default function QuoteSheet({
 
   if (q.noPrice) return <CustomNotice answers={answers} earlyStart={q.earlyStart} />;
 
+  const overBudget = q.budgetMax !== null && q.budgetMax < q.total;
+  // 뺄 수 있는 게 있을 때만 범위 칸을 보여줘요
+  const canScope = !paid && (q.lines.length > 1 || q.lines.some((l) => l.qty > 1));
+
   return (
-    <article className="paper rounded-3xl bg-white p-6 shadow-sm sm:p-10">
+    <article className="paper space-y-3 text-sm leading-relaxed tracking-[-0.01em]">
       <PrintOpen />
-      <header>
-        <h1 className="text-base font-semibold">{name} 님 견적서</h1>
-        <p className="mt-6 text-sm text-soft">
+      <SectionNav items={canScope ? SECTIONS : SECTIONS_NO_SCOPE} />
+
+      <section id="q-total" className={CARD}>
+        <h1 className="font-semibold">{name} 님 견적서</h1>
+        <p className="mt-4 text-xs text-soft">
           {needsReview ? "예상 금액" : "총액"} (VAT 포함){deposit && " · 예약금 5% 할인 적용"}
         </p>
-        <p className="mt-1 text-4xl font-bold tracking-tight sm:text-5xl">
+        <p className="mt-0.5 text-3xl font-bold tracking-[-0.03em] tabular-nums sm:text-4xl">
           {formatWon(deposit ? deposit.discountedTotal : q.total)}
         </p>
         {deposit && (
-          <p className="mt-2 text-sm text-soft">
+          <p className="mt-2 text-xs text-soft">
             <s>{formatWon(q.total)}</s> · 예약금 {formatWon(DEPOSIT_AMOUNT)} 결제 완료 · 남은 금액{" "}
             <strong className="text-foreground">{formatWon(deposit.rest)}</strong>
           </p>
         )}
-      </header>
+        {typeof answers.scope_from === "string" && (
+          <p className="mt-1 text-xs text-soft">
+            범위를 줄인 견적이에요.{" "}
+            <a href={`/q/${answers.scope_from}`} className="no-print inline-block py-2 underline underline-offset-4">
+              처음 견적 보기
+            </a>
+          </p>
+        )}
 
-      <div className="mt-6 text-sm leading-relaxed font-light">
-        <ItemTable q={q} />
+        <dl className="mt-5 grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5 border-t border-line pt-4">
+          <dt className="text-soft">작업</dt>
+          <dd className="font-medium">{shortWork(q.lines.map((l) => l.label))}</dd>
+          <dt className="text-soft">작업 기간</dt>
+          <dd className="font-medium">{formatDays(q.totalDays)}</dd>
+          {answers.start_date && (
+            <>
+              <dt className="text-soft">시작 희망일</dt>
+              <dd className="font-medium">{formatDate(String(answers.start_date))}</dd>
+            </>
+          )}
+          {q.earlySurcharge && (
+            <>
+              <dt className="text-soft">시작일 할증</dt>
+              <dd className="font-medium">소현 디자이너와 통화 후 확정</dd>
+            </>
+          )}
+          <dt className="text-soft">유효기간</dt>
+          <dd className="font-medium">{fmtDate(validUntil)}까지</dd>
+        </dl>
+
+        {needsReview && (
+          <p className="mt-4 rounded-xl bg-tint px-4 py-3 text-xs leading-relaxed">
+            {q.earlySurcharge
+              ? "희망하신 시작일은 일정 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 소현 디자이너와 통화한 뒤 일정과 금액을 확정해요."
+              : q.earlyStart
+                ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화한 뒤 일정을 확정해요."
+                : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
+          </p>
+        )}
+      </section>
+
+      <section id="q-items" className={CARD}>
+        <h2 className={TITLE}>항목별 금액</h2>
+        <div className="mt-2">
+          <ItemTable q={q} />
+        </div>
         <p className="mt-3 text-xs text-soft">
           하루 {formatWon(q.dayRate)} ({COMPANY_SIZE_LABEL[q.companySize]} 기준)으로 계산했어요. 항목별 금액은 1만 원
           단위로 반올림해서 합계와 조금 다를 수 있어요.
         </p>
-      </div>
+        {children}
+      </section>
 
-      {children}
-
-      <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-base">
-        <dt className="text-soft">작업</dt>
-        <dd className="font-medium">{shortWork(q.lines.map((l) => l.label))}</dd>
-        <dt className="text-soft">작업 기간</dt>
-        <dd className="font-medium">{formatDays(q.totalDays)}</dd>
-        {answers.start_date && (
-          <>
-            <dt className="text-soft">시작 희망일</dt>
-            <dd className="font-medium">{formatDate(String(answers.start_date))}</dd>
-          </>
-        )}
-        {q.earlySurcharge && (
-          <>
-            <dt className="text-soft">시작일 할증</dt>
-            <dd className="font-medium">소현 디자이너와 통화 후 확정</dd>
-          </>
-        )}
-        <dt className="text-soft">유효기간</dt>
-        <dd className="font-medium">{fmtDate(validUntil)}까지</dd>
-      </dl>
-
-      {needsReview && (
-        <p className="mt-6 rounded-xl bg-tint px-4 py-3 text-sm">
-          {q.earlySurcharge
-            ? "희망하신 시작일은 일정 확인이 필요해요. 위 금액에는 시작일 할증이 들어 있지 않고, 소현 디자이너와 통화한 뒤 일정과 금액을 확정해요."
-            : q.earlyStart
-              ? "희망하신 시작일은 일정 확인이 필요해요. 소현 디자이너와 통화한 뒤 일정을 확정해요."
-              : "디자이너가 확인한 뒤 1영업일 안에 확정 견적을 보내드려요."}
-        </p>
+      {canScope && (
+        <section id="q-scope" className={`${CARD} no-print`}>
+          <Fold title="범위 조절하기" hint={overBudget ? "예산에 맞춰 보세요" : "항목별로 빼 보기"} open={overBudget}>
+            <ScopePicker key={quoteId} answers={priceAnswers(answers)} quoteId={quoteId} expired={expired} />
+          </Fold>
+        </section>
       )}
 
-      <div className="mt-8 border-t border-line">
-        {q.alternative && (
-          <Fold title="범위를 줄이면" hint={formatWon(q.alternative.total)}>
-            <p className="mb-3 text-soft">
-              {q.lowBudget && "말씀하신 예산보다 금액이 높아서 함께 계산했어요. "}
-              줄을 그은 항목을 빼면 이렇게 바뀌어요.
-            </p>
-            <ItemTable q={q} reduced={q.alternative} />
-          </Fold>
-        )}
-
-        <Fold title="포함 · 미포함 · 가정">
-          <div className="grid gap-6 sm:grid-cols-3">
+      <section id="q-terms" className={CARD}>
+        <Fold title="포함 내용과 조건" hint="지급 · 수정">
+          <div className="grid gap-5 sm:grid-cols-3">
             <ListBox title="포함" items={q.includes} />
             <ListBox title="미포함" items={q.excludes} />
             <ListBox title="가정" items={q.assumptions.length ? q.assumptions : ["없음"]} />
           </div>
-        </Fold>
-
-        <Fold title="지급 · 수정 조건">
-          <ul className="space-y-1 text-soft">
+          <h3 className="mt-5 font-semibold">지급 · 수정 조건</h3>
+          <ul className="mt-1.5 space-y-1 text-soft">
             <li>· 지급: 착수금 50% (계약 시), 잔금 50% (납품 시)</li>
             {deposit && <li>· 예약금 {formatWon(DEPOSIT_AMOUNT)}은 착수금에서 빼요.</li>}
             <li>
@@ -164,12 +199,14 @@ export default function QuoteSheet({
             </li>
           </ul>
         </Fold>
+      </section>
 
-        <Fold title="이 금액, 적당한가요?">
+      <section id="q-compare" className={CARD}>
+        <Fold title="이 금액, 적당한가요?" hint="공공 기준과 비교">
           {q.standard && <StandardBox s={q.standard} rushed={q.rush !== null} />}
-          <table className={`w-full ${q.standard ? "mt-6" : ""}`}>
+          <table className={`w-full ${q.standard ? "mt-5" : ""}`}>
             <thead>
-              <tr className="border-b border-line text-left text-soft">
+              <tr className="border-b border-line text-left text-xs text-soft">
                 <th className="py-2 font-normal">항목</th>
                 <th className="py-2 font-normal">플랫폼 저가 상품 (일반적)</th>
                 <th className="py-2 font-normal">FLOW STUDIO</th>
@@ -178,79 +215,48 @@ export default function QuoteSheet({
             <tbody>
               {compareRows(q.unlimitedRevisions).map(([label, platform, flow]) => (
                 <tr key={label} className="border-b border-line/60">
-                  <td className="py-2.5 pr-2">{label}</td>
-                  <td className="py-2.5 pr-2 text-soft">{platform}</td>
-                  <td className="py-2.5 font-medium">{flow}</td>
+                  <td className="py-2 pr-2">{label}</td>
+                  <td className="py-2 pr-2 text-soft">{platform}</td>
+                  <td className="py-2 font-medium">{flow}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </Fold>
-      </div>
+      </section>
     </article>
   );
 }
 
-/**
- * 항목별 일수와 금액. reduced를 주면 "범위를 줄이면" 표가 돼요.
- * 빠지는 항목(기본 작업이 아닌 것)에 줄을 긋고, 바뀐 합계를 옆에 적어요.
- */
-function ItemTable({ q, reduced }: { q: Quote; reduced?: NonNullable<Quote["alternative"]> }) {
-  const num = "py-2 pl-2 text-right whitespace-nowrap align-top";
-  const change = (before: string, after: string) => (
-    <>
-      <s className="block text-soft">{before}</s>
-      <span className="block">{after}</span>
-    </>
-  );
+/** 항목별 일수와 금액 */
+function ItemTable({ q }: { q: Quote }) {
+  const num = "py-2 pl-2 text-right whitespace-nowrap align-top tabular-nums";
   return (
     <table className="w-full">
       <thead>
-        <tr className="border-b border-line text-left text-soft">
+        <tr className="border-b border-line text-left text-xs text-soft">
           <th className="py-2 font-normal">항목</th>
           <th className="py-2 pl-2 text-right font-normal whitespace-nowrap">일수</th>
           <th className="py-2 pl-2 text-right font-normal">금액</th>
         </tr>
       </thead>
       <tbody>
-        {q.lines.map((l, i) => {
-          const out = reduced && !l.isBase;
-          const Cut = out ? "s" : "span";
-          return (
-            <tr key={i} className={`border-b border-line/60 ${out ? "text-soft" : ""}`}>
-              <td className="py-2 pr-2">
-                <Cut>
-                  {l.label}
-                  {l.qty > 1 && ` × ${l.qty}`}
-                </Cut>
-                {out && <span className="sr-only"> (빠지는 항목)</span>}
-              </td>
-              <td className={num}>
-                <Cut>{l.days === null ? "—" : formatDays(l.days)}</Cut>
-              </td>
-              <td className={num}>
-                <Cut>{l.amount === null ? "별도 확인" : formatWon(roundWon(l.amount))}</Cut>
-              </td>
-            </tr>
-          );
-        })}
+        {q.lines.map((l) => (
+          <tr key={l.id} className="border-b border-line/60">
+            <td className="py-2 pr-2">
+              {l.label}
+              {l.qty > 1 && ` × ${l.qty}`}
+            </td>
+            <td className={num}>{l.days === null ? "—" : formatDays(l.days)}</td>
+            <td className={num}>{l.amount === null ? "별도 확인" : formatWon(roundWon(l.amount))}</td>
+          </tr>
+        ))}
         {q.rush && (
           <tr className="border-b border-line/60">
             <td className="py-2 pr-2" colSpan={2}>
               {q.rush.label}
             </td>
-            <td className={num}>
-              {reduced
-                ? change(formatWon(roundWon(q.rush.amount)), formatWon(roundWon(reduced.rushAmount)))
-                : formatWon(roundWon(q.rush.amount))}
-            </td>
-          </tr>
-        )}
-        {reduced && (
-          <tr className="font-semibold">
-            <td className="py-2 pr-2 align-top">합계 (VAT 포함)</td>
-            <td className={num}>{change(formatDays(q.totalDays), formatDays(reduced.totalDays))}</td>
-            <td className={num}>{change(formatWon(q.total), formatWon(reduced.total))}</td>
+            <td className={num}>{formatWon(roundWon(q.rush.amount))}</td>
           </tr>
         )}
       </tbody>
@@ -286,12 +292,12 @@ function CustomNotice({ answers, earlyStart }: { answers: Answers; earlyStart: b
 }
 
 /** 접었다 펴는 칸. 키보드로도 열려요 */
-function Fold({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+function Fold({ title, hint, open, children }: { title: string; hint?: string; open?: boolean; children: React.ReactNode }) {
   return (
-    <details className="group border-b border-line text-sm leading-relaxed">
-      <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 text-base font-semibold [&::-webkit-details-marker]:hidden">
-        <span className="flex-1">{title}</span>
-        {hint && <span className="text-sm font-normal text-soft">{hint}</span>}
+    <details open={open} className="group -my-2">
+      <summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 [&::-webkit-details-marker]:hidden">
+        <h2 className={`flex-1 ${TITLE}`}>{title}</h2>
+        {hint && <span className="text-xs text-soft">{hint}</span>}
         <svg
           width="20"
           height="20"
@@ -307,7 +313,7 @@ function Fold({ title, hint, children }: { title: string; hint?: string; childre
           <path d="m6 9 6 6 6-6" />
         </svg>
       </summary>
-      <div className="pb-6">{children}</div>
+      <div className="py-2">{children}</div>
     </details>
   );
 }
@@ -320,8 +326,8 @@ function StandardBox({ s, rushed }: { s: StandardComparison; rushed: boolean }) 
   // 막대 길이: 대가기준 최대값을 100%로
   const pct = (n: number) => `${Math.max(4, Math.min(100, (n / s.standardTotal.max) * 100))}%`;
   return (
-    <section className="rounded-2xl bg-tint p-5 sm:p-6">
-      <h2 className="text-sm font-semibold">공공 디자인 대가기준과 비교</h2>
+    <section className="rounded-2xl bg-tint p-4 sm:p-5">
+      <h3 className="font-semibold">공공 디자인 대가기준과 비교</h3>
       <p className="mt-1 text-xs text-soft">
         디자이너 경력 {s.careerYears}년 → {GRADE_LABEL[s.grade]} ({GRADE_YEARS[s.grade]}) ·{" "}
         {WAGE_SOURCE.publisher} {WAGE_SOURCE.appliesTo} 노임단가 · 금액은 모두 VAT 별도
@@ -359,7 +365,7 @@ function StandardBox({ s, rushed }: { s: StandardComparison; rushed: boolean }) 
         </div>
       </div>
 
-      <p className="mt-4 text-sm">
+      <p className="mt-4">
         {below ? (
           <>
             같은 작업을 공공 대가기준으로 계산한 최저 금액보다{" "}
@@ -386,7 +392,7 @@ function Stat({ label, value, strong }: { label: string; value: string; strong?:
   return (
     <div className={`rounded-xl px-4 py-3 ${strong ? "bg-accent/10" : "bg-white"}`}>
       <dt className="text-[11px] text-soft">{label}</dt>
-      <dd className={`mt-1 text-base ${strong ? "font-bold text-accent" : "font-semibold"}`}>{value}</dd>
+      <dd className={`mt-0.5 text-sm ${strong ? "font-bold text-accent" : "font-semibold"}`}>{value}</dd>
     </div>
   );
 }
@@ -394,8 +400,8 @@ function Stat({ label, value, strong }: { label: string; value: string; strong?:
 function ListBox({ title, items }: { title: string; items: string[] }) {
   return (
     <div>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <ul className="mt-2 space-y-1 text-sm text-soft">
+      <h3 className="font-semibold">{title}</h3>
+      <ul className="mt-1.5 space-y-1 text-soft">
         {items.map((i) => (
           <li key={i}>· {i}</li>
         ))}

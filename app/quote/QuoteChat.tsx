@@ -278,8 +278,8 @@ export default function QuoteChat({ days }: { days: WorkDays }) {
     }
     const terms = quoteDepositTerms(quote);
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-8">
-        <QuoteSheet answers={shown} aiFlagged={aiFlagged}>
+      <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-28">
+        <QuoteSheet answers={shown} aiFlagged={aiFlagged} quoteId={save.kind === "saved" ? save.id : undefined}>
           {terms && save.kind !== "error" && (
             <DepositBox quoteId={save.kind === "saved" ? save.id : undefined} clientName={String(answers.client_name ?? "")} phone={String(answers.phone ?? "")} terms={terms} />
           )}

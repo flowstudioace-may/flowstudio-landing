@@ -5,7 +5,7 @@ import { signIn, type LoginState } from "./actions";
 
 const INITIAL: LoginState = { message: "" };
 const INPUT =
-  "rounded-xl border border-line bg-transparent px-4 py-3 text-[15px] outline-none focus:border-accent";
+  "rounded-xl border border-line bg-raised px-4 py-3 text-[15px] outline-none focus:border-accent";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState(signIn, INITIAL);
@@ -36,7 +36,7 @@ export default function LoginForm() {
         className={INPUT}
       />
       {state.message && (
-        <p role="alert" className="text-sm text-red-400">
+        <p role="alert" className="text-sm text-danger">
           {state.message}
         </p>
       )}

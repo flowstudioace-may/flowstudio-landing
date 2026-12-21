@@ -40,8 +40,8 @@ export default async function SavedQuotePage({
 
   return (
     <main className="dark-page flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-3xl px-4 py-8">
-        <QuoteSheet answers={answers} issuedAt={data.created_at}>
+      <div className="mx-auto w-full max-w-3xl px-4 pt-8 pb-28">
+        <QuoteSheet answers={answers} issuedAt={data.created_at} quoteId={id} expired={expired}>
           {terms && !expired && <DepositBox quoteId={id} clientName={String(answers.client_name ?? "")} terms={terms} />}
           {terms && expired && (
             <p role="status" className="no-print mt-6 rounded-2xl bg-accent/10 px-5 py-4 text-sm leading-relaxed">
