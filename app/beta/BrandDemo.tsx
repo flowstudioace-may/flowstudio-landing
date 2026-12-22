@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import BrandPreview from "../studio/BrandPreview";
+import MoriLogo from "./MoriLogo";
 
 const COLORS = [
   { value: "#14b8a6", label: "청록" },
@@ -46,8 +47,9 @@ export default function BrandDemo() {
           </div>
         </fieldset>
       </div>
-      <div className="rounded-2xl ring-1 ring-white/15">
-        <BrandPreview name={studio} designer={studio} greeting={`안녕하세요, ${studio}입니다. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.`} color={color} logo="" />
+      {/* 채팅 화면이 또렷하게 보이도록 색 없는 회색 패널 위에 올리고, 안쪽 대표 색 빛도 옅게 해요 */}
+      <div className="rounded-[1.75rem] bg-[#3a3d45] p-4 [--preview-glow:22%] sm:p-10">
+        <BrandPreview name={name.trim() ? studio : <MoriLogo />} designer={studio} greeting={`안녕하세요, ${studio}입니다. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.`} color={color} logo="" />
       </div>
     </div>
   );
