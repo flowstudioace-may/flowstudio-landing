@@ -1,39 +1,15 @@
 "use client";
 
 import { startTransition, useActionState, useState, type ReactNode } from "react";
-import { CAREERS, LOGO_MAX, defaultGreeting, isColor, type StudioRow } from "@/lib/studio";
+import { CAREERS, defaultGreeting, isColor, type StudioRow } from "@/lib/studio";
 import BrandPreview from "./BrandPreview";
+import { LOGO_ERROR, LOGO_TYPES, readLogo } from "./readLogo";
 import { saveSettings, type DaysState } from "./actions";
 
 export type Settings = StudioRow & { career: string | null; share_stats: boolean };
 
 const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-background px-4 text-base outline-none focus:border-accent";
 const DEFAULT_COLOR = "#2f6bff";
-
-/** 로고를 가로 480, 세로 240 안으로 줄여서 글자로 바꿔요. 투명한 배경은 그대로예요 */
-async function readLogo(file: File): Promise<string | null> {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = new Image();
-    img.src = url;
-    await img.decode();
-    if (!img.naturalWidth || !img.naturalHeight) return null;
-    for (const width of [480, 320, 200]) {
-      const scale = Math.min(width / img.naturalWidth, width / 2 / img.naturalHeight, 1);
-      const canvas = document.createElement("canvas");
-      canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
-      canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
-      canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
-      const data = canvas.toDataURL("image/png");
-      if (data.length <= LOGO_MAX) return data;
-    }
-    return null;
-  } catch {
-    return null;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
 
 /** Beta 디자이너의 브랜딩, 단가, 조건 */
 export default function SettingsForm({ settings: s }: { settings: Settings }) {
@@ -49,7 +25,7 @@ export default function SettingsForm({ settings: s }: { settings: Settings }) {
   const pickLogo = async (file?: File) => {
     if (!file) return;
     const data = await readLogo(file);
-    setLogoError(data ? "" : "이 그림은 쓸 수 없어요. PNG, JPG, SVG 로고를 골라 주세요.");
+    setLogoError(data ? "" : LOGO_ERROR);
     if (!data) return;
     setLogo(data);
     setEdited(true);
@@ -79,7 +55,7 @@ export default function SettingsForm({ settings: s }: { settings: Settings }) {
           <Field label="로고" note="흰 바탕 위에 보여요. 흰색 로고는 보이지 않으니 진한 색 로고를 올려 주세요.">
             <input
               type="file"
-              accept="image/png,image/jpeg,image/webp,image/svg+xml"
+              accept={LOGO_TYPES}
               onChange={(e) => pickLogo(e.target.files?.[0])}
               className="mt-1.5 block w-full text-sm file:mr-3 file:min-h-11 file:rounded-full file:border-0 file:bg-tint file:px-4 file:font-semibold file:text-accent-dark"
             />

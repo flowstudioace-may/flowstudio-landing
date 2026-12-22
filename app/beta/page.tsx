@@ -97,6 +97,7 @@ export default function BetaPage() {
                   무료로 시작하기
                 </Link>
               </p>
+              <p className={`mt-4 text-soft ${HIDE}`}>Beta 동안은 무료예요.</p>
             </div>
           </div>
         </section>
@@ -124,7 +125,7 @@ export default function BetaPage() {
               <br />
               이야기해요
             </h2>
-            <p className="mt-4 text-lg text-soft">이름과 색을 바꿔 보세요. 여기에 적은 내용은 저장하지 않아요.</p>
+            <p className="mt-4 text-lg text-soft">이름과 로고, 색을 바꿔 보세요. 여기에 넣은 내용은 저장하지 않아요.</p>
             <div className="mt-12">
               <BrandDemo />
             </div>
@@ -157,6 +158,7 @@ export default function BetaPage() {
             <Link href="/join" className={`${CTA} mt-10`}>
               무료로 시작하기
             </Link>
+            <p className="mt-4 text-soft">Beta 동안은 무료예요.</p>
           </section>
         </div>
       </ScrollMotion>
