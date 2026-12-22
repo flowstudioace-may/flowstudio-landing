@@ -40,11 +40,11 @@ export default function Demo() {
           <div className="grid gap-8">
             {STEPS.map((s, i) => (
               <div key={s.name} data-step className={`motion-safe:col-start-1 motion-safe:row-start-1 ${i ? HIDE : ""}`}>
-                <h2 className="text-[clamp(1.75rem,5.4vw,4.25rem)] leading-[1.25] font-medium tracking-[-0.03em]">
+                <h2 className="text-[clamp(1.6rem,3.4vw,2.75rem)] leading-[1.25] font-medium tracking-[-0.03em]">
                   {s.title[0]} <br className="max-lg:hidden" />
                   {s.title[1]}
                 </h2>
-                <p className="mt-2 max-w-md leading-relaxed text-soft lg:mt-6 lg:text-xl lg:leading-relaxed">{s.body}</p>
+                <p className="mt-2 max-w-md leading-relaxed text-soft lg:mt-5 lg:text-lg lg:leading-relaxed">{s.body}</p>
               </div>
             ))}
           </div>

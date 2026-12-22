@@ -83,9 +83,12 @@ export default function BrandDemo() {
           </div>
         </fieldset>
       </div>
-      {/* 채팅 화면이 또렷하게 보이도록 색 없는 회색 패널 위에 올리고, 안쪽 대표 색 빛도 옅게 해요 */}
-      <div className="rounded-[1.75rem] bg-[#3a3d45] p-4 [--preview-glow:22%] sm:p-10">
-        <BrandPreview name={name.trim() ? studio : logo ? "" : <MoriLogo />} designer={studio} greeting={`안녕하세요, ${studio}입니다. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.`} color={color} logo={logo} />
+      {/* 뒤에 고른 대표 색이 은은하게 비치는 회색 유리 패널이에요. 채팅 화면은 또렷하게 보이도록 안쪽 빛을 옅게 해요 */}
+      <div className="relative isolate">
+        <div aria-hidden style={{ background: color }} className="absolute -right-4 -bottom-4 -z-10 size-1/2 rounded-full opacity-45 blur-3xl transition-colors duration-500" />
+        <div className="rounded-[1.75rem] border border-white/20 bg-[#8b909c]/25 p-4 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] backdrop-blur-xl [--preview-glow:22%] sm:p-8">
+          <BrandPreview name={name.trim() ? studio : logo ? "" : <MoriLogo />} designer={studio} greeting={`안녕하세요, ${studio}입니다. 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.`} color={color} logo={logo} />
+        </div>
       </div>
     </div>
   );
