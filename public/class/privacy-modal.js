@@ -3,23 +3,23 @@
 (() => {
   const style = document.createElement("style");
   style.textContent = `
-.pv{box-sizing:border-box;border:1px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(40px) saturate(1.4);backdrop-filter:blur(40px) saturate(1.4);padding:0;margin:auto;width:100%;max-width:768px;height:100dvh;max-height:none;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%),rgba(7,8,11,.7);color:#fff}
-.pv::backdrop{background:rgba(0,0,0,.4)}
-.pv-in{display:flex;flex-direction:column;height:100%}
-.pv-bar{display:flex;justify-content:flex-end;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.15)}
-.pv-bar button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:#fff;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
-.pv-bar button:hover{background:#222836}
-.pv iframe{flex:1;width:100%;border:0;background:none;color-scheme:dark}
-html:has(.pv[open]){overflow:hidden}
-@media(min-width:640px){.pv{height:86dvh;border-radius:24px}}`;
+.privacy-pv{box-sizing:border-box;border:1px solid rgba(255,255,255,.4);-webkit-backdrop-filter:blur(40px) saturate(1.4);backdrop-filter:blur(40px) saturate(1.4);padding:0;margin:auto;width:100%;max-width:768px;height:100dvh;max-height:none;overflow:hidden;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 45%),rgba(7,8,11,.7);color:#fff}
+.privacy-pv::backdrop{background:rgba(0,0,0,.4)}
+.privacy-pv-in{display:flex;flex-direction:column;height:100%}
+.privacy-pv-bar{display:flex;justify-content:flex-end;padding:8px 12px;border-bottom:1px solid rgba(255,255,255,.15)}
+.privacy-pv-bar button{min-height:44px;padding:0 16px;border:0;border-radius:999px;background:none;color:#fff;font:600 16px/1 inherit;font-family:inherit;cursor:pointer}
+.privacy-pv-bar button:hover{background:#222836}
+.privacy-pv iframe{flex:1;width:100%;border:0;background:none;color-scheme:dark}
+html:has(.privacy-pv[open]){overflow:hidden}
+@media(min-width:640px){.privacy-pv{height:86dvh;border-radius:24px}}`;
   document.head.append(style);
 
   let dialog;
   const build = () => {
     dialog = document.createElement("dialog");
-    dialog.className = "pv";
+    dialog.className = "privacy-pv";
     dialog.setAttribute("aria-label", "개인정보처리방침");
-    dialog.innerHTML = '<div class="pv-in"><div class="pv-bar"><button type="button">닫기</button></div><iframe title="개인정보처리방침"></iframe></div>';
+    dialog.innerHTML = '<div class="privacy-pv-in"><div class="privacy-pv-bar"><button type="button">닫기</button></div><iframe title="개인정보처리방침"></iframe></div>';
     const frame = dialog.querySelector("iframe");
     frame.addEventListener("load", () => {
       // 모달 안에서는 메뉴, 푸터, 견적 버튼을 숨겨요
