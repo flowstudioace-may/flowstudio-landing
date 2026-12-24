@@ -67,7 +67,7 @@ async function ProjectDetail({ params }: { params: PageProps<"/portfolio/[slug]"
       </section>
 
       {/* 나머지 장표 */}
-      <section className="mx-auto grid max-w-6xl gap-2 px-4 sm:px-6" aria-label="프로젝트 장표">
+      <section className="mx-auto grid max-w-6xl px-2 sm:px-6" aria-label="프로젝트 장표">
         {slides.slice(1).map((src, i) => (
           <Image
             key={src}
