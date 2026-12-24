@@ -11,6 +11,7 @@
   --accent: #2f6bff; /* primary.base */
   --accent-hover: #4a80ff; /* primary.hover */
   --accent-dark: #1d4ed8; /* primary.dark */
+  --nav-on: #1d4ed8; /* 메뉴에서 지금 있는 페이지. 배경과 대비가 큰 파랑 */
   --raised: #ffffff; /* 누를 수 있는 면 (선택 버튼, 입력 칸) */
   --mine: #1d4ed8; /* 챗봇에서 고객 답 말풍선 */
   --danger: #c62828; /* 오류 글자 */
@@ -29,6 +30,7 @@
   --color-accent-hover: var(--accent-hover);
   --color-accent-dark: var(--accent-dark);
   --color-raised: var(--raised);
+  --color-nav-on: var(--nav-on);
   --color-mine: var(--mine);
   --color-danger: var(--danger);
   --font-display: var(--font-montserrat), "Pretendard Variable", Pretendard, sans-serif;
@@ -49,6 +51,7 @@ body {
 /* 어두운 테마: 홈·포트폴리오처럼 <main className="dark-page">가 있는 화면은 메뉴·푸터까지 어둡게 바뀌어요 */
 body:has(.dark-page:not([style*="display: none"])) {
   --background: #07080b;
+  --nav-on: #8ab4ff; /* 검은 배경에서는 밝은 파랑 */
   --background-tint: #222836; /* 말풍선·상자: 선 대신 면 밝기로 구분해요 */
   --raised: #35405a; /* 누를 수 있는 면: 상자보다 한 단계 더 밝게 */
   --mine: #2348a8;
@@ -123,12 +126,12 @@ html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(a, button, 
     radial-gradient(30% 30% at 62% 40%, rgba(169, 155, 255, 0.14), transparent 70%);
 }
 
-/* 파도 커서가 켜지면 원래 화살표를 숨겨요 (글자 입력 칸은 그대로) */
+/* 점 커서가 켜지면 원래 화살표를 숨겨요 (글자 입력 칸은 그대로) */
 html.wave-cursor,
 html.wave-cursor * {
   cursor: none !important;
 }
-/* 모달은 파도 커서보다 위에 떠서, 원래 커서를 보여줘요 */
+/* 모달은 점 커서보다 위에 떠서, 원래 커서를 보여줘요 */
 html.wave-cursor:has(dialog[open]),
 html.wave-cursor:has(dialog[open]) * {
   cursor: auto !important;

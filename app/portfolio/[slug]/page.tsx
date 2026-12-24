@@ -3,10 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
-import { PROJECTS, coverOf, slidesOf } from "@/lib/projects";
+import { PROJECTS, coverOf, cursorOf, slidesOf } from "@/lib/projects";
 
 // 프로젝트 상세: 포트폴리오 패널을 누르면 오는 화면.
-// 장표 표지(01)를 화면 가득 먼저 보여주고, 제목·기간·역할 다음에 나머지 장표를 이어서 보여줘요.
+// 제목·개요·기간·역할을 먼저 보여주고, 표지(01)를 뺀 나머지 장표를 이어서 보여줘요.
 
 export function generateStaticParams() {
   return PROJECTS.map((p) => ({ slug: p.slug }));
@@ -44,48 +44,25 @@ async function ProjectDetail({ params }: { params: PageProps<"/portfolio/[slug]"
 
   return (
     <>
-      {/* 장표 표지: 포트폴리오 패널에서 누르면 같은 표지로 이어져요 */}
-      <section className="relative">
-        <Image
-          src={slides[0]}
-          alt={`${p.title} 장표 표지`}
-          width={1920}
-          height={1080}
-          sizes="100vw"
-          priority
-          className="h-auto w-full"
-        />
-        <Link
-          href="/portfolio"
-          className="absolute top-4 left-4 rounded-full bg-black/55 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-black/75 sm:top-6 sm:left-6"
-        >
+      {/* 첫 화면: 목록에서 본 표지를 또 보여주지 않고, 제목과 개요만 보여줘요 */}
+      <section className="mx-auto max-w-6xl px-4 pt-8 pb-16 sm:px-6 md:pt-12 md:pb-24">
+        <Link href="/portfolio" className="inline-flex min-h-11 items-center text-sm text-soft transition hover:text-white">
           ← 포트폴리오
         </Link>
-      </section>
-
-      {/* 제목 영역 */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
-        <div className="flex flex-wrap gap-1.5">
+        <h1 className="mt-8 max-w-4xl text-3xl font-semibold leading-tight tracking-tight sm:text-5xl md:mt-12">{p.title}</h1>
+        <p className="mt-6 max-w-2xl text-lg leading-relaxed text-soft">{p.summary}</p>
+        <div className="mt-8 flex flex-wrap gap-2">
           {p.tags.map((t) => (
-            <span
-              key={t}
-              className="rounded border border-white/15 bg-white/5 px-2 py-0.5 font-display text-[11px] font-semibold tracking-[0.12em] text-soft"
-            >
+            <span key={t} className="rounded border border-white/30 px-2.5 py-1 font-display text-xs font-medium">
               {t}
             </span>
           ))}
         </div>
-        <h1 className="mt-5 text-3xl font-semibold leading-tight tracking-tight sm:text-5xl">{p.title}</h1>
-        <p className="mt-5 max-w-2xl text-soft">{p.summary}</p>
-        <dl className="mt-10 grid gap-6 border-t border-line pt-6 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="font-display text-[11px] font-semibold tracking-[0.2em] text-soft">PERIOD</dt>
-            <dd className="mt-2">{p.period}</dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="font-display text-[11px] font-semibold tracking-[0.2em] text-soft">ROLE</dt>
-            <dd className="mt-2">{p.role}</dd>
-          </div>
+        <dl className="mt-12 grid grid-cols-[5rem_1fr] gap-x-6 gap-y-3 text-sm sm:text-base">
+          <dt className="font-semibold">기간</dt>
+          <dd className="text-soft">{p.period}</dd>
+          <dt className="font-semibold">역할</dt>
+          <dd className="text-soft">{p.role}</dd>
         </dl>
       </section>
 
@@ -99,6 +76,7 @@ async function ProjectDetail({ params }: { params: PageProps<"/portfolio/[slug]"
             width={1920}
             height={1080}
             sizes="(max-width: 1200px) 100vw, 1152px"
+            priority={i === 0}
             className="h-auto w-full"
           />
         ))}
@@ -106,7 +84,7 @@ async function ProjectDetail({ params }: { params: PageProps<"/portfolio/[slug]"
 
       {/* 다음 프로젝트 */}
       <section className="mx-auto max-w-6xl px-4 py-24 sm:px-6 md:py-32">
-        <Link href={`/portfolio/${next.slug}`} className="group grid items-center gap-8 border-t border-line pt-10 sm:grid-cols-[1fr_auto]">
+        <Link href={`/portfolio/${next.slug}`} data-cursor-img={cursorOf(next)} className="group grid items-center gap-8 border-t border-line pt-10 sm:grid-cols-[1fr_auto]">
           <div>
             <p className="font-display text-xs font-semibold tracking-[0.3em] text-[#6b95ff]">NEXT PROJECT</p>
             <p className="mt-3 text-2xl font-semibold tracking-tight transition group-hover:text-[#6b95ff] sm:text-3xl">

@@ -6,8 +6,10 @@ import { useEffect, useRef } from "react";
 // - 바둑판처럼 놓인 작은 점 위로, 파동이 지나가는 자리에만 숫자가 떠올라요
 // - 숫자는 계속 바뀌어서 전자적인 느낌을 줘요. 파동 꼭대기는 파랗게 빛나요
 // - mode="ring": 가운데에서 동그랗게 퍼져 나가요 / mode="line": 옆으로 흐르는 선형 파도
+// - 마우스가 지나가면 숫자들이 옆으로 밀렸다가 물결처럼 출렁이며 돌아와요
 // - '동작 줄이기' 설정이면 멈춘 한 장면만 그려요
 const CELL = 15; // 칸 크기(px). 가로·세로가 같아야 동그라미가 동그랗게 보여요
+const PUSH_R = 170; // 마우스가 미는 범위(px)
 const DIGITS = "0123456789";
 
 // 칸마다 정해진 무작위 값 (같은 칸은 항상 같은 값)
@@ -31,7 +33,13 @@ export default function HeroWave({ className = "", mode = "ring" }: { className?
     let h = 0;
     let dpr = 1;
     let raf = 0;
+    let last = 0;
     let visible = true;
+    let cols = 0;
+    let rows = 0;
+    // 칸마다 밀린 거리와 속도 [x, y, x속도, y속도]
+    let push = new Float32Array(0);
+    const mouse = { x: 0, y: 0, vx: 0, vy: 0, on: false };
 
     const resize = () => {
       const r = canvas.getBoundingClientRect();
@@ -40,6 +48,9 @@ export default function HeroWave({ className = "", mode = "ring" }: { className?
       h = r.height;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
+      cols = Math.ceil(w / CELL) + 1;
+      rows = Math.ceil(h / CELL) + 1;
+      push = new Float32Array(cols * rows * 4);
       if (reduce) draw(2400);
     };
 
@@ -66,16 +77,40 @@ export default function HeroWave({ className = "", mode = "ring" }: { className?
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
 
-      const cols = Math.ceil(w / CELL) + 1;
-      const rows = Math.ceil(h / CELL) + 1;
       const offX = (w - (cols - 1) * CELL) / 2;
       const tick = Math.floor(t * 10); // 숫자가 바뀌는 박자
+      // 화면 주사율(60Hz, 144Hz)이 달라도 같은 빠르기로 움직이게 맞춰요
+      const step = Math.min(3, last ? (now - last) / 16.7 : 1);
+      last = now;
+      const damp = Math.pow(0.9, step);
+      const speed = Math.min(40, Math.hypot(mouse.vx, mouse.vy));
 
       for (let j = 0; j < rows; j++) {
-        const y = j * CELL;
+        const gy = j * CELL;
         for (let i = 0; i < cols; i++) {
-          const x = offX + i * CELL;
-          const [wave, env] = field(x, y, t);
+          const gx = offX + i * CELL;
+          const [wave, env] = field(gx, gy, t);
+
+          // 마우스 가까이 있는 칸은 바깥쪽과 마우스가 가는 쪽으로 밀려요
+          const n = (j * cols + i) * 4;
+          if (mouse.on) {
+            const dx = gx - mouse.x;
+            const dy = gy - mouse.y;
+            const d = Math.hypot(dx, dy);
+            if (d < PUSH_R) {
+              const f = (1 - d / PUSH_R) ** 2 * step;
+              const out = (1.6 + speed * 0.06) / (d || 1);
+              push[n + 2] += (dx * out + mouse.vx * 0.07) * f;
+              push[n + 3] += (dy * out + mouse.vy * 0.07) * f;
+            }
+          }
+          // 용수철처럼 제자리로 돌아와요
+          push[n + 2] = (push[n + 2] - push[n] * 0.035 * step) * damp;
+          push[n + 3] = (push[n + 3] - push[n + 1] * 0.035 * step) * damp;
+          push[n] += push[n + 2] * step;
+          push[n + 1] += push[n + 3] * step;
+          const x = gx + push[n];
+          const y = gy + push[n + 1];
 
           if (wave > 0.62 && env > 0) {
             const k = (wave - 0.62) / 0.38; // 파동 가장자리 0 → 꼭대기 1
@@ -93,9 +128,30 @@ export default function HeroWave({ className = "", mode = "ring" }: { className?
         }
       }
       ctx.globalAlpha = 1;
+      mouse.vx *= Math.pow(0.8, step);
+      mouse.vy *= Math.pow(0.8, step);
       if (!reduce && visible) raf = requestAnimationFrame(draw);
       else raf = 0;
     };
+
+    const onMove = (e: PointerEvent) => {
+      if (e.pointerType !== "mouse" || !visible) return;
+      const r = canvas.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      if (mouse.on) {
+        mouse.vx = Math.max(-40, Math.min(40, mouse.vx * 0.5 + (x - mouse.x) * 0.5));
+        mouse.vy = Math.max(-40, Math.min(40, mouse.vy * 0.5 + (y - mouse.y) * 0.5));
+      }
+      mouse.x = x;
+      mouse.y = y;
+      mouse.on = true;
+    };
+    const onLeave = () => (mouse.on = false);
+    if (!reduce) {
+      addEventListener("pointermove", onMove, { passive: true });
+      document.documentElement.addEventListener("mouseleave", onLeave);
+    }
 
     // 화면 밖으로 스크롤되면 그리기를 쉬어요
     const io = new IntersectionObserver(([entry]) => {
@@ -110,6 +166,8 @@ export default function HeroWave({ className = "", mode = "ring" }: { className?
 
     return () => {
       cancelAnimationFrame(raf);
+      removeEventListener("pointermove", onMove);
+      document.documentElement.removeEventListener("mouseleave", onLeave);
       io.disconnect();
       ro.disconnect();
     };

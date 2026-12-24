@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { slidesOf, type Project } from "@/lib/projects";
+import { cursorOf, slidesOf, type Project } from "@/lib/projects";
 
 // 스크롤할수록 쌓이는 포트폴리오 패널
 // - 패널 하나가 화면을 꽉 채워요 (휴대폰에서는 가로형 비율)
@@ -17,6 +17,7 @@ export default function StackedWork({ projects, priorityFirst = false }: { proje
           <Link
             key={p.slug}
             href={`/portfolio/${p.slug}`}
+            data-cursor-img={cursorOf(p)}
             className="group sticky top-14 flex flex-col overflow-hidden bg-background md:h-[calc(100svh-3.5rem)]"
           >
             {/* 얇은 정보줄: 번호·제목 | 분야 | 연도 */}

@@ -85,7 +85,7 @@ export default function SiteHeader() {
                   aria-controls="dd-class"
                   onClick={() => setDdOpen((v) => !v)}
                   className={`flex items-center gap-1.5 py-4 transition ${
-                    ddOpen ? "text-accent" : "text-soft hover:text-foreground"
+                    ddOpen ? "text-nav-on" : "text-soft hover:text-foreground"
                   }`}
                 >
                   {item.label}
@@ -118,7 +118,7 @@ export default function SiteHeader() {
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
                 className={`py-4 transition ${
-                  isActive(item.href) ? "font-semibold text-accent" : "text-soft hover:text-foreground"
+                  isActive(item.href) ? "font-bold text-nav-on" : "text-soft hover:text-foreground"
                 }`}
               >
                 {item.label}
@@ -166,7 +166,7 @@ export default function SiteHeader() {
               href={item.href}
               onClick={closeAll}
               aria-current={isActive(item.href) ? "page" : undefined}
-              className={`block border-b border-line py-4 font-semibold ${isActive(item.href) ? "text-accent" : ""}`}
+              className={`block border-b border-line py-4 font-semibold ${isActive(item.href) ? "text-nav-on" : ""}`}
             >
               {item.label}
             </Link>

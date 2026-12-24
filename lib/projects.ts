@@ -3,7 +3,8 @@
 // 프로젝트 추가하는 법
 // 1) 장표 이미지를 public/projects/<slug>/01.webp, 02.webp ... 로 넣어요 (1920×1080)
 // 2) 정사각형 표지는 public/projects/<slug>/cover.webp (1080×1080)
-// 3) 아래 목록에 한 덩어리를 추가해요. 위에 있을수록 먼저 보여요.
+// 3) 커서로 쓸 캐릭터는 public/projects/<slug>/cursor.webp (배경 없는 그림, 192px 안쪽)
+// 4) 아래 목록에 한 덩어리를 추가해요. 위에 있을수록 먼저 보여요.
 // featured: true 인 프로젝트만 메인 화면에 나와요.
 
 export type Project = {
@@ -80,6 +81,8 @@ export const PROJECTS: Project[] = [
   },
 ];
 
+/** 포트폴리오에서 마우스를 올리면 커서가 되는 캐릭터 (장표에서 오린 그림) */
+export const cursorOf = (p: Project) => `/projects/${p.slug}/cursor.webp`;
 export const coverOf = (p: Project) => `/projects/${p.slug}/cover.webp`;
 export const slidesOf = (p: Project) =>
   Array.from({ length: p.slides }, (_, i) => `/projects/${p.slug}/${String(i + 1).padStart(2, "0")}.webp`);
