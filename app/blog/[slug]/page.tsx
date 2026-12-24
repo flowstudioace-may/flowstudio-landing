@@ -7,6 +7,8 @@ import { POSTS, dateLabel, type Block } from "@/lib/posts";
 import { SITE_URL } from "@/lib/site";
 
 export function generateStaticParams() {
+  // 글이 하나도 없으면 빌드가 멈춰서 빈 자리 주소를 하나 넘겨요. 열면 '없는 페이지'가 나와요 (Next.js 16 규칙)
+  if (POSTS.length === 0) return [{ slug: "__placeholder__" }];
   return POSTS.map((p) => ({ slug: p.slug }));
 }
 

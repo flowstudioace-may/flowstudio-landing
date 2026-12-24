@@ -15,7 +15,8 @@ export default function BlogPage() {
         <h1 className="font-display text-5xl font-bold tracking-[-0.04em] sm:text-7xl">BLOG</h1>
         <p className="mt-5 max-w-md text-soft">홈페이지와 브랜딩을 맡길 때, 그리고 혼자 일할 때 알아 두면 좋은 이야기를 적어요.</p>
 
-        <ul className="mt-14 border-t border-line md:mt-20">
+        {POSTS.length === 0 && <p className="mt-14 border-t border-line pt-8 text-soft md:mt-20">아직 올린 글이 없어요.</p>}
+        <ul hidden={POSTS.length === 0} className="mt-14 border-t border-line md:mt-20">
           {POSTS.map((p, i) => (
             <li key={p.slug} className="border-b border-line">
               <Link href={`/blog/${p.slug}`} className="group grid gap-5 py-8 md:grid-cols-[1fr_20rem] md:items-center md:gap-12 md:py-10">
