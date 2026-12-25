@@ -66,11 +66,11 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 </style>
 <header class="gnb" id="gnb"><div class="wrap">
   <a class="logo" href="/" aria-label="FLOW STUDIO 홈"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81"></a>
-  <nav class="menu" aria-label="주요 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><a href="/beta">견적서 만들기 <span class="beta-badge">beta</span></a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="/class" aria-current="page">초기창업 AX클래스<small>4주 16시간 과정</small></a><a href="/class/designer">포트폴리오 웹 원데이클래스<small>하루 과정</small></a></div></div></nav>
+  <nav class="menu" aria-label="주요 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><div class="dd"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddQuote">견적서 만들기 <span class="beta-badge">beta</span> <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddQuote"><a href="/beta">서비스소개<small>FAIRQUOTE 알아보기</small></a><a href="/studio">마이페이지<small>내 링크와 받은 견적</small></a></div></div><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="/class" aria-current="page">초기창업 AX클래스<small>4주 16시간 과정</small></a><a href="/class/designer">포트폴리오 웹 원데이클래스<small>하루 과정</small></a></div></div></nav>
   <a class="btn btn-p" href="#apply">신청하기</a>
   <button class="hbg" id="hbg" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
 </div>
-<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><a href="/beta">견적서 만들기 <span class="beta-badge">beta</span></a><p class="mgrp">클래스</p><a class="sub" href="/class" aria-current="page">초기창업 AX클래스</a><a class="sub" href="/class/designer">포트폴리오 웹 원데이클래스</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
+<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><p class="mgrp">견적서 만들기 <span class="beta-badge">beta</span></p><a class="sub" href="/beta">서비스소개</a><a class="sub" href="/studio">마이페이지</a><p class="mgrp">클래스</p><a class="sub" href="/class" aria-current="page">초기창업 AX클래스</a><a class="sub" href="/class/designer">포트폴리오 웹 원데이클래스</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
 </header>
 <nav class="snav" id="snav" aria-label="이 페이지 바로가기"><a href="#problem"><span>고민</span></a><a href="#way"><span>과정 소개</span></a><a href="#work"><span>포트폴리오</span></a><a href="#stats"><span>수강 후기</span></a><a href="#curriculum"><span>커리큘럼</span></a><a href="#price"><span>수강료</span></a><a href="#faq"><span>FAQ</span></a><a href="#apply"><span>신청</span></a></nav>
 <style>
@@ -1186,14 +1186,14 @@ r.addEventListener('scroll',()=>requestAnimationFrame(upd),{passive:true});upd()
 </script>
 <script>
 /* GNB 2depth: 클릭·키보드로 열고 닫기 */
-(() => {
-  const dd = document.querySelector('.dd'), t = dd && dd.querySelector('.dd-t');
+document.querySelectorAll('.dd').forEach(dd => {
+  const t = dd.querySelector('.dd-t');
   if (!t) return;
   const set = o => { dd.classList.toggle('open', o); t.setAttribute('aria-expanded', o); };
   t.addEventListener('click', () => set(!dd.classList.contains('open')));
   document.addEventListener('click', e => { if (!dd.contains(e.target)) set(false); });
   dd.addEventListener('keydown', e => { if (e.key === 'Escape') { set(false); t.focus(); } });
-})();
+});
 /* 섹션 내비: 지금 보는 섹션 표시 + 배경 밝기에 맞춰 색 바꾸기 */
 (() => {
   const nav = document.getElementById('snav');

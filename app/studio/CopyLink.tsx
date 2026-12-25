@@ -1,15 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { copyText } from "@/lib/copy";
 
 /** 지금 사이트 주소를 붙인 링크를 복사해요 */
 export default function CopyLink({ path, label }: { path: string; label: string }) {
   const [state, setState] = useState<"" | "ok" | "fail">("");
   const copy = async () => {
-    const ok = await navigator.clipboard.writeText(`${window.location.origin}${path}`).then(
-      () => true,
-      () => false,
-    );
+    const ok = await copyText(`${window.location.origin}${path}`);
     setState(ok ? "ok" : "fail");
     setTimeout(() => setState(""), 2500);
   };

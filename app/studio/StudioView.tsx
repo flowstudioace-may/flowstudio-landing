@@ -1,16 +1,16 @@
 import Link from "next/link";
 import { DAY_RATE, type WorkDays } from "@/lib/pricing";
-import { BETA_QUOTES, FLOW_SLUG, quoteBase } from "@/lib/studio";
+import { BETA_QUOTES, FLOW_SLUG, chatPath, quoteBase } from "@/lib/studio";
 import { signOut } from "../login/actions";
 import BetaPanel, { type BetaRow } from "./BetaPanel";
-import CopyLink from "./CopyLink";
+import MyLink from "./MyLink";
 import SettingsForm, { type Settings } from "./SettingsForm";
 import WorkDaysForm from "./WorkDaysForm";
 import { ClassList, QuoteList, type ClassRow, type QuoteFile, type QuoteRow } from "./lists";
 
 export type Tab = "quotes" | "class" | "days" | "settings" | "beta";
 
-/** 대시보드 화면. 자료는 page.tsx가 불러와요. null이면 불러오지 못한 거예요 */
+/** 마이페이지 화면. 자료는 page.tsx가 불러와요. null이면 불러오지 못한 거예요 */
 export default function StudioView({
   tab,
   studio,
@@ -51,7 +51,7 @@ export default function StudioView({
     <>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold">대시보드</h1>
+          <h1 className="text-3xl font-bold">마이페이지</h1>
           <p className="mt-1 text-sm text-soft">{[studio?.name, email].filter(Boolean).join(" · ")}</p>
         </div>
         <form action={signOut}>
@@ -59,26 +59,20 @@ export default function StudioView({
         </form>
       </header>
 
-      {studio && !isFlow && (
-        <section className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-tint p-5">
-          <div className="min-w-0">
-            <h2 className="font-bold">내 견적 페이지</h2>
-            <a href={`/s/${studio.slug}`} target="_blank" className="inline-flex min-h-11 items-center break-all text-accent-dark underline underline-offset-4">
-              /s/{studio.slug}
-            </a>
-            {studio.quotes_left !== null && (
-              <p className="text-sm">
-                {studio.quotes_left > 0
-                  ? `Beta로 견적을 ${studio.quotes_left}건 더 받을 수 있어요. 직접 시험해 본 견적도 세요.`
-                  : `Beta 견적 ${BETA_QUOTES}건을 모두 받았어요. 새 견적은 더 받지 않고, 받은 견적은 계속 볼 수 있어요.`}
-              </p>
-            )}
-          </div>
-          <CopyLink path={`/s/${studio.slug}`} label="링크 복사" />
-        </section>
+      {studio && (
+        <MyLink
+          path={chatPath(studio.slug)}
+          note={
+            studio.quotes_left === null
+              ? undefined
+              : studio.quotes_left > 0
+                ? `무료 견적 ${studio.quotes_left}건 남았어요. 직접 시험해 본 견적도 세요.`
+                : `무료 견적 ${BETA_QUOTES}건을 모두 받았어요. 새 견적은 더 받지 않고, 받은 견적은 계속 볼 수 있어요.`
+          }
+        />
       )}
 
-      <nav aria-label="대시보드 메뉴" className="mt-8 flex gap-5 border-b border-line">
+      <nav aria-label="마이페이지 메뉴" className="mt-8 flex gap-5 border-b border-line">
         {tabs.map((t) => (
           <Link
             key={t.id}

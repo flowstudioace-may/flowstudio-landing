@@ -1,7 +1,7 @@
 import { BETA_QUOTES } from "@/lib/studio";
 import CopyLink from "./CopyLink";
 
-export type BetaRow = { slug: string; name: string; joined_at: string; share_stats: boolean; starts: number; quotes: number; quotes_left: number | null };
+export type BetaRow = { slug: string; name: string; joined_at: string; starts: number; quotes: number; quotes_left: number | null };
 
 const day = (at: string) => new Date(at).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul", month: "long", day: "numeric" });
 const CARD = "rounded-2xl border border-line bg-raised p-5 sm:p-6";
@@ -33,7 +33,7 @@ export default function BetaPanel({ studios }: { studios: BetaRow[] }) {
                     {s.name}
                   </a>
                   <p className="text-sm text-soft">
-                    {day(s.joined_at)} 가입 · 시세 통계 {s.share_stats ? "동의" : "동의 안 함"}
+                    {day(s.joined_at)} 가입
                   </p>
                 </div>
                 <p className="tabular-nums">

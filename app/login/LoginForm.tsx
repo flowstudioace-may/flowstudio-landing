@@ -1,30 +1,20 @@
 "use client";
 
 import { useActionState } from "react";
+import EmailField from "../EmailField";
 import { signIn, type LoginState } from "./actions";
 
 const INITIAL: LoginState = { message: "" };
 const INPUT =
-  "rounded-xl border border-line bg-raised px-4 py-3 text-[15px] outline-none focus:border-accent";
+  "min-h-12 rounded-xl border border-line bg-raised px-4 text-base outline-none focus:border-accent";
 
 export default function LoginForm() {
   const [state, action, pending] = useActionState(signIn, INITIAL);
 
   return (
     <form action={action} className="flex flex-col gap-3">
-      <label htmlFor="email" className="text-sm text-soft">
-        이메일
-      </label>
-      <input
-        id="email"
-        name="email"
-        type="email"
-        required
-        autoComplete="email"
-        placeholder="name@example.com"
-        className={INPUT}
-      />
-      <label htmlFor="password" className="mt-2 text-sm text-soft">
+      <EmailField name="email" label="이메일" username />
+      <label htmlFor="password" className="mt-2 font-semibold">
         비밀번호
       </label>
       <input

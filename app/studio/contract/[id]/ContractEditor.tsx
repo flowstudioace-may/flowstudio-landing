@@ -150,7 +150,7 @@ function Editor({ seed }: { seed: ContractSeed }) {
     <>
       <div className="no-print">
         <Link href="/studio" className="inline-flex min-h-11 items-center text-soft underline-offset-4 hover:underline">
-          ← 대시보드
+          ← 마이페이지
         </Link>
         <h1 className="mt-2 text-3xl font-bold">계약서 쓰기</h1>
         <p className="mt-2 max-w-2xl leading-relaxed text-soft">

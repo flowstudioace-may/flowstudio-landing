@@ -6,14 +6,24 @@
 export type NavChild = { href: string; label: string; desc: string };
 export type NavItem =
   | { label: string; href: string; beta?: boolean; children?: undefined }
-  | { label: string; href?: undefined; children: NavChild[] };
+  /** under: 메뉴에는 없지만 이 묶음에 속하는 주소 */
+  | { label: string; href?: undefined; beta?: boolean; under?: string[]; children: NavChild[] };
 
 export const NAV: NavItem[] = [
   { label: "홈", href: "/" },
   { label: "포트폴리오", href: "/portfolio" },
   { label: "블로그", href: "/blog" },
   // 디자이너용 견적 도구 FAIRQUOTE. 이름 옆에 Beta 뱃지가 붙어요 (docs/decisions.md D41)
-  { label: "견적서 만들기", href: "/beta", beta: true },
+  {
+    label: "견적서 만들기",
+    beta: true,
+    under: ["/join", "/login"],
+    children: [
+      { href: "/beta", label: "서비스소개", desc: "FAIRQUOTE 알아보기" },
+      // 로그인하지 않았으면 proxy.ts가 로그인 화면으로 보내요
+      { href: "/studio", label: "마이페이지", desc: "내 링크와 받은 견적" },
+    ],
+  },
   {
     label: "클래스",
     children: [

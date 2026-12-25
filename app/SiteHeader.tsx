@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
-import { NAV } from "@/lib/nav";
+import { useEffect, useState } from "react";
+import { NAV, type NavItem } from "@/lib/nav";
 
 /** 스크립트체에 그라데이션을 넣은 Beta 뱃지. 색은 globals.css의 .beta-badge */
 const BetaBadge = () => <span className="beta-badge">beta</span>;
@@ -25,20 +25,21 @@ function Chevron({ open }: { open: boolean }) {
 
 export default function SiteHeader() {
   const pathname = usePathname();
-  const [ddOpen, setDdOpen] = useState(false); // PC: 클래스 하위 메뉴
+  const [dd, setDd] = useState(""); // PC: 열린 하위 메뉴 이름. 없으면 ""
   const [mOpen, setMOpen] = useState(false); // 모바일: 전체 메뉴
-  const ddRef = useRef<HTMLDivElement>(null);
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
+
+  const groupOn = (item: NavItem) => [...(item.children ?? []).map((c) => c.href), ...(item.children ? (item.under ?? []) : [])].some(isActive);
 
   // 바깥을 누르거나 ESC를 누르면 하위 메뉴 닫기
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
-      if (ddRef.current && !ddRef.current.contains(e.target as Node)) setDdOpen(false);
+      if (!(e.target as Element).closest?.("[data-dd]")) setDd("");
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        setDdOpen(false);
+        setDd("");
         setMOpen(false);
       }
     };
@@ -51,7 +52,7 @@ export default function SiteHeader() {
   }, []);
 
   const closeAll = () => {
-    setDdOpen(false);
+    setDd("");
     setMOpen(false);
   };
 
@@ -73,31 +74,33 @@ export default function SiteHeader() {
 
         {/* PC 메뉴 */}
         <nav aria-label="주요 메뉴" className="hidden items-center gap-8 text-sm md:flex">
-          {NAV.map((item) =>
+          {NAV.map((item, i) =>
             item.children ? (
               <div
                 key={item.label}
-                ref={ddRef}
+                data-dd
                 className="group relative"
-                onMouseEnter={() => setDdOpen(true)}
-                onMouseLeave={() => setDdOpen(false)}
+                onPointerEnter={(e) => e.pointerType === "mouse" && setDd(item.label)}
+                onPointerLeave={(e) => e.pointerType === "mouse" && setDd("")}
               >
                 <button
                   type="button"
-                  aria-expanded={ddOpen}
-                  aria-controls="dd-class"
-                  onClick={() => setDdOpen((v) => !v)}
-                  className={`flex items-center gap-1.5 py-4 transition ${
-                    ddOpen ? "text-nav-on" : "text-soft hover:text-foreground"
+                  aria-expanded={dd === item.label}
+                  aria-controls={`dd-${i}`}
+                  // 마우스는 올리기만 해도 열려 있어서, 눌러도 닫지 않아요
+                  onClick={(e) => setDd(dd === item.label && (e.nativeEvent as PointerEvent).pointerType !== "mouse" ? "" : item.label)}
+                  className={`flex items-center gap-1.5 py-4 whitespace-nowrap transition ${
+                    groupOn(item) ? "font-bold text-nav-on" : dd === item.label ? "text-nav-on" : "text-soft hover:text-foreground"
                   }`}
                 >
                   {item.label}
-                  <Chevron open={ddOpen} />
+                  {item.beta && <BetaBadge />}
+                  <Chevron open={dd === item.label} />
                 </button>
                 <div
-                  id="dd-class"
+                  id={`dd-${i}`}
                   className={`absolute right-0 top-full transition duration-200 ${
-                    ddOpen ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0"
+                    dd === item.label ? "visible translate-y-0 opacity-100" : "invisible translate-y-1 opacity-0"
                   }`}
                 >
                   <div className="min-w-60 overflow-hidden rounded-2xl bg-white py-2 text-[#252525] shadow-[0_18px_40px_-12px_rgba(7,8,11,0.28)] ring-1 ring-black/5">
@@ -106,7 +109,8 @@ export default function SiteHeader() {
                         key={c.href}
                         href={c.href}
                         onClick={closeAll}
-                        className="grid gap-0.5 px-5 py-3 font-semibold whitespace-nowrap transition hover:text-accent"
+                        aria-current={isActive(c.href) ? "page" : undefined}
+                        className="grid gap-0.5 px-5 py-3 font-semibold whitespace-nowrap transition hover:text-accent aria-[current]:text-accent-dark"
                       >
                         {c.label}
                         <small className="text-xs font-medium text-[#252525]/55">{c.desc}</small>
@@ -157,9 +161,12 @@ export default function SiteHeader() {
         {NAV.map((item) =>
           item.children ? (
             <div key={item.label} className="border-b border-line py-2">
-              <p className="pt-2 text-xs font-semibold text-soft">{item.label}</p>
+              <p className="flex items-center gap-1.5 pt-2 text-xs font-semibold text-soft">
+                {item.label}
+                {item.beta && <BetaBadge />}
+              </p>
               {item.children.map((c) => (
-                <a key={c.href} href={c.href} onClick={closeAll} className="block py-3 pl-3 font-medium">
+                <a key={c.href} href={c.href} onClick={closeAll} aria-current={isActive(c.href) ? "page" : undefined} className="block py-3 pl-3 font-medium aria-[current]:font-bold aria-[current]:text-nav-on">
                   {c.label}
                 </a>
               ))}

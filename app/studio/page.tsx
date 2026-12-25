@@ -11,7 +11,7 @@ import type { Settings } from "./SettingsForm";
 import type { QuoteFile } from "./lists";
 
 export const metadata: Metadata = {
-  title: "대시보드",
+  title: "마이페이지",
   robots: { index: false, follow: false },
 };
 
@@ -20,12 +20,12 @@ const PHOTO_URL_SECONDS = 60 * 60;
 
 type SearchParams = Promise<{ tab?: string | string[] }>;
 
-/** [S7] 대시보드. 로그인한 디자이너가 자기 스튜디오에 들어온 견적과 강의 신청만 봐요. */
+/** [S7] 마이페이지. 로그인한 디자이너가 자기 스튜디오에 들어온 견적과 강의 신청만 봐요. */
 export default function StudioPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <main className="flex flex-1 flex-col">
       <div className="mx-auto w-full max-w-4xl px-4 py-10">
-        <Suspense fallback={<p className="text-soft">대시보드를 불러오는 중이에요…</p>}>
+        <Suspense fallback={<p className="text-soft">마이페이지를 불러오는 중이에요…</p>}>
           <Dashboard searchParams={searchParams} />
         </Suspense>
       </div>

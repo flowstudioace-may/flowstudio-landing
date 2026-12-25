@@ -2,14 +2,17 @@
 
 import { startTransition, useActionState, useState, type ReactNode } from "react";
 import { CAREERS, defaultGreeting, isColor, type StudioRow } from "@/lib/studio";
+import EmailField from "../EmailField";
+import RateField from "../RateField";
 import BrandPreview from "./BrandPreview";
 import { LOGO_ERROR, LOGO_TYPES, readLogo } from "./readLogo";
 import { saveSettings, type DaysState } from "./actions";
 
-export type Settings = StudioRow & { career: string | null; share_stats: boolean };
+export type Settings = StudioRow & { career: string | null };
 
 const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-background px-4 text-base outline-none focus:border-accent";
 const DEFAULT_COLOR = "#2f6bff";
+const toMan = (won: number | null | undefined) => (won ? String(won / 10_000) : "");
 
 /** Beta 디자이너의 브랜딩, 단가, 조건 */
 export default function SettingsForm({ settings: s }: { settings: Settings }) {
@@ -102,21 +105,24 @@ export default function SettingsForm({ settings: s }: { settings: Settings }) {
         <Field label="첫인사" note="비워 두면 기본 인사말을 써요.">
           <textarea name="greeting" rows={3} maxLength={200} value={greeting} onChange={(e) => setGreeting(e.target.value)} placeholder={defaultGreeting(designer || "○○")} className={`${INPUT} py-3`} />
         </Field>
-        <Field label="문의 이메일" note="견적 화면과 견적서에서 고객에게 보여요.">
-          <input name="contact_email" type="email" required maxLength={200} defaultValue={s.contact_email ?? ""} className={INPUT} />
-        </Field>
+        <EmailField name="contact_email" label="문의 이메일" background="bg-background" defaultValue={s.contact_email ?? ""} note="견적 화면과 견적서에서 고객에게 보여요." />
       </Card>
 
       <Card title="단가와 일정" note="저장하면 새 견적부터 적용돼요. 이미 보낸 견적 금액은 바뀌지 않아요.">
         <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="하루 단가: 1인·중소기업 (원)">
-            <input name="rate_small" required inputMode="numeric" defaultValue={s.rate_small?.toLocaleString("ko-KR")} className={INPUT} />
-          </Field>
-          <Field label="하루 단가: 중견·대기업 (원)">
-            <input name="rate_large" required inputMode="numeric" defaultValue={s.rate_large?.toLocaleString("ko-KR")} className={INPUT} />
-          </Field>
+          <RateField name="rate_small" label="하루 단가: 1인·중소기업" required background="bg-background" defaultValue={toMan(s.rate_small)} />
+          <RateField name="rate_large" label="하루 단가: 중견·대기업" required background="bg-background" defaultValue={toMan(s.rate_large)} />
         </div>
         <p className="text-sm text-soft">부가세를 포함한 금액이에요.</p>
+        <Field label="경력">
+          <select name="career" defaultValue={s.career ?? "1-3"} className={INPUT}>
+            {CAREERS.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field label="예약이 찬 마지막 날" note="이 날까지는 달력에서 마감으로 보여요. 바로 시작할 수 있으면 비워 두세요.">
           <input name="booked_until" type="date" defaultValue={s.booked_until ?? ""} className={INPUT} />
         </Field>
@@ -137,22 +143,6 @@ export default function SettingsForm({ settings: s }: { settings: Settings }) {
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <input type="checkbox" name="source_files" value="yes" defaultChecked={s.source_files} className="size-5 accent-accent-dark" />
           원본 파일을 함께 드려요
-        </label>
-      </Card>
-
-      <Card title="익명 시세 통계">
-        <Field label="경력">
-          <select name="career" defaultValue={s.career ?? "1-3"} className={INPUT}>
-            {CAREERS.map((c) => (
-              <option key={c.value} value={c.value}>
-                {c.label}
-              </option>
-            ))}
-          </select>
-        </Field>
-        <label className="flex cursor-pointer items-start gap-3 leading-relaxed">
-          <input type="checkbox" name="share_stats" value="yes" defaultChecked={s.share_stats} className="mt-1 size-5 shrink-0 accent-accent-dark" />
-          내 하루 단가, 작업별 공수일, 경력을 익명 시세 통계에 써도 돼요. 5명 이상 모인 작업만 중앙값과 구간으로 보여줘요.
         </label>
       </Card>
 

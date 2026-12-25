@@ -36,7 +36,7 @@ export type Studio = {
 };
 
 /** Beta 계정 하나로 받을 수 있는 견적 수. DB의 처음 값(0009)과 같아야 해요 */
-export const BETA_QUOTES = 2;
+export const BETA_QUOTES = 5;
 
 export const FLOW_SLUG = "flowstudio";
 const greet = (designer: string) =>
@@ -60,6 +60,13 @@ export const LOGO_MAX = 140_000;
 export const isLogo = (v: string) => v.length <= LOGO_MAX && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
 export const RATE_MIN = 10_000;
 export const RATE_MAX = 10_000_000;
+export const RATE_ERROR = "하루 단가는 만 원 단위로 1에서 1,000 사이로 적어 주세요. 30만 원이면 30이에요.";
+/** "38.5" → 385000. 숫자가 아니면 NaN. 소수는 1원까지 맞게 네 자리까지 받아요 */
+export const manToWon = (v: string) => {
+  const t = v.replace(/[,\s]|만\s*원?$/g, "");
+  return /^\d{1,8}(\.\d{1,4})?$/.test(t) ? Math.round(Number(t) * 10_000) : NaN;
+};
+export const isRate = (n: number) => Number.isInteger(n) && n >= RATE_MIN && n <= RATE_MAX;
 export const CAREERS = [
   { value: "1-3", label: "1–3년" },
   { value: "4-6", label: "4–6년" },

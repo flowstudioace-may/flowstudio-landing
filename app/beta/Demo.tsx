@@ -69,7 +69,7 @@ export default function Demo() {
                       <Glow />
                       <span className="relative *:text-[4.6cqw]!"><MoriLogo /></span>
                     </div>
-                    <div className="px-[5cqw] py-[4cqw]">
+                    <div className="px-[4cqw] py-[4.5cqw] text-center text-balance">
                       <p className="font-bold">모리 스튜디오 견적 받기</p>
                       <p className="mt-[1cqw] text-[4.3cqw] text-[#5b6472]">몇 가지 질문에 답하면 견적서를 바로 받을 수 있어요.</p>
                     </div>

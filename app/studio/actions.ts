@@ -2,7 +2,7 @@
 
 import { refresh, updateTag } from "next/cache";
 import { isWorkDay, resolveDays } from "@/lib/pricing";
-import { CAREERS, FLOW_SLUG, RATE_MAX, RATE_MIN, isColor, isLogo } from "@/lib/studio";
+import { CAREERS, FLOW_SLUG, RATE_ERROR, isColor, isLogo, isRate, manToWon } from "@/lib/studio";
 import { isQuoteId } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { WORK_DAYS_TAG } from "@/lib/work-days";
@@ -71,15 +71,14 @@ export async function saveSettings(_prev: DaysState, form: FormData): Promise<Da
   const fail = (message: string) => ({ ok: false, message });
   const get = (k: string) => String(form.get(k) ?? "").trim();
   const int = (k: string) => (/^\d{1,3}$/.test(get(k)) ? Number(get(k)) : NaN);
-  const won = (k: string) => Number(get(k).replace(/[,\s원]/g, ""));
   const inRange = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
 
   const row = {
     name: get("name"),
     designer_name: get("designer_name"),
     contact_email: get("contact_email"),
-    rate_small: won("rate_small"),
-    rate_large: won("rate_large"),
+    rate_small: manToWon(get("rate_small")),
+    rate_large: manToWon(get("rate_large")),
     booked_until: get("booked_until") || null,
     revisions: int("revisions"),
     after_days: int("after_days"),
@@ -89,12 +88,12 @@ export async function saveSettings(_prev: DaysState, form: FormData): Promise<Da
     brand_color: get("brand_color").toLowerCase() || null,
     logo: get("logo") || null,
     career: get("career"),
-    share_stats: form.has("share_stats"),
+    share_stats: false, // 통계 동의를 없앴어요. 전에 동의한 계정도 저장하면 꺼져요 (D43)
   };
   if (!row.name || row.name.length > 60) return fail("스튜디오 이름을 60자 안으로 적어 주세요.");
   if (!row.designer_name || row.designer_name.length > 30) return fail("디자이너 이름을 30자 안으로 적어 주세요.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(row.contact_email) || row.contact_email.length > 200) return fail("문의 이메일을 확인해 주세요.");
-  if (!inRange(row.rate_small, RATE_MIN, RATE_MAX) || !inRange(row.rate_large, RATE_MIN, RATE_MAX)) return fail("하루 단가를 1만 원에서 1,000만 원 사이로 적어 주세요.");
+  if (!isRate(row.rate_small) || !isRate(row.rate_large)) return fail(RATE_ERROR);
   if (row.booked_until && (!/^\d{4}-\d{2}-\d{2}$/.test(row.booked_until) || Number.isNaN(Date.parse(row.booked_until)))) return fail("예약이 찬 날을 확인해 주세요.");
   if (!inRange(row.revisions, 0, 20) || !inRange(row.after_days, 0, 90) || !inRange(row.upfront, 0, 100)) return fail("견적 조건의 숫자를 확인해 주세요.");
   if (row.greeting && row.greeting.length > 200) return fail("첫인사는 200자까지 쓸 수 있어요.");

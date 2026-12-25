@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { copyText } from "@/lib/copy";
 
 export type SaveState =
   | { kind: "saving" }
@@ -21,7 +22,7 @@ export default function SaveQuote({
   /** 따로 견적을 드리는 의뢰는 견적서가 아니라 의뢰 내용이에요 */
   noPrice?: boolean;
 }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"" | "ok" | "fail">("");
 
   if (state.kind === "saving") {
     return <Box>{noPrice ? "의뢰 내용을" : "견적서를"} 저장하는 중이에요…</Box>;
@@ -40,9 +41,8 @@ export default function SaveQuote({
 
   const path = `${base}${state.id}`;
   const copy = async () => {
-    await navigator.clipboard.writeText(`${window.location.origin}${path}`);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+    setCopied((await copyText(`${window.location.origin}${path}`)) ? "ok" : "fail");
+    setTimeout(() => setCopied(""), 2500);
   };
 
   return (
@@ -53,7 +53,7 @@ export default function SaveQuote({
           onClick={copy}
           className="rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white"
         >
-          {copied ? "복사했어요" : noPrice ? "링크 복사" : "견적서 링크 복사"}
+          {copied === "ok" ? "복사했어요" : copied === "fail" ? "복사하지 못했어요" : noPrice ? "링크 복사" : "견적서 링크 복사"}
         </button>
         <a
           href={path}
