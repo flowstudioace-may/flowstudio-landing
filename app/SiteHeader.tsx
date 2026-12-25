@@ -6,6 +6,9 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { NAV } from "@/lib/nav";
 
+/** 스크립트체에 그라데이션을 넣은 Beta 뱃지. 색은 globals.css의 .beta-badge */
+const BetaBadge = () => <span className="beta-badge">beta</span>;
+
 function Chevron({ open }: { open: boolean }) {
   return (
     <svg
@@ -117,11 +120,12 @@ export default function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
-                className={`py-4 transition ${
+                className={`flex items-center gap-1.5 py-4 whitespace-nowrap transition ${
                   isActive(item.href) ? "font-bold text-nav-on" : "text-soft hover:text-foreground"
                 }`}
               >
                 {item.label}
+                {item.beta && <BetaBadge />}
               </Link>
             ),
           )}
@@ -166,9 +170,10 @@ export default function SiteHeader() {
               href={item.href}
               onClick={closeAll}
               aria-current={isActive(item.href) ? "page" : undefined}
-              className={`block border-b border-line py-4 font-semibold ${isActive(item.href) ? "text-nav-on" : ""}`}
+              className={`flex items-center gap-2 border-b border-line py-4 font-semibold ${isActive(item.href) ? "text-nav-on" : ""}`}
             >
               {item.label}
+              {item.beta && <BetaBadge />}
             </Link>
           ),
         )}

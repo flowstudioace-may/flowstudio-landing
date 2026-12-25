@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="https://unpkg.com/aos@2.3.4/dist/aos.css">
 <!-- 위 글꼴 파일에 없는 글자만 여기서 채워요 -->
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Lora:ital,wght@1,600&family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Great+Vibes&family=Lora:ital,wght@1,600&family=Montserrat:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: 단정하고 자신 있는 1인 스튜디오의 강의 랜딩. 짧은 존댓말.
    IDEA: 블랙 화면 위 블루 설계 도면 — 격자, 원, 궤도가 '기준을 세운다'는 메시지를 그림으로.
@@ -66,11 +66,11 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 </style>
 <header class="gnb" id="gnb"><div class="wrap">
   <a class="logo" href="/" aria-label="FLOW STUDIO 홈"><img src="/logo-white.png" alt="FLOW STUDIO" width="143" height="81"></a>
-  <nav class="menu" aria-label="주요 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="/class" aria-current="page">초기창업 AX클래스<small>4주 16시간 과정</small></a><a href="/class/designer">포트폴리오 웹 원데이클래스<small>하루 과정</small></a></div></div></nav>
+  <nav class="menu" aria-label="주요 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><a href="/beta">견적서 만들기 <span class="beta-badge">beta</span></a><div class="dd on"><button class="dd-t" type="button" aria-expanded="false" aria-controls="ddClass">클래스 <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="dd-p" id="ddClass"><a href="/class" aria-current="page">초기창업 AX클래스<small>4주 16시간 과정</small></a><a href="/class/designer">포트폴리오 웹 원데이클래스<small>하루 과정</small></a></div></div></nav>
   <a class="btn btn-p" href="#apply">신청하기</a>
   <button class="hbg" id="hbg" type="button" aria-label="메뉴 열기" aria-expanded="false" aria-controls="mnav"><i></i><i></i><i></i></button>
 </div>
-<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><p class="mgrp">클래스</p><a class="sub" href="/class" aria-current="page">초기창업 AX클래스</a><a class="sub" href="/class/designer">포트폴리오 웹 원데이클래스</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
+<nav class="mnav" id="mnav" aria-label="모바일 메뉴"><a href="/">홈</a><a href="/portfolio">포트폴리오</a><a href="/blog">블로그</a><a href="/beta">견적서 만들기 <span class="beta-badge">beta</span></a><p class="mgrp">클래스</p><a class="sub" href="/class" aria-current="page">초기창업 AX클래스</a><a class="sub" href="/class/designer">포트폴리오 웹 원데이클래스</a><a class="btn btn-p" href="#apply">신청하기</a></nav>
 </header>
 <nav class="snav" id="snav" aria-label="이 페이지 바로가기"><a href="#problem"><span>고민</span></a><a href="#way"><span>과정 소개</span></a><a href="#work"><span>포트폴리오</span></a><a href="#stats"><span>수강 후기</span></a><a href="#curriculum"><span>커리큘럼</span></a><a href="#price"><span>수강료</span></a><a href="#faq"><span>FAQ</span></a><a href="#apply"><span>신청</span></a></nav>
 <style>
@@ -78,6 +78,8 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .menu{display:flex;align-items:center;gap:40px;font-size:16px;font-weight:500}
 .menu>a,.dd-t{text-decoration:none;opacity:.85;transition:opacity .2s,color .2s}
 .menu>a:hover,.dd-t:hover,.dd:focus-within .dd-t,.dd.open .dd-t{opacity:1;color:var(--pl)}
+.beta-badge{padding:0 .12em 0 .04em;background:linear-gradient(90deg,#5fb2ff,#b9d4ff 50%,#c3a9ff);-webkit-background-clip:text;background-clip:text;color:transparent;font:400 1.5em/1 "Great Vibes",cursive;vertical-align:-.08em}
+.gnb.lt .beta-badge{background-image:linear-gradient(90deg,#1d4ed8,#7a4be0)}
 .dd{position:relative}
 .dd.on .dd-t{opacity:1;font-weight:700;color:#8ab4ff}
 .gnb.lt .dd.on .dd-t,.gnb.lt .menu>a:hover{color:var(--pd)}

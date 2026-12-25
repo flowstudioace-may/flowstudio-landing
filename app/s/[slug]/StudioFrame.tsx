@@ -25,7 +25,7 @@ export default function StudioFrame({ studio, children }: { studio: Studio; chil
             적어 주신 내용은 {studio.name}에서 확인해요.{studio.email && ` 문의: ${studio.email}`}
           </p>
           <p>
-            FLOW STUDIO가 만든 견적 도구(Beta)를 쓰고, 입력한 내용은 FLOW STUDIO가 맡아서 보관해요.{" "}
+            FLOW STUDIO가 만든 견적 도구 FAIRQUOTE(Beta)를 쓰고, 입력한 내용은 FLOW STUDIO가 맡아서 보관해요.{" "}
             <PrivacyLink className="inline-block py-2 font-semibold underline underline-offset-4 hover:text-foreground" />
           </p>
         </div>

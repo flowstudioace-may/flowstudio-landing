@@ -133,9 +133,14 @@ export function QuoteList({ base, quotes, files }: { base: string; quotes: Quote
             }
           >
             <div className="mt-3 border-t border-line pt-1">
-              <Link href={`${base}${q.id}`} target="_blank" className={`${LINK} float-right font-semibold text-accent-dark`}>
-                견적서 열기
-              </Link>
+              <div className="float-right flex gap-5 font-semibold text-accent-dark">
+                <Link href={`${base}${q.id}`} target="_blank" className={LINK}>
+                  견적서 열기
+                </Link>
+                <Link href={`/studio/contract/${q.id}`} className={LINK}>
+                  계약서 쓰기
+                </Link>
+              </div>
               <details>
                 <summary className="min-h-11 cursor-pointer py-2.5 font-semibold">
                   자세히 보기
