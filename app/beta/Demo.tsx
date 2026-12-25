@@ -14,16 +14,8 @@ const TOTAL = DAYS * RATE;
 const STEPS = [
   { name: "문의 받기", title: ["링크만", "보내세요"], body: "얼마냐는 질문, 이제 대신 받아요." },
   { name: "질문하기", title: ["묻는 일은", "맡기세요"], body: "필요한 것만 콕 집어 물어봐요." },
-  { name: "계산하기", title: ["계산은", "내 단가로"], body: "일수 × 하루 단가. 딱 이만큼이에요." },
+  { name: "계산하기", title: ["계산은", "내 단가로"], body: "일수 × 하루 단가. 딱 이만큼이에요." },
   { name: "견적 보내기", title: ["견적서가", "바로 도착"], body: "고객에게는 견적서, 나에게는 알림." },
-];
-
-/** 고객이 고르는 작업. on은 고른 것 */
-const PICKS: { label: string; on?: boolean; art: ReactNode }[] = [
-  { label: "로고", on: true, art: <><circle cx="17" cy="24" r="15" /><path d="M33 9a15 15 0 0 1 0 30Z" opacity=".55" /></> },
-  { label: "명함", on: true, art: <><rect x="10" y="6" width="36" height="23" rx="4" opacity=".55" /><rect x="2" y="18" width="36" height="23" rx="4" /></> },
-  { label: "홈페이지", art: <><path d="M7 6h34a5 5 0 0 1 5 5v5H2v-5a5 5 0 0 1 5-5Z" /><path d="M2 19h44v18a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5Z" opacity=".55" /></> },
-  { label: "패키지", art: <><path d="M24 3 44 13 24 23 4 13Z" /><path d="M3 17l19 9.500V45L3 35.500ZM45 17l-19 9.500V45l19-9.500Z" opacity=".55" /></> },
 ];
 
 const HIDE = "motion-safe:opacity-0"; // 움직임이 시작되기 전에 깜빡 보이지 않게
@@ -58,95 +50,144 @@ export default function Demo() {
           <div className="relative min-h-0 max-w-full motion-safe:flex-1 motion-reduce:w-72">
             <div aria-hidden data-glow className="absolute -inset-x-1/2 inset-y-[5%] bg-[radial-gradient(50%_50%_at_50%_50%,rgba(47,107,255,0.35),transparent)]" />
             <Phone>
-              {/* 1. 문의: 말풍선 하나가 화면을 채워요 */}
-              <Screen className="bg-[#2f6bff] text-white">
-                <div className="relative flex-1">
-                  <span className="absolute -top-[6cqw] -right-[24cqw] size-[78cqw] rounded-full bg-[#6b95ff]" />
-                  <span className="absolute bottom-[6cqw] -left-[26cqw] size-[64cqw] rounded-full bg-[#1d4ed8]" />
-                  <p className="absolute top-[34cqw] left-[7cqw] rounded-[11cqw] rounded-bl-[2cqw] bg-white px-[8cqw] py-[9cqw] text-[15cqw] leading-[1.1] font-extrabold tracking-[-0.05em] text-[#0b1330]">
-                    로고
+              {/* 1. 문의: 고객의 메신저. 링크 미리보기의 글은 실제 견적 링크와 같아요 */}
+              <Screen className="bg-[#eef1f6] text-[#14161c]" status="bg-white">
+                <div className="flex items-center gap-[3cqw] border-b border-black/8 bg-white px-[5cqw] pt-[1cqw] pb-[3.5cqw]">
+                  <Chevron />
+                  <Mark />
+                  <p className="text-[5cqw] font-bold">모리 스튜디오</p>
+                </div>
+                <div className="flex flex-1 flex-col gap-[3.5cqw] px-[5cqw] pt-[7cqw] text-[5.2cqw] leading-[1.45]">
+                  <p className="ml-auto rounded-[5cqw] rounded-tr-[1.2cqw] bg-[#2f6bff] px-[5cqw] py-[3.4cqw] text-white">
+                    안녕하세요!
                     <br />
-                    얼마예요?
+                    로고 디자인 얼마예요?
                   </p>
-                  <p data-pop className={`absolute right-[7cqw] bottom-[30cqw] flex items-center gap-[3cqw] rounded-full bg-[#0b1330] py-[4.5cqw] pr-[7cqw] pl-[5cqw] text-[6.5cqw] font-bold ${HIDE}`}>
-                    <LinkIcon />내 견적 링크
-                  </p>
-                </div>
-              </Screen>
-
-              {/* 2. 질문: 그림을 고르는 카드 네 장 */}
-              <Screen className="bg-white text-[#0b1330]">
-                <p className="px-[7cqw] pt-[9cqw] text-[11cqw] leading-[1.15] font-extrabold tracking-[-0.05em]">
-                  뭐가
-                  <br />
-                  필요하세요?
-                </p>
-                <div className="mt-[8cqw] grid flex-1 grid-cols-2 grid-rows-2 gap-[3.5cqw] px-[6cqw] pb-[14cqw]">
-                  {PICKS.map((k) => (
-                    <div
-                      key={k.label}
-                      data-pop
-                      className={`relative flex flex-col justify-between rounded-[7cqw] p-[4.5cqw] ${k.on ? "bg-[#1d4ed8] text-white" : "bg-[#eef1f8]"} ${HIDE}`}
-                    >
-                      <svg viewBox="0 0 48 48" className={`w-[22cqw] ${k.on ? "" : "opacity-35"}`} fill="currentColor">
-                        {k.art}
-                      </svg>
-                      <span className={`text-[6.5cqw] font-bold ${k.on ? "" : "opacity-60"}`}>{k.label}</span>
-                      {k.on && (
-                        <span className="absolute top-[4cqw] right-[4cqw] grid size-[8.5cqw] place-items-center rounded-full bg-white text-[#1d4ed8]">
-                          <Check className="w-[4.5cqw]" />
-                        </span>
-                      )}
+                  <p data-pop className={`mt-[3cqw] w-fit rounded-[5cqw] rounded-tl-[1.2cqw] bg-white px-[5cqw] py-[3.4cqw] ${HIDE}`}>여기서 바로 받아 보세요 🙂</p>
+                  <div data-pop className={`w-[78%] overflow-hidden rounded-[5cqw] bg-white shadow-[0_4cqw_8cqw_-4cqw_rgba(20,30,70,0.25)] ${HIDE}`}>
+                    <div className="relative grid h-[34cqw] isolate place-items-center overflow-hidden bg-[#07080b] text-white">
+                      <Glow />
+                      <span className="relative *:text-[4.6cqw]!"><MoriLogo /></span>
                     </div>
-                  ))}
-                </div>
-              </Screen>
-
-              {/* 3. 계산: 하루가 블록 한 칸이에요 */}
-              <Screen className="bg-[#0b1330] text-white">
-                <div className="flex flex-1 flex-col gap-[3cqw] px-[6cqw] pt-[7cqw]">
-                  {LINES.map((l, n) => (
-                    <div
-                      key={l.label}
-                      data-pop
-                      style={{ flexGrow: l.days }}
-                      className={`flex items-start justify-between rounded-[8cqw] p-[6cqw] ${n ? "bg-[#c3a9ff] text-[#0b1330]" : "bg-[#2f6bff]"} ${HIDE}`}
-                    >
-                      <span className="text-[6.5cqw] font-bold">{l.label}</span>
-                      <span className="text-[15cqw] leading-none font-extrabold tracking-[-0.05em]">{formatDays(l.days)}</span>
+                    <div className="px-[5cqw] py-[4cqw]">
+                      <p className="font-bold">모리 스튜디오 견적 받기</p>
+                      <p className="mt-[1cqw] text-[4.3cqw] text-[#5b6472]">몇 가지 질문에 답하면 견적서를 바로 받을 수 있어요.</p>
                     </div>
-                  ))}
-                </div>
-                <div className="px-[7cqw] pt-[7cqw] pb-[13cqw]">
-                  <p data-pop className={`text-[6cqw] font-semibold text-white/70 ${HIDE}`}>× 하루 {RATE / 10_000}만 원</p>
-                  <p data-total={TOTAL} className="mt-[1cqw] text-[16.5cqw] leading-tight font-extrabold tracking-[-0.06em] tabular-nums">
-                    {formatWon(TOTAL)}
-                  </p>
-                </div>
-              </Screen>
-
-              {/* 4. 견적서: 위에는 그림, 아래에는 큰 숫자 */}
-              <Screen last className="bg-white text-[#0b1330]" status="text-white">
-                <div className="absolute inset-x-0 top-0 h-[56%] overflow-hidden bg-[#1d4ed8]">
-                  <span className="absolute -top-[14cqw] -left-[16cqw] size-[62cqw] rounded-full bg-[#2f6bff]" />
-                  <span className="absolute -right-[12cqw] -bottom-[24cqw] size-[70cqw] rounded-full bg-[#c3a9ff]" />
-                  <span className="absolute bottom-[12cqw] left-[24cqw] size-[34cqw] rotate-12 rounded-[8cqw] bg-white/90" />
-                </div>
-                <div className="relative mt-auto rounded-t-[9cqw] bg-white px-[7cqw] pt-[8cqw] pb-[14cqw]">
-                  <p className="text-[5cqw]"><MoriLogo /></p>
-                  <p className="mt-[5cqw] text-[16.5cqw] leading-tight font-extrabold tracking-[-0.06em] tabular-nums">{formatWon(TOTAL)}</p>
-                  <div className="mt-[6cqw] grid grid-cols-2 gap-[3cqw]">
-                    {[
-                      ["작업", formatDays(DAYS)],
-                      ["유효", `${VALID_DAYS}일`],
-                    ].map(([k, v]) => (
-                      <p key={k} data-pop className={`rounded-[6cqw] bg-[#eef1f8] p-[5cqw] ${HIDE}`}>
-                        <span className="block text-[5cqw] opacity-65">{k}</span>
-                        <span className="text-[10cqw] leading-tight font-extrabold tracking-[-0.04em]">{v}</span>
-                      </p>
-                    ))}
                   </div>
                 </div>
+                <div className="flex items-center gap-[3cqw] bg-white px-[5cqw] pt-[3.5cqw] pb-[10cqw]">
+                  <span className="flex-1 rounded-full bg-[#eef1f6] px-[5cqw] py-[2.8cqw] text-[4.6cqw] text-[#5b6472]">메시지</span>
+                  <span className="grid size-[11cqw] place-items-center rounded-full bg-[#2f6bff] text-white">
+                    <svg viewBox="0 0 16 16" className="w-[5.5cqw]" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M8 13V3M3.500 7.500 8 3l4.500 4.500" />
+                    </svg>
+                  </span>
+                </div>
+              </Screen>
+
+              {/* 2. 질문: 실제 견적 챗봇(QuoteChat)의 모양과 질문 그대로 */}
+              <Screen className="bg-[#07080b] text-white">
+                <Glow />
+                <StudioBar />
+                <div className="px-[5cqw] pt-[4cqw] text-[4.3cqw] text-soft">
+                  <p className="flex justify-between">
+                    <span>견적 질문</span>
+                    <span>60%</span>
+                  </p>
+                  <p className="mt-[2cqw] h-[1.1cqw] overflow-hidden rounded-full bg-tint">
+                    <span className="block h-full w-3/5 rounded-full bg-accent" />
+                  </p>
+                </div>
+                <div className="flex flex-1 flex-col gap-[3.2cqw] px-[5cqw] pt-[5cqw] text-[5cqw] leading-[1.45]">
+                  <Bot>어떤 작업이 필요하세요?</Bot>
+                  <p data-pop className={`ml-auto rounded-[4.6cqw] rounded-tr-[1.2cqw] bg-mine px-[4.6cqw] py-[3cqw] ${HIDE}`}>브랜딩 (로고·BI)</p>
+                  <div data-pop className={HIDE}>
+                    <Bot>로고만 필요하세요, 아니면 브랜드 세트가 필요하세요?</Bot>
+                  </div>
+                  <p data-pop className={`ml-auto rounded-[4.6cqw] rounded-tr-[1.2cqw] bg-mine px-[4.6cqw] py-[3cqw] ${HIDE}`}>로고만</p>
+                  <div data-pop className={HIDE}>
+                    <Bot strong>함께 필요한 게 있나요?</Bot>
+                  </div>
+                  <div data-pop className={`flex flex-wrap justify-end gap-[2.2cqw] font-medium ${HIDE}`}>
+                    {["명함", "마스코트", "SNS 템플릿", "가이드북", "서식류"].map((c, i) => (
+                      <span key={c} className={`rounded-full px-[5cqw] py-[2.5cqw] ${i ? "bg-raised" : "bg-white text-[#07080b]"}`}>
+                        {c}
+                      </span>
+                    ))}
+                  </div>
+                  <p data-pop className={`ml-auto rounded-full bg-accent px-[6cqw] py-[3cqw] font-semibold ${HIDE}`}>다음</p>
+                </div>
+              </Screen>
+
+              {/* 3. 계산: 실제 견적서(QuoteSheet)의 항목별 금액 카드 */}
+              <Screen className="bg-[#07080b] text-white">
+                <Glow />
+                <StudioBar />
+                <div className="paper flex flex-col gap-[3cqw] bg-transparent! px-[4cqw] pt-[4cqw] text-foreground">
+                  <div className="rounded-[5cqw] bg-white p-[5cqw]">
+                    <p className="text-[5.2cqw] font-bold">항목별 금액</p>
+                    <p className={`${ROW} mt-[3cqw] border-line pb-[2cqw] text-[4cqw] text-soft`}>
+                      <span>항목</span>
+                      <span className="text-right">일수</span>
+                      <span className="text-right">금액</span>
+                    </p>
+                    {LINES.map((l) => (
+                      <p key={l.label} data-pop className={`${ROW} border-line/60 py-[5.6cqw] text-[5cqw] tabular-nums ${HIDE}`}>
+                        <span className="font-medium">{l.label}</span>
+                        <span className="text-right">{formatDays(l.days)}</span>
+                        <span className="text-right">{formatWon(l.days * RATE)}</span>
+                      </p>
+                    ))}
+                    <p className="mt-[3.5cqw] text-[4cqw] leading-[1.5] text-soft">하루 {formatWon(RATE)} 기준으로 계산했어요.</p>
+                  </div>
+                  <div data-pop className={`rounded-[5cqw] bg-white p-[5cqw] ${HIDE}`}>
+                    <p className="text-[4.2cqw] text-soft">총액 (VAT 포함)</p>
+                    <p data-total={TOTAL} className="mt-[1cqw] text-[9.5cqw] leading-tight font-bold tracking-[-0.04em] tabular-nums">
+                      {formatWon(TOTAL)}
+                    </p>
+                    <p className="mt-[2cqw] text-[4.3cqw] font-semibold text-accent-dark">
+                      {formatDays(DAYS)} × {formatWon(RATE)}
+                    </p>
+                  </div>
+                </div>
+              </Screen>
+
+              {/* 4. 견적서: 고객이 받는 첫 화면과 아래쪽 이동 메뉴 */}
+              <Screen last className="bg-[#07080b] text-white">
+                <Glow />
+                <StudioBar />
+                <div className="paper flex flex-col gap-[3cqw] bg-transparent! px-[4cqw] pt-[4cqw] text-foreground">
+                  <div className="rounded-[5cqw] bg-white p-[5cqw]">
+                    <p className="text-[4.8cqw] font-semibold">모리 카페 님 견적서</p>
+                    <p className="mt-[4cqw] text-[4cqw] text-soft">총액 (VAT 포함)</p>
+                    <p className="text-[9.5cqw] leading-tight font-bold tracking-[-0.04em] tabular-nums">{formatWon(TOTAL)}</p>
+                    <dl className="mt-[4cqw] grid grid-cols-[auto_1fr] gap-x-[5cqw] gap-y-[2cqw] border-t border-line pt-[4cqw] text-[4.5cqw]">
+                      {[
+                        ["작업", LINES.map((l) => l.label).join(", ")],
+                        ["작업 기간", formatDays(DAYS)],
+                        ["유효기간", `${VALID_DAYS}일`],
+                      ].map(([k, v]) => (
+                        <div key={k} className="contents">
+                          <dt className="text-soft">{k}</dt>
+                          <dd className="font-medium">{v}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                  {["포함 내용과 조건", "이 금액, 적당한가요?"].map((t) => (
+                    <p key={t} data-pop className={`flex items-center justify-between rounded-[5cqw] bg-white px-[5cqw] py-[4.4cqw] text-[4.9cqw] font-bold ${HIDE}`}>
+                      {t}
+                      <Chevron down />
+                    </p>
+                  ))}
+                </div>
+                <p data-pop className={`absolute inset-x-[4cqw] bottom-[8.5cqw] flex rounded-full bg-white p-[1.2cqw] text-center text-[4.3cqw] font-semibold text-[#5b6472] ${HIDE}`}>
+                  {["금액", "항목", "범위", "조건", "비교"].map((t, i) => (
+                    <span key={t} className={`flex-1 rounded-full py-[2.6cqw] ${i ? "" : "bg-[#1d4ed8] text-white"}`}>
+                      {t}
+                    </span>
+                  ))}
+                </p>
               </Screen>
             </Phone>
 
@@ -215,25 +256,48 @@ const Check = ({ className }: { className: string }) => (
   </svg>
 );
 
-const LinkIcon = () => (
-  <svg viewBox="0 0 24 24" className="w-[8cqw]" fill="none" stroke="currentColor" strokeWidth="2.600" strokeLinecap="round">
-    <path d="M10 14a4.500 4.500 0 0 0 6.400 0l3-3A4.500 4.500 0 0 0 13 4.600l-1 1M14 10a4.500 4.500 0 0 0-6.400 0l-3 3a4.500 4.500 0 0 0 6.400 6.400l1-1" />
+const ROW = "grid grid-cols-[1fr_12cqw_29cqw] border-b";
+
+/** 스튜디오 이름 첫 글자. 실제 챗봇의 프로필과 같아요 */
+const Mark = () => <span className="grid size-[10cqw] shrink-0 place-items-center rounded-full bg-[#2f6bff] text-[4.8cqw] font-bold text-white">모</span>;
+
+const StudioBar = () => (
+  <p className="border-b border-white/10 px-[5cqw] pt-[1.5cqw] pb-[4.5cqw] *:text-[5.4cqw]!">
+    <MoriLogo />
+  </p>
+);
+
+const Bot = ({ children, strong }: { children: ReactNode; strong?: boolean }) => (
+  <div className="flex items-start gap-[2.6cqw]">
+    <Mark />
+    <p className={`rounded-[4.6cqw] rounded-tl-[1.2cqw] bg-tint px-[4.6cqw] py-[3cqw] ${strong ? "font-semibold" : ""}`}>{children}</p>
+  </div>
+);
+
+/** 견적 화면 아래에서 번지는 파란 빛 */
+const Glow = () => (
+  <span className="absolute inset-x-0 bottom-0 -z-10 h-[55%] bg-[radial-gradient(70%_70%_at_15%_100%,rgba(47,84,255,0.75),transparent),radial-gradient(70%_60%_at_95%_100%,rgba(54,190,255,0.45),transparent)]" />
+);
+
+const Chevron = ({ down }: { down?: boolean }) => (
+  <svg viewBox="0 0 24 24" className={`w-[6cqw] shrink-0 text-[#5b6472] ${down ? "-rotate-90" : ""}`} fill="none" stroke="currentColor" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round">
+    <path d="m15 5-7 7 7 7" />
   </svg>
 );
 
 /** 아래쪽 단계 막대. 누르면 그 단계로 가요. 칸 너비가 모두 같아서, 표시는 --step 칸만큼 옆으로 밀기만 해요 */
 function Pager() {
   return (
-    <div className="relative hidden w-full max-w-[27rem] shrink-0 rounded-full bg-[color-mix(in_srgb,var(--fg)_11%,transparent)] p-1.5 motion-safe:block">
+    <div className="relative hidden w-full max-w-[15.5rem] shrink-0 rounded-full bg-[color-mix(in_srgb,var(--fg)_8%,transparent)] p-0.5 motion-safe:block lg:max-w-[27rem] lg:bg-[color-mix(in_srgb,var(--fg)_11%,transparent)] lg:p-1.5">
       <div data-pager className="relative grid grid-cols-4 [--step:0]">
-        <span aria-hidden className="absolute inset-y-0 left-0 w-1/4 translate-x-[calc(var(--step)*100%)] rounded-full bg-(--fg) transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" />
+        <span aria-hidden className="absolute inset-y-0 left-0 w-1/4 translate-x-[calc(var(--step)*100%)] rounded-full bg-[color-mix(in_srgb,var(--fg)_16%,transparent)] transition-transform lg:bg-(--fg) duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]" />
         {STEPS.map((s, i) => (
           <button
             key={s.name}
             type="button"
             data-dot
             aria-current={i === 0 ? "step" : undefined}
-            className="relative min-h-11 rounded-full text-sm font-medium whitespace-nowrap opacity-65 transition-[color,opacity] duration-300 outline-offset-2 outline-(--fg) hover:opacity-100 focus-visible:outline-2 aria-[current=step]:text-(--bg) aria-[current=step]:opacity-100"
+            className="relative min-h-6 rounded-full text-[11px] font-medium before:absolute before:inset-x-0 before:-inset-y-2.5 lg:min-h-11 lg:text-sm lg:before:hidden whitespace-nowrap opacity-65 transition-[color,opacity] duration-300 outline-offset-2 outline-(--fg) hover:opacity-100 focus-visible:outline-2 lg:aria-[current=step]:text-(--bg) aria-[current=step]:opacity-100"
           >
             {s.name}
           </button>

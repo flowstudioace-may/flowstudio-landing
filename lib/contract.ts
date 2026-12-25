@@ -7,6 +7,10 @@ export type Options = Record<OptionId, boolean>;
 /** 이 금액(VAT 포함)부터 보증보험 조항을 저절로 켜요 [가정] */
 export const BOND_FROM = 10_000_000;
 
+/** 양식의 출처와 한계. 계약서 화면과 /beta가 같은 글을 써요. 출처는 원문과 문장을 대조해서 확인했어요 (docs/decisions.md D41) */
+export const CONTRACT_NOTICE =
+  "계약서 양식은 과학기술정보통신부가 배포한 「SW종사자(용역) 표준도급계약서」를 참고해 디자인 작업에 맞게 고쳤어요. 변호사의 검토를 받은 양식은 아니니, 서명하기 전에 한 번 더 꼼꼼히 확인해 주세요.";
+
 export const OPTIONS: { id: OptionId; label: string; on: string; off: string }[] = [
   { id: "ip", label: "지식재산권 넘기기", on: "잔금을 모두 받으면 저작재산권을 고객에게 넘겨요.", off: "권리는 내가 갖고, 고객은 자기 사업에만 쓸 수 있어요." },
   { id: "source", label: "원본 파일 주기", on: "잔금을 받은 뒤 편집할 수 있는 원본 파일을 드려요.", off: "완성 파일만 드려요. 원본 파일은 따로 협의해요." },
@@ -99,19 +103,54 @@ export const resolveOptions = (c: Choices, f: Fields): Options => ({ ...c, bond:
 
 /** 항 하나. list는 그 아래에 붙는 목록 */
 export type Clause = { text: string; list?: string[] };
-export type Article = { no: number; title: string; clauses: Clause[] };
+export type Article = {
+  key: string;
+  no: number;
+  title: string;
+  clauses: Clause[];
+  /** 고치기 전 글. 위에서 적은 내용이나 켠 조항에 따라 달라져요 */
+  original: { title: string; clauses: Clause[] };
+  edited: boolean;
+  /** 고친 뒤에 원래 글이 달라졌는지. 고친 글에 예전 금액이나 조 번호가 남았을 수 있어요 */
+  stale: boolean;
+  /** 다른 조항이 가리키지 않아서 통째로 뺄 수 있는지 */
+  removable: boolean;
+};
+
+/** 디자이너가 직접 고친 조항. base는 고칠 때의 원래 글이에요 */
+export type Edit = { base: string; title: string; clauses: Clause[]; removed?: boolean };
+export type Edits = Record<string, Edit>;
+/** 맨 끝에 덧붙이는 특약의 이름표 */
+export const EXTRA = "extra";
+export const EXTRA_TITLE = "특약사항";
+export const baseOf = (a: Pick<Article, "original">) => JSON.stringify(a.original);
+
+/** 저장해 둔 값이 깨졌거나 옛 모양이면 그 조항만 버려요 */
+export function readEdits(from: unknown): Edits {
+  if (!from || typeof from !== "object") return {};
+  const text = (v: unknown): v is string => typeof v === "string";
+  return Object.fromEntries(
+    Object.entries(from as Record<string, Partial<Edit> | null>).flatMap(([key, e]) => {
+      if (!e || !text(e.base) || !text(e.title) || !Array.isArray(e.clauses)) return [];
+      const clauses = e.clauses.filter((c) => c && text(c.text) && (c.list === undefined || (Array.isArray(c.list) && c.list.every(text))));
+      return clauses.length ? [[key, { base: e.base, title: e.title, clauses, removed: e.removed === true }]] : [];
+    }),
+  );
+}
 export type Contract = {
   mine: [string, string][];
   theirs: [string, string][];
   summary: [string, string][];
   payments: { label: string; when: string; amount: string }[];
   articles: Article[];
+  /** 디자이너가 뺀 조항 */
+  removed: { key: string; title: string }[];
   sign: { mine: string; theirs: string };
 };
 
 type Draft = { key: string; title: string; clauses: (Clause | string | false)[]; when?: boolean };
 
-export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "quotedAt" | "days">): Contract {
+export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "quotedAt" | "days">, edits: Edits = {}): Contract {
   const total = toWon(f.total);
   const supply = Math.round(total / 1.1);
   const upfront = toInt(f.upfront, 100);
@@ -486,14 +525,31 @@ export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "q
     },
   ];
 
-  const kept = drafts.filter((d) => d.when !== false);
+  const on = drafts.filter((d) => d.when !== false);
+  // 다른 조항이 "제○조"로 가리키는 조항은 빼면 계약서가 어긋나서 남겨 둬요
+  const linked = new Set(["pay", ...[...JSON.stringify(on).matchAll(/\{(\w+)\}/g)].map((m) => m[1])]);
+  const isRemoved = (d: Draft) => Boolean(edits[d.key]?.removed) && !linked.has(d.key);
+  const kept = on.filter((d) => !isRemoved(d));
+  if (edits[EXTRA]) kept.push({ key: EXTRA, title: EXTRA_TITLE, clauses: [""] });
   const numbers = new Map(kept.map((d, i) => [d.key, i + 1]));
   const ref = (t: string) => t.replace(/\{(\w+)\}/g, (_, k: string) => `제${numbers.get(k)}조`);
-  const articles = kept.map((d, i) => ({
-    no: i + 1,
-    title: d.title,
-    clauses: d.clauses.filter((c) => c !== false).map((c) => (typeof c === "string" ? { text: ref(c) } : { ...c, text: ref(c.text) })),
-  }));
+  const articles = kept.map((d, i): Article => {
+    const original = {
+      title: d.title,
+      clauses: d.clauses.filter((c) => c !== false).map((c) => (typeof c === "string" ? { text: ref(c) } : { ...c, text: ref(c.text) })),
+    };
+    const edit = edits[d.key]?.removed ? undefined : edits[d.key];
+    return {
+      key: d.key,
+      no: i + 1,
+      title: edit?.title ?? original.title,
+      clauses: edit?.clauses ?? original.clauses,
+      original,
+      edited: Boolean(edit),
+      stale: Boolean(edit) && d.key !== EXTRA && edit!.base !== baseOf({ original }),
+      removable: !linked.has(d.key),
+    };
+  });
 
   const party = (company: string, name: string, biz: string, address: string, contact: string): [string, string][] => [
     ["회사명", orBlank(company)],
@@ -516,6 +572,7 @@ export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "q
     ],
     payments,
     articles,
+    removed: on.filter(isRemoved).map((d) => ({ key: d.key, title: d.title })),
     sign: { theirs: [f.company, f.name].map((v) => v.trim()).filter(Boolean).join(" "), mine: [f.myCompany, f.myName].map((v) => v.trim()).filter(Boolean).join(" ") },
   };
 }

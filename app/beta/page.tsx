@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BETA_QUOTES } from "@/lib/studio";
 import BrandDemo from "./BrandDemo";
+import { CONTRACT_NOTICE } from "@/lib/contract";
 import ContractDemo from "./ContractDemo";
 import Demo from "./Demo";
 import FloatingCta from "./FloatingCta";
@@ -43,7 +44,7 @@ const FAQ = [
   { q: "고객이 의뢰서를 이미 갖고 있으면요?", a: "의뢰서를 그대로 붙여넣으면 돼요. AI가 읽고 빠진 내용만 물어봐요." },
   { q: "고객에게 FAIRQUOTE가 보이나요?", a: "이름과 로고, 색은 내 것으로 나와요. 화면 맨 아래에만 FLOW STUDIO가 만든 견적 도구라고 적혀요." },
   { q: "고객이 결제도 할 수 있나요?", a: "예상 견적까지만 보여줘요. 결제는 고객과 직접 진행해 주세요." },
-  { q: "계약서는 그대로 써도 되나요?", a: "FLOW STUDIO가 쓰던 디자인 용역 계약서를 바탕으로 한 참고용 양식이에요. 법률 자문이 아니니, 금액이 크거나 조건이 복잡하면 서명하기 전에 변호사에게 확인해 주세요." },
+  { q: "계약서는 그대로 써도 되나요?", a: `${CONTRACT_NOTICE} 문장은 조항마다 직접 고치거나 더하고 뺄 수 있어요.` },
   { q: "견적은 몇 건까지 받을 수 있나요?", a: `Beta에서는 한 계정에 ${BETA_QUOTES}건까지예요. 직접 시험해 본 견적도 세요. 다 쓴 뒤에도 받은 견적은 계속 볼 수 있어요.` },
   { q: "돈을 내야 하나요?", a: "Beta 동안은 무료예요. 나중에 유료로 바뀔 수 있지만, 미리 알리고 동의 없이 결제하지 않아요." },
 ];
@@ -54,7 +55,10 @@ const LIGHT = "paper bg-background";
 /** 이 페이지의 행동은 하나예요: 가입 */
 const Cta = ({ vivid = false }) => (
   <Link href="/join" className={`shiny-cta ${vivid ? "is-vivid" : ""}`}>
-    무료로 써보기 <span aria-hidden className={vivid ? "" : "text-[#6b95ff]"}>→</span>
+    무료로 써보기
+    <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-[1.15em] ${vivid ? "" : "text-[#6b95ff]"}`}>
+      <path d="M3.5 10h13M11.500 5l5 5-5 5" />
+    </svg>
   </Link>
 );
 
@@ -138,9 +142,11 @@ export default function BetaPage() {
         <Demo />
 
         <section className={`${LIGHT} ${BAND}`}>
-          <Head tag="contract" title="견적이 정해지면 계약서까지" lead="견적 내용이 계약서로 옮겨져요. 스위치를 눌러 조항이 바뀌는 걸 보세요." />
+          <Head tag="contract" title="견적이 정해지면 계약서까지" lead="견적 내용이 계약서로 옮겨져요. 조항을 켜고 끄고, 문장도 직접 고칠 수 있어요." />
           <ContractDemo />
-          <p className="mt-6 text-center text-sm text-soft">참고용 양식이고 법률 자문이 아니에요.</p>
+          <p className="mx-auto mt-8 max-w-2xl text-center leading-relaxed text-soft">
+            <b className="text-foreground">Beta라서 무료로 제공해요.</b> {CONTRACT_NOTICE}
+          </p>
         </section>
 
         <section className={BAND}>
