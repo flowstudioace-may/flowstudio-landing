@@ -12,6 +12,10 @@ export async function POST(request: Request) {
   const page = body?.page;
   if (!STEPS.includes(body?.step) || typeof page !== "string" || !/^[a-z0-9/_-]{0,80}$/.test(page)) return done();
   const { error } = await createPublicClient().rpc("count_step", { p_step: body.step, p_page: page, p_source: cleanUtm(body.source) });
-  if (error) console.error("[count]", error.message);
+  if (error) {
+    console.error("[count]", error.code, error.message);
+    // 왜 저장되지 않았는지 찾을 수 있게 오류 번호만 돌려줘요
+    return Response.json({ code: error.code }, { status: 500 });
+  }
   return done();
 }

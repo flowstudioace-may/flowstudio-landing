@@ -35,7 +35,7 @@ export default function StudioView({
   /** Beta 링크와 현황. FLOW STUDIO만 봐요 */
   beta: { studios: BetaRow[] } | null;
   /** 방문 분석. FLOW STUDIO만 봐요 */
-  stats: { stats: Stats | null; days: number; from: string } | null;
+  stats: { stats: Stats | null; code: string; days: number; from: string } | null;
 }) {
   const isFlow = studio?.slug === FLOW_SLUG;
   const todo = {

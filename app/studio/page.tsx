@@ -98,7 +98,7 @@ async function loadStats(supabase: Awaited<ReturnType<typeof createClient>>, ask
   const days = PERIODS.includes(asked) ? asked : 30;
   const { data, error } = await supabase.rpc("site_overview", { p_days: days });
   if (error) console.error("[studio] 방문", error.message);
-  return { stats: (error ? null : data) as Stats | null, days, from };
+  return { stats: (error ? null : data) as Stats | null, code: error?.code ?? "", days, from };
 }
 
 /** 견적별 레퍼런스 파일. RLS 규칙 F, H: 내 스튜디오 것만 돌아와요. 못 불러와도 견적은 보여줘요 */

@@ -60,7 +60,7 @@ const place = (source: string) => source.split("/").slice(0, 2).join("/") || NO_
 const num = (n: number) => n.toLocaleString("ko-KR");
 
 /** 운영자만 보는 방문 분석. stats가 null이면 아직 0014 SQL을 실행하지 않았거나 불러오지 못한 거예요 */
-export default function StatsPanel({ stats, days, from }: { stats: Stats | null; days: number; from: string }) {
+export default function StatsPanel({ stats, code, days, from }: { stats: Stats | null; code: string; days: number; from: string }) {
   const all = stats?.rows ?? [];
   const places = [...new Set(all.map((r) => place(r.source)))]
     .map((id) => ({ id, visits: sum(all.filter((r) => place(r.source) === id), "visit") }))
@@ -84,7 +84,7 @@ export default function StatsPanel({ stats, days, from }: { stats: Stats | null;
     <div className="space-y-4">
       {!stats ? (
         <p role="alert" className={CARD}>
-          방문 숫자를 불러오지 못했어요. 처음이라면 Supabase의 SQL Editor에서 <b>0014_site_counts.sql</b>을 먼저 실행해 주세요. 이미 실행했다면 새로고침해 주세요.
+          방문 숫자를 불러오지 못했어요. 처음이라면 Supabase의 SQL Editor에서 <b>0014_site_counts.sql</b>을 먼저 실행해 주세요. 이미 실행했다면 새로고침해 주세요.{code && ` (오류 번호 ${code})`}
         </p>
       ) : (
         <>
