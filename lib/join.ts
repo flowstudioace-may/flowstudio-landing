@@ -1,7 +1,11 @@
+import { GOOGLE_LOGIN } from "./site";
 import { CAREERS, RATE_ERROR, isRate, isSlug, manToWon } from "./studio";
 
 /** 가입 칸. 화면에 나오는 순서대로 적어서, 틀린 칸도 이 순서로 알려줘요 */
 export const JOIN_FIELDS = {
+  email: "이메일",
+  password: "비밀번호",
+  password_again: "비밀번호 확인",
   studio_name: "스튜디오 이름",
   designer_name: "디자이너 이름",
   slug: "견적 주소",
@@ -14,18 +18,33 @@ export const JOIN_FIELDS = {
 export type JoinField = keyof typeof JOIN_FIELDS;
 export type JoinValues = Record<JoinField, string>;
 export type JoinErrors = Partial<Record<JoinField, string>>;
-export const JOIN_KEYS = Object.keys(JOIN_FIELDS) as JoinField[];
+/** Google로 가입하면 이메일과 비밀번호 칸이 없어요 */
+const ACCOUNT: JoinField[] = ["email", "password", "password_again"];
+export const JOIN_KEYS = (Object.keys(JOIN_FIELDS) as JoinField[]).filter((k) => !GOOGLE_LOGIN || !ACCOUNT.includes(k));
 export const SLUG_TAKEN = "이미 쓰고 있는 주소예요. 다른 주소를 적어 주세요.";
 
 const EMAIL = /^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
-/** 이메일이 틀린 이유. 맞으면 빈 글자. 챗봇과 설정이 같이 써요 */
+/** 이메일이 틀린 이유. 맞으면 빈 글자. 가입, 챗봇, 설정이 같이 써요 */
 export function emailError(v: string) {
   const [id, domain] = v.split("@");
   if (!id) return "이메일 아이디를 적어 주세요.";
   if (!domain) return "@ 뒷부분을 골라 주세요.";
   if (/[^\x21-\x7e]/.test(v)) return "이메일은 띄어쓰기 없이 영문과 숫자로 적어 주세요.";
   return EMAIL.test(v) && v.length <= 200 ? "" : "이메일 주소를 다시 확인해 주세요. 예: name@gmail.com";
+}
+
+export const PASSWORD_RULE = "10자 이상, 영문과 숫자를 모두 넣어 주세요.";
+
+/** 비밀번호가 틀린 이유. 맞으면 빈 글자. 화면과 서버가 같이 써요 */
+export function passwordError(v: string, mail = "") {
+  if (!v) return "비밀번호를 적어 주세요.";
+  if (v.length < 10) return `${10 - v.length}자 더 적어 주세요. 10자 이상이어야 해요.`;
+  if (!/[A-Za-z]/.test(v)) return "영문을 한 글자 이상 넣어 주세요.";
+  if (!/\d/.test(v)) return "숫자를 한 글자 이상 넣어 주세요.";
+  if (new TextEncoder().encode(v).length > 72) return "비밀번호가 너무 길어요. 영문 72자 안으로 적어 주세요.";
+  if (v.toLowerCase() === mail.toLowerCase()) return "이메일과 다른 비밀번호로 정해 주세요.";
+  return "";
 }
 
 function slug(v: string) {
@@ -39,6 +58,9 @@ export function checkJoin(v: JoinValues): JoinErrors {
   const text = (value: string, max: number, name: string) => (!value.trim() ? `${name} 적어 주세요.` : value.trim().length > max ? `${max}자 안으로 적어 주세요.` : "");
   const rate = (value: string) => (isRate(manToWon(value)) ? "" : RATE_ERROR);
   const all: Record<JoinField, string> = {
+    email: emailError(v.email),
+    password: passwordError(v.password, v.email),
+    password_again: !v.password_again ? "비밀번호를 한 번 더 적어 주세요." : v.password === v.password_again ? "" : "비밀번호가 서로 달라요. 똑같이 적어 주세요.",
     studio_name: text(v.studio_name, 60, "스튜디오 이름을"),
     designer_name: text(v.designer_name, 30, "디자이너 이름을"),
     slug: slug(v.slug),

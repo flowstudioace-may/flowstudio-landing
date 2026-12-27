@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { SITE_URL } from "@/lib/site";
 import PrivacyLink from "./PrivacyLink";
 import WaveCursor from "./WaveCursor";
+import UtmMemory from "./UtmMemory";
 import QuoteFab from "./QuoteFab";
 import SiteHeader from "./SiteHeader";
 import "./globals.css";
@@ -41,6 +42,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
         </Suspense>
         {children}
+        <UtmMemory />
         <Suspense>
           <QuoteFab />
         </Suspense>

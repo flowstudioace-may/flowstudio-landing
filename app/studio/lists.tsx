@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { countFiles, type PhotoKind } from "@/lib/photos";
 import { calculateQuote, formatWon, type Answers } from "@/lib/pricing";
 import { activeQuestions, answerLabel } from "@/lib/questions";
+import { utmLabel } from "@/lib/utm";
 import StatusButton from "./StatusButton";
 import { setContacted, setReviewed } from "./actions";
 
@@ -107,6 +108,7 @@ export function QuoteList({ base, quotes, files }: { base: string; quotes: Quote
             sub={
               <>
                 <p>{services.join(", ") || "작업 미정"}</p>
+                {typeof a.utm === "string" && <p className="text-sm text-soft">{utmLabel(a.utm)}에서 왔어요</p>}
                 <p className="flex flex-wrap gap-x-4 text-soft">
                   {a.phone && <Phone value={String(a.phone)} />}
                   <a href={`mailto:${q.client_email}`} className={`${LINK} break-all`}>

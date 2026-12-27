@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { PHOTO_BUCKET } from "@/lib/photos";
 import { resolveDays } from "@/lib/pricing";
 import { FLOW_SLUG } from "@/lib/studio";
+import { GOOGLE_LOGIN } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 import StudioView, { type Tab } from "./StudioView";
 import type { Settings } from "./SettingsForm";
@@ -61,7 +62,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   for (const { error } of [studio, quotes, classes, days]) if (error) console.error("[studio]", error.message);
 
   // Google로 처음 로그인했으면 스튜디오 정보부터 적어요
-  if (!studio.error && !studio.data) redirect("/join");
+  if (GOOGLE_LOGIN && !studio.error && !studio.data) redirect("/join");
 
   // 내 스튜디오에 있는 탭만 열어요
   const mine = studio.data as Settings | null;

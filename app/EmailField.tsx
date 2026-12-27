@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { similarDomain } from "@/lib/join";
 
 const DOMAINS = ["gmail.com", "naver.com", "daum.net", "hanmail.net", "kakao.com", "nate.com", "icloud.com", "outlook.com"];
@@ -22,6 +22,17 @@ const parse = (email: string): Parts => {
 export default function EmailField({ name, label, note, defaultValue = "", background = "bg-raised", username, error, onValue }: { name: string; label: string; note?: string; defaultValue?: string; background?: string; username?: boolean; error?: string; onValue?: (email: string) => void }) {
   const [v, setParts] = useState(() => parse(defaultValue));
   const noteId = useId();
+  const pick = useRef<HTMLSelectElement>(null);
+  const [resets, setResets] = useState(0);
+
+  // 로그인이나 저장을 누르면 브라우저가 고르는 칸을 "선택"으로 되돌려요. 골랐던 뒷부분을 다시 보여줘요
+  useEffect(() => {
+    const form = pick.current?.form;
+    if (!form) return;
+    const again = () => setResets((n) => n + 1);
+    form.addEventListener("reset", again);
+    return () => form.removeEventListener("reset", again);
+  }, []);
   const domain = domainOf(v);
   const setV = (next: Parts) => {
     setParts(next);
@@ -54,7 +65,7 @@ export default function EmailField({ name, label, note, defaultValue = "", backg
           className={`${BOX} ${background}`}
         />
         <span aria-hidden className="text-soft">@</span>
-        <select {...state} aria-label={`${label} 뒷부분`} required value={v.pick} onChange={(e) => setV({ ...v, pick: e.target.value })} className={`${BOX} ${background}`}>
+        <select key={resets} ref={pick} {...state} aria-label={`${label} 뒷부분`} required value={v.pick} onChange={(e) => setV({ ...v, pick: e.target.value })} className={`${BOX} ${background}`}>
           <option value="" disabled>
             선택
           </option>

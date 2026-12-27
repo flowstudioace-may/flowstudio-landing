@@ -13,6 +13,7 @@ import { isStartDate } from "@/lib/schedule";
 import { FLOW_SLUG, withTerms, type Studio, type Terms } from "@/lib/studio";
 import { loadStudio } from "@/lib/studio-load";
 import { createPublicClient, isQuoteId } from "@/lib/supabase/public";
+import { cleanUtm } from "@/lib/utm";
 import { loadWorkDays } from "@/lib/work-days";
 
 /**
@@ -60,8 +61,9 @@ export async function fillFromReply(reply: string, asked: string[], slug: string
 /**
  * [S6] 견적 저장
  * 고객 답변만 받아서, 금액은 서버에서 다시 계산해요 (화면에서 보낸 금액은 믿지 않아요).
+ * utm: 어느 홍보 링크로 왔는지 (lib/utm.ts)
  */
-export async function saveQuote(input: Answers, slug: string): Promise<SaveResult> {
+export async function saveQuote(input: Answers, slug: string, utm = ""): Promise<SaveResult> {
   const studio = await findStudio(slug);
   if (!studio) return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
   if (studio.quotesLeft === 0) return { ok: false, message: fullMessage(studio) };
@@ -72,6 +74,7 @@ export async function saveQuote(input: Answers, slug: string): Promise<SaveResul
   delete answers.work_days;
   delete answers.scope;
   delete answers.scope_from;
+  delete answers.utm;
   if (answers.start_date && !isStartDate(String(answers.start_date))) {
     return { ok: false, message: "시작 희망일을 다시 골라 주세요." };
   }
@@ -104,6 +107,8 @@ export async function saveQuote(input: Answers, slug: string): Promise<SaveResul
   answers.request_note = String(answers.request_note ?? "").replaceAll("\0", "").slice(0, RFP_MAX);
 
   answers.work_days = withWorkDays({}, days).work_days;
+  const from = cleanUtm(utm);
+  if (from) answers.utm = from;
   const quote = calculateQuote(answers);
   // 번호는 서버에서 만들어요. 그래야 저장한 뒤 따로 읽어 오지 않아도 링크를 알 수 있어요.
   const id = crypto.randomUUID();

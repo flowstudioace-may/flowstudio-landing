@@ -14,6 +14,7 @@ import PrivacyLink from "../PrivacyLink";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
 import QuoteSheet from "./QuoteSheet";
+import { savedUtm } from "@/lib/utm";
 import SaveQuote, { type SaveState } from "./SaveQuote";
 import StartDatePicker from "./StartDatePicker";
 import { NO_RFP, clearDraft, readDraft, writeDraft, type Draft, type Rfp, type Typing } from "./draft";
@@ -255,7 +256,7 @@ function Chat({ days, studio }: { days: WorkDays; studio: Studio }) {
     setAppFound(false);
     setPhotoSave(NO_PHOTO_SAVE);
     setSave({ kind: "saving" });
-    const result: SaveResult = await saveQuote(answers, slug).catch(() => ({
+    const result: SaveResult = await saveQuote(answers, slug, savedUtm()).catch(() => ({
       ok: false as const,
       message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요.",
     }));
