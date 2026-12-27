@@ -13,6 +13,7 @@ const parse = (email: string): Parts => {
   const at = email.indexOf("@");
   if (at < 0) return { id: email, pick: "", custom: "" };
   const domain = email.slice(at + 1).toLowerCase();
+  if (!domain) return { id: email.slice(0, at), pick: "", custom: "" };
   const known = DOMAINS.includes(domain);
   return { id: email.slice(0, at), pick: known ? domain : CUSTOM, custom: known ? "" : domain };
 };

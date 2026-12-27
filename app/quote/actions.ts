@@ -3,7 +3,8 @@
 import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
 import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
-import { PHONE_ERROR, isPhone } from "@/lib/phone";
+import { emailError } from "@/lib/join";
+import { PHONE_ERROR, formatPhone, isPhone } from "@/lib/phone";
 import { isQuoteExpired } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, withScope, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
 import { RFP_MAX, isEarlyStart, withApp } from "@/lib/questions";
@@ -79,10 +80,14 @@ export async function saveQuote(input: Answers, slug: string): Promise<SaveResul
 
   const name = String(answers.client_name ?? "").trim();
   const email = String(answers.email ?? "").trim();
-  if (!name || !email) return { ok: false, message: "이름과 이메일이 필요해요." };
+  if (!name) return { ok: false, message: "이름이 필요해요." };
+  const wrongEmail = emailError(email);
+  if (wrongEmail) return { ok: false, message: wrongEmail };
   const phone = String(answers.phone ?? "").trim().slice(0, 30);
-  if (!isPhone(phone)) return { ok: false, message: PHONE_ERROR };
-  answers.phone = phone;
+  // 디자이너의 링크로 온 고객은 전화번호를 적지 않아도 돼요
+  if (phone ? !isPhone(phone) : !studio.terms) return { ok: false, message: PHONE_ERROR };
+  if (phone) answers.phone = formatPhone(phone);
+  else delete answers.phone;
 
   // 공수일은 서버가 읽은 값으로 계산하고 견적에 함께 남겨요
   const days = await loadWorkDays(studio.slug).catch((e: Error) => console.error("[saveQuote] 공수일", e.message));

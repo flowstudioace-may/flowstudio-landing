@@ -31,6 +31,10 @@ export type Studio = {
   logo: string | null;
   /** null이면 FLOW STUDIO 단가와 조건 (lib/pricing.ts) */
   terms: Terms | null;
+  /** 견적서에 보여줄 실무 경력. 예: "4–6년". 모르면 null */
+  career: string | null;
+  /** 경력과 함께 보여줄 대표 작업 (사실만) */
+  works?: string[];
   /** Beta로 앞으로 받을 수 있는 견적 수. null이면 제한 없음 */
   quotesLeft: number | null;
 };
@@ -51,6 +55,13 @@ export const FLOW_STUDIO: Studio = {
   color: null,
   logo: null,
   terms: null,
+  career: "6년",
+  // 근거: lib/projects.ts의 프로젝트와 맡은 역할
+  works: [
+    "댕냥어보 캠페인 웹사이트를 기획부터 UX/UI, 퍼블리싱까지 혼자 맡았어요.",
+    "공공 환경보건 데이터 서비스의 디자인 시스템과 화면 60장을 만들었어요.",
+    "ABC MART × 나이키 팝업 키오스크의 화면 설계, UI, 일러스트, 모션에 참여했어요.",
+  ],
   quotesLeft: null,
 };
 
@@ -60,7 +71,7 @@ export const LOGO_MAX = 140_000;
 export const isLogo = (v: string) => v.length <= LOGO_MAX && /^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(v);
 export const RATE_MIN = 10_000;
 export const RATE_MAX = 10_000_000;
-export const RATE_ERROR = "하루 단가는 만 원 단위로 1에서 1,000 사이로 적어 주세요. 30만 원이면 30이에요.";
+export const RATE_ERROR = "하루 단가는 만 원 단위로 1에서 1,000 사이로 적어 주세요. 20만 원이면 20이에요.";
 /** "38.5" → 385000. 숫자가 아니면 NaN. 소수는 1원까지 맞게 네 자리까지 받아요 */
 export const manToWon = (v: string) => {
   const t = v.replace(/[,\s]|만\s*원?$/g, "");
@@ -92,7 +103,7 @@ export type StudioRow = {
   quotes_left: number | null;
 };
 
-export function toStudio(r: StudioRow): Studio | null {
+export function toStudio(r: StudioRow, career: string | null = null): Studio | null {
   if (!r.rate_small || !r.rate_large) return null;
   const designer = r.designer_name ?? r.name;
   return {
@@ -112,11 +123,15 @@ export function toStudio(r: StudioRow): Studio | null {
       upfront: r.upfront,
       source: r.source_files,
     },
+    career: CAREERS.find((c) => c.value === career)?.label ?? null,
     quotesLeft: r.quotes_left,
   };
 }
 export const defaultGreeting = (designer: string) =>
   `안녕하세요, ${designer} 디자이너예요. 의뢰서를 붙여넣거나 몇 가지만 답해 주시면 바로 견적서를 보여드릴게요.`;
+
+/** 회사 규모와 상관없이 단가가 같은지. 같으면 규모를 물을 필요가 없어요 */
+export const isFlatRate = (t: Terms | null) => t !== null && t.small === t.large;
 
 /** 저장된 견적서 주소의 앞부분. 뒤에 견적 번호를 붙여요 */
 export const quoteBase = (slug: string) => (slug === FLOW_SLUG ? "/q/" : `/s/${slug}/q/`);

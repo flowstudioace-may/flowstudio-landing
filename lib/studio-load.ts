@@ -9,7 +9,12 @@ const COLUMNS =
 export async function loadStudio(slug: unknown): Promise<Studio | null> {
   if (slug === FLOW_SLUG) return FLOW_STUDIO;
   if (!isSlug(slug)) return null;
-  const { data, error } = await createPublicClient(undefined, slug).from("studios").select(COLUMNS).eq("slug", slug).maybeSingle();
+  const studios = createPublicClient(undefined, slug).from("studios");
+  const [{ data, error }, career] = await Promise.all([
+    studios.select(COLUMNS).eq("slug", slug).maybeSingle(),
+    // 경력은 0012를 실행해야 읽을 수 있어요. 못 읽어도 견적은 그대로 되게 따로 읽어요
+    studios.select("career").eq("slug", slug).maybeSingle(),
+  ]);
   if (error) throw new Error(error.message);
-  return data ? toStudio(data as StudioRow) : null;
+  return data ? toStudio(data as StudioRow, career.data?.career ?? null) : null;
 }

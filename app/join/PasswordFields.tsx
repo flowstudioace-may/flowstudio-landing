@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { PASSWORD_RULE, passwordError } from "@/lib/join";
 import Field, { INPUT } from "./Field";
 
 type Props = { first: string; again: string; errors: { first?: string; again?: string }; onFirst: (v: string) => void; onAgain: (v: string) => void; onLeave: (field: "password" | "password_again") => void };
@@ -9,11 +10,11 @@ type Props = { first: string; again: string; errors: { first?: string; again?: s
 export default function PasswordFields({ first, again, errors, onFirst, onAgain, onLeave }: Props) {
   const [shown, setShown] = useState(false);
   const type = shown ? "text" : "password";
-  const long = first.length >= 10;
+  const good = !passwordError(first);
 
   return (
     <>
-      <Field name="password" label="비밀번호" error={errors.first} note={long && !errors.first ? "✓ 쓸 수 있는 비밀번호예요." : "10자 이상이에요. 영문과 숫자를 섞으면 더 안전해요."} good={long} onLeave={() => onLeave("password")}>
+      <Field name="password" label="비밀번호" error={errors.first} note={good ? "✓ 쓸 수 있는 비밀번호예요." : PASSWORD_RULE} good={good} onLeave={() => onLeave("password")}>
         {(a11y) => (
           <span className="relative block">
             <input {...a11y} name="password" type={type} autoComplete="new-password" autoCapitalize="none" spellCheck={false} value={first} onChange={(e) => onFirst(e.target.value)} className={`${INPUT} pr-18`} />

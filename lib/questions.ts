@@ -4,7 +4,7 @@
 
 import type { Answers } from "./pricing";
 import { BOOKED_UNTIL, formatDate } from "./schedule";
-import { termsOf } from "./studio";
+import { isFlatRate, termsOf } from "./studio";
 
 export type Option = {
   value: string;
@@ -129,6 +129,8 @@ export const QUESTIONS: Question[] = [
   },
   {
     id: "company_size",
+    // 규모와 상관없이 단가가 같은 디자이너의 고객에게는 묻지 않아요
+    when: (a) => !isFlatRate(termsOf(a)),
     text: "회사 규모가 어떻게 되세요?",
     ask: "회사 규모 (1인·중소기업인지, 중견·대기업인지)",
     type: "single",
@@ -516,9 +518,12 @@ function countLabel(id: string, v: string) {
   return v;
 }
 
+/** 디자이너의 링크(/s/주소)로 온 고객에게는 이것도 먼저 묻지 않아요. 이메일로 연락하고 상담하며 정할 수 있어요 (D45) */
+const LINK_OPTIONAL = ["phone", "start_date"];
+
 /** 먼저 묻지 않았거나(optional), 의뢰서에도 추가 답변에도 없는 질문. 나중에 답했거나 필요 없어진 건 빼요 */
 export const skippedQuestions = (a: Answers) =>
-  activeQuestions(a).filter((q) => !(q.id in a) && (q.optional || (Array.isArray(a.rfp_missing) && a.rfp_missing.includes(q.id))));
+  activeQuestions(a).filter((q) => !(q.id in a) && (q.optional || (termsOf(a) !== null && LINK_OPTIONAL.includes(q.id)) || (Array.isArray(a.rfp_missing) && a.rfp_missing.includes(q.id))));
 
 /** 답을 사람이 읽는 말로 */
 export function answerLabel(q: Question, value: string | string[] | undefined): string {

@@ -17,6 +17,9 @@ export const DAY_WAGE = 251_671;
 
 export const VAT_RATE = 0.1;
 
+/** 일단가(VAT 포함)가 KOSA 평균 이상인지. 이상이면 견적서에 비교 대신 경력을 보여줘요 (D45) */
+export const meetsWage = (dayRateVatIncluded: number) => Math.round(dayRateVatIncluded / (1 + VAT_RATE)) >= DAY_WAGE;
+
 export type StandardComparison = {
   /** 비교한 작업 일수 (별도 확인 항목 제외) */
   days: number;

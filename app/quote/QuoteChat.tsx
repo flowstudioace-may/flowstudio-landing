@@ -5,9 +5,11 @@ import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { quoteDepositTerms } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
 import { OTHER, OTHER_FROM, QUESTIONS, activeQuestions, answerLabel, skippedQuestions, withApp, withOther, type Question } from "@/lib/questions";
-import { PHONE_ERROR, isPhone } from "@/lib/phone";
+import { emailError } from "@/lib/join";
+import { PHONE_ERROR, formatPhone, isPhone } from "@/lib/phone";
 import { PHOTO_BUCKET, countFiles } from "@/lib/photos";
-import { FLOW_SLUG, FLOW_STUDIO, quoteBase, withTerms, type Studio } from "@/lib/studio";
+import { FLOW_SLUG, FLOW_STUDIO, isFlatRate, quoteBase, withTerms, type Studio } from "@/lib/studio";
+import EmailField from "../EmailField";
 import PrivacyLink from "../PrivacyLink";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
@@ -159,7 +161,7 @@ function Chat({ days, studio }: { days: WorkDays; studio: Studio }) {
       ...result.answers,
       ...own,
       rfp_missing: result.missing,
-      rfp_asked: result.asked.filter((id) => !(id in own)),
+      rfp_asked: result.asked.filter((id) => !(id in own) && !(id === "company_size" && isFlatRate(studio.terms))),
     });
     setRfp({ ...NO_RFP, status: "done", filled });
   };
@@ -583,8 +585,6 @@ function User({ children, onEdit }: { children: React.ReactNode; onEdit?: () => 
   );
 }
 
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
 function AnswerInput({
   question: q,
   photos,
@@ -667,8 +667,8 @@ function AnswerInput({
       const n = (x: number) => x.toLocaleString("ko-KR");
       return setError(`${n(q.maxLength)}자까지 읽을 수 있어요. 지금은 ${n(v.length)}자예요. 작업 범위와 일정 부분만 남겨 주세요.`);
     }
-    if (q.type === "email" && !EMAIL_RE.test(v)) return setError("이메일 형식을 확인해 주세요.");
-    if (q.type === "tel" && !isPhone(v)) return setError(PHONE_ERROR);
+    if (q.type === "email" && emailError(v)) return setError(emailError(v));
+    if (q.type === "tel") return isPhone(v) ? onAnswer(formatPhone(v)) : setError(PHONE_ERROR);
     // 브랜드 소개가 너무 짧으면 한 번만 다시 묻고, 그래도 짧으면 받은 그대로 저장 (06 문서 3-6)
     if (q.id === "brand_story" && v.length < STORY_MIN && !storyRetried) {
       setText("");
@@ -691,9 +691,12 @@ function AnswerInput({
           e.preventDefault();
           submit();
         }}
-        className="flex w-full max-w-md gap-2"
+        className={`flex w-full max-w-md gap-2 ${q.type === "email" ? "flex-col" : ""}`}
       >
-        {q.multiline ? (
+        {q.type === "email" ? (
+          // @를 적지 않게 아이디만 적고 뒷부분은 골라요
+          <EmailField name="email" label="이메일" defaultValue={text} onValue={type} error={error} />
+        ) : q.multiline ? (
           <textarea
             ref={focusQuietly}
             rows={8}
@@ -706,9 +709,14 @@ function AnswerInput({
         ) : (
           <input
             ref={q.photos ? undefined : focusQuietly}
-            type={q.type === "email" || q.type === "tel" ? q.type : "text"}
+            type={q.type === "tel" ? "tel" : "text"}
+            autoComplete={q.type === "tel" ? "tel" : undefined}
             value={text}
-            onChange={(e) => type(e.target.value)}
+            onChange={(e) => {
+              // 가운데를 고칠 때 커서가 튀지 않게, 끝에 이어 적을 때만 하이픈을 넣어요
+              const atEnd = e.target.selectionStart === e.target.value.length;
+              type(q.type === "tel" && atEnd ? formatPhone(e.target.value) : e.target.value);
+            }}
             placeholder={q.placeholder}
             aria-label={q.text}
             className="min-h-12 min-w-0 flex-1 rounded-xl bg-raised px-4 text-base text-foreground outline-none placeholder:text-soft focus:ring-2 focus:ring-[var(--ring,#6b95ff)]"
@@ -728,7 +736,7 @@ function AnswerInput({
           {q.skipLabel}
         </button>
       )}
-      {error && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
+      {error && q.type !== "email" && <p role="alert" className="text-sm font-semibold text-danger">{error}</p>}
     </div>
   );
 }

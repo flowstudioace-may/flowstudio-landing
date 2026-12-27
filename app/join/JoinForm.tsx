@@ -139,7 +139,7 @@ export default function JoinForm() {
               </span>
             )}
           </Field>
-          <Field name="career" label="경력" error={show("career")} onLeave={leave("career")}>
+          <Field name="career" label="경력" note="하루 단가가 업계 평균 이상이면 견적서에 보여줘요." error={show("career")} onLeave={leave("career")}>
             {(a) => (
               <select {...a} name="career" value={v.career} onChange={(e) => set("career")(e.target.value)} className={INPUT}>
                 <option value="" disabled>

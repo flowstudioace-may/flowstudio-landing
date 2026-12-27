@@ -114,7 +114,7 @@ export default function SettingsForm({ settings: s }: { settings: Settings }) {
           <RateField name="rate_large" label="하루 단가: 중견·대기업" required background="bg-background" defaultValue={toMan(s.rate_large)} />
         </div>
         <p className="text-sm text-soft">부가세를 포함한 금액이에요.</p>
-        <Field label="경력">
+        <Field label="경력" note="하루 단가가 업계 평균 이상이면 견적서에 보여줘요.">
           <select name="career" defaultValue={s.career ?? "1-3"} className={INPUT}>
             {CAREERS.map((c) => (
               <option key={c.value} value={c.value}>

@@ -1122,7 +1122,7 @@ else document.querySelectorAll('[data-aos]').forEach(el => el.removeAttribute('d
 @media(max-width:900px){
   .hbg{display:flex}.gnb .wrap>.btn{display:none}
   .mnav{display:grid;position:absolute;top:100%;left:0;right:0;background:rgba(7,8,11,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);padding:0 max(5vw,20px);gap:0;max-height:0;overflow:hidden;opacity:0;visibility:hidden;transition:max-height .35s,opacity .3s,visibility .3s}
-  .gnb.open .mnav{max-height:80vh;opacity:1;visibility:visible;padding-block:8px 24px}
+  .gnb.open .mnav{max-height:calc(100dvh - 80px);overflow-y:auto;opacity:1;visibility:visible;padding-block:8px 24px}
   .gnb.open{background:rgba(7,8,11,.96)}.gnb.open .wrap{color:#fff}
   .mnav a{color:#fff;text-decoration:none;padding:15px 0;font-size:16px;font-weight:600;border-bottom:1px solid rgba(255,255,255,.08)}
   .mnav a.btn{margin-top:18px;justify-content:center;border:0;padding:0}
@@ -1217,7 +1217,7 @@ document.querySelectorAll('.dd').forEach(dd => {
 <a class="qfab" href="/quote"><span class="qfab-t"><b>견적 받기</b><small>질문에 답하면 바로 나와요</small></span><i aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></i></a>
 <style>
 /* ===== 견적 CTA (우측 하단) ===== */
-.qfab{position:fixed;right:clamp(16px,3vw,32px);bottom:clamp(16px,3vw,32px);z-index:91;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 20px;border-radius:999px;background:linear-gradient(90deg,#2f6bff,#36a8ff);color:#fff;text-decoration:none;box-shadow:0 12px 32px -6px rgba(47,107,255,.6);outline:1px solid rgba(255,255,255,.2);transition:transform .2s,box-shadow .2s;isolation:isolate}
+.qfab{position:fixed;right:clamp(16px,3vw,32px);bottom:clamp(16px,3vw,32px);z-index:49;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 20px;border-radius:999px;background:linear-gradient(90deg,#2f6bff,#36a8ff);color:#fff;text-decoration:none;box-shadow:0 12px 32px -6px rgba(47,107,255,.6);outline:1px solid rgba(255,255,255,.2);transition:transform .2s,box-shadow .2s;isolation:isolate}
 .qfab::before{content:"";position:absolute;inset:0;border-radius:inherit;background:rgba(47,107,255,.3);z-index:-1;animation:qping 2.4s cubic-bezier(0,0,.2,1) infinite}
 @keyframes qping{75%,100%{transform:scale(1.25);opacity:0}}
 .qfab:hover{transform:translateY(-2px);box-shadow:0 16px 40px -6px rgba(47,107,255,.75)}

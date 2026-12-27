@@ -56,8 +56,9 @@ export default function SiteHeader() {
     setMOpen(false);
   };
 
+  // 모바일 메뉴를 펼치면 떠 있는 버튼(견적 받기 z-40, 무료로 써보기 z-30)보다 위로 올려요
   return (
-    <header className="site-chrome no-print sticky top-0 z-30 border-b border-line bg-background/85 backdrop-blur">
+    <header className={`site-chrome no-print sticky top-0 ${mOpen ? "z-50" : "z-30"} border-b border-line bg-background/85 backdrop-blur`}>
       {/* 폭 제한 없이 양옆 여백만 둬요 → 로고가 첫 화면 글자들과 같은 왼쪽 선(키라인)에 맞춰져요 */}
       <div className="flex h-14 items-center justify-between gap-3 px-4 sm:px-6">
         <Link href="/" onClick={closeAll} aria-label="FLOW STUDIO 홈" className="shrink-0">
@@ -154,8 +155,8 @@ export default function SiteHeader() {
       <nav
         id="mnav"
         aria-label="모바일 메뉴"
-        className={`absolute inset-x-0 top-full overflow-hidden border-line bg-background px-4 transition-all duration-300 md:hidden ${
-          mOpen ? "max-h-[80vh] border-y pb-6 opacity-100 shadow-lg" : "invisible max-h-0 opacity-0"
+        className={`absolute inset-x-0 top-full border-line bg-background px-4 transition-all duration-300 md:hidden ${
+          mOpen ? "max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-y pb-6 opacity-100 shadow-lg" : "invisible max-h-0 overflow-hidden opacity-0"
         }`}
       >
         {NAV.map((item) =>

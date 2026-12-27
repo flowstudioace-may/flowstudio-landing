@@ -22,7 +22,8 @@ export const SLUG_TAKEN = "이미 쓰고 있는 주소예요. 다른 주소를 �
 
 const EMAIL = /^[A-Za-z0-9_%+-]+(\.[A-Za-z0-9_%+-]+)*@([A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/;
 
-function email(v: string) {
+/** 이메일이 틀린 이유. 맞으면 빈 글자. 가입, 챗봇, 설정이 같이 써요 */
+export function emailError(v: string) {
   const [id, domain] = v.split("@");
   if (!id) return "이메일 아이디를 적어 주세요.";
   if (!domain) return "@ 뒷부분을 골라 주세요.";
@@ -30,11 +31,15 @@ function email(v: string) {
   return EMAIL.test(v) && v.length <= 200 ? "" : "이메일 주소를 다시 확인해 주세요. 예: name@gmail.com";
 }
 
-function password(v: string, mail: string) {
+export const PASSWORD_RULE = "10자 이상, 영문과 숫자를 모두 넣어 주세요.";
+
+/** 비밀번호가 틀린 이유. 맞으면 빈 글자. 가입과 비밀번호 다시 정하기가 같이 써요 */
+export function passwordError(v: string, mail = "") {
   if (!v) return "비밀번호를 적어 주세요.";
   if (v.length < 10) return `${10 - v.length}자 더 적어 주세요. 10자 이상이어야 해요.`;
+  if (!/[A-Za-z]/.test(v)) return "영문을 한 글자 이상 넣어 주세요.";
+  if (!/\d/.test(v)) return "숫자를 한 글자 이상 넣어 주세요.";
   if (new TextEncoder().encode(v).length > 72) return "비밀번호가 너무 길어요. 영문 72자 안으로 적어 주세요.";
-  if (/^(.)\1+$/.test(v)) return "같은 글자만 반복하면 쉽게 뚫려요. 다르게 정해 주세요.";
   if (v.toLowerCase() === mail.toLowerCase()) return "이메일과 다른 비밀번호로 정해 주세요.";
   return "";
 }
@@ -50,8 +55,8 @@ export function checkJoin(v: JoinValues): JoinErrors {
   const text = (value: string, max: number, name: string) => (!value.trim() ? `${name} 적어 주세요.` : value.trim().length > max ? `${max}자 안으로 적어 주세요.` : "");
   const rate = (value: string) => (isRate(manToWon(value)) ? "" : RATE_ERROR);
   const all: Record<JoinField, string> = {
-    email: email(v.email),
-    password: password(v.password, v.email),
+    email: emailError(v.email),
+    password: passwordError(v.password, v.email),
     password_again: !v.password_again ? "비밀번호를 한 번 더 적어 주세요." : v.password === v.password_again ? "" : "비밀번호가 서로 달라요. 똑같이 적어 주세요.",
     studio_name: text(v.studio_name, 60, "스튜디오 이름을"),
     designer_name: text(v.designer_name, 30, "디자이너 이름을"),

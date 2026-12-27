@@ -12,9 +12,10 @@ import {
 import { DEPOSIT_AMOUNT, depositTerms } from "@/lib/deposit";
 import { activeQuestions, answerLabel, isAppRequest } from "@/lib/questions";
 import { formatDate } from "@/lib/schedule";
-import { FLOW_STUDIO, quoteBase, type Studio } from "@/lib/studio";
+import { FLOW_STUDIO, isFlatRate, quoteBase, type Studio } from "@/lib/studio";
 import {
   WAGE_SOURCE,
+  meetsWage,
   type StandardComparison,
 } from "@/lib/wage-standard";
 import PrintOpen from "./PrintOpen";
@@ -99,6 +100,8 @@ export default function QuoteSheet({
 
   if (q.noPrice) return <CustomNotice studio={studio} soon={soon} answers={answers} earlyStart={q.earlyStart} />;
 
+  // 일단가가 KOSA 평균 이상이면 비교 대신 경력으로 설명해요 (D45)
+  const showCareer = meetsWage(q.dayRate);
   const overBudget = q.budgetMax !== null && q.budgetMax < q.total;
   // 뺄 수 있는 게 있을 때만 범위 칸을 보여줘요
   const canScope = !paid && (q.lines.length > 1 || q.lines.some((l) => l.qty > 1));
@@ -176,7 +179,7 @@ export default function QuoteSheet({
           <ItemTable q={q} />
         </div>
         <p className="mt-3 text-xs text-soft">
-          하루 {formatWon(q.dayRate)} ({COMPANY_SIZE_LABEL[q.companySize]} 기준)으로 계산했어요. 항목별 금액은 1만 원
+          하루 {formatWon(q.dayRate)}{!isFlatRate(q.terms) && ` (${COMPANY_SIZE_LABEL[q.companySize]} 기준)`}으로 계산했어요. 항목별 금액은 1만 원
           단위로 반올림해서 합계와 조금 다를 수 있어요.
         </p>
         {children}
@@ -219,10 +222,10 @@ export default function QuoteSheet({
       </section>
 
       <section id="q-compare" className={CARD}>
-        <Fold title="이 금액, 적당한가요?" hint="KOSA 인건비와 비교">
-          {q.standard && <StandardBox s={q.standard} rushed={q.rush !== null} />}
+        <Fold title="이 금액, 적당한가요?" hint={showCareer ? "디자이너 경력" : "KOSA 인건비와 비교"}>
+          {showCareer ? <CareerBox studio={studio} includes={q.includes} /> : q.standard && <StandardBox s={q.standard} rushed={q.rush !== null} />}
           {/* 저가 상품과의 비교는 FLOW STUDIO 작업 방식이라, 다른 디자이너 견적에는 넣지 않아요 */}
-          {!q.terms && <table className={`w-full ${q.standard ? "mt-5" : ""}`}>
+          {!q.terms && <table className="mt-5 w-full">
             <thead>
               <tr className="border-b border-line text-left text-xs text-soft">
                 <th className="py-2 font-normal">항목</th>
@@ -338,6 +341,32 @@ function Fold({ title, hint, open, children }: { title: string; hint?: string; o
 
 // 천 원 단위로 보여줘요
 const won1k = (n: number) => formatWon(Math.round(n / 1000) * 1000);
+
+/** 일단가가 평균 이상일 때: 누가 작업하고 무엇이 들어 있는지 보여줘요 */
+function CareerBox({ studio, includes }: { studio: Studio; includes: string[] }) {
+  return (
+    <section className="rounded-2xl bg-tint p-4 sm:p-5">
+      <h3 className="text-base font-bold break-keep">
+        {studio.career ? `실무 경력 ${studio.career}, ${studio.designer} 디자이너가 맡아요` : `${studio.designer} 디자이너가 맡아요`}
+      </h3>
+      {studio.works && (
+        <ul className="mt-3 space-y-2">
+          {studio.works.map((w) => (
+            <li key={w} className="rounded-xl bg-white px-4 py-3">
+              {w}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-4 text-xs text-soft">이 금액에 들어 있어요</p>
+      <ul className="mt-1 space-y-1">
+        {includes.map((i) => (
+          <li key={i}>✓ {i}</li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 function StandardBox({ s, rushed }: { s: StandardComparison; rushed: boolean }) {
   // 막대 길이: 둘 중 큰 금액을 100%로

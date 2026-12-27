@@ -443,8 +443,8 @@ export function calculateQuote(a: Answers): Quote {
   if (one(a, "company_size") === "unknown") reviewReasons.push("회사 규모를 디자이너가 확인해요");
 
   // 묻지 않았거나 의뢰서에 없어서 기본값으로 계산한 부분
-  // 레퍼런스는 사진으로도 받아서 여기에 넣지 않아요
-  const skipped = skippedQuestions(a).filter((q) => q.id !== "references");
+  // 레퍼런스는 사진으로도 받고, 전화번호는 없어도 이메일로 연락할 수 있어서 넣지 않아요
+  const skipped = skippedQuestions(a).filter((q) => !["references", "phone"].includes(q.id));
   if (skipped.length > 0) reviewReasons.push(`아직 정하지 않은 내용: ${skipped.map((q) => q.summaryLabel).join(", ")}`);
 
   // AI 적합성 검토에서 나온 확인할 점 (lib/ai-review.ts). 금액은 바꾸지 않아요
