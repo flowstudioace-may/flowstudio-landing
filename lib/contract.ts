@@ -611,3 +611,12 @@ export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "q
     sign: { theirs: [f.company, f.name].map((v) => v.trim()).filter(Boolean).join(" "), mine: [f.myCompany, f.myName].map((v) => v.trim()).filter(Boolean).join(" ") },
   };
 }
+
+/** 누구나 보는 빈 양식 (/contract). 선금 50%, 수정 2회, 납품 후 7일은 새 디자이너의 처음 값과 같아요 */
+const BLANK_SEED: ContractSeed = {
+  quoteId: "", quotedAt: date(""), total: 0, days: 0, start: "", project: "", scope: "", client: "", clientContact: "",
+  studio: "", designer: "", email: "", upfront: 50, revisions: 2, afterDays: 7, source: true,
+};
+export const blankOptions = (): Options => ({ ...seedChoices(BLANK_SEED), bond: false });
+/** 손으로 적는 양식이라 서명 줄에도 이름 쓸 자리를 둬요 */
+export const blankContract = (o: Options): Contract => ({ ...buildContract(seedFields(BLANK_SEED), o, BLANK_SEED), sign: { mine: BLANK, theirs: BLANK } });

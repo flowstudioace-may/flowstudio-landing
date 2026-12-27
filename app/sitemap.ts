@@ -12,6 +12,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/blog",
     ...POSTS.map((p) => `/blog/${p.slug}`),
     "/quote",
+    "/contract",
     "/class",
     "/class/designer",
     "/privacy",

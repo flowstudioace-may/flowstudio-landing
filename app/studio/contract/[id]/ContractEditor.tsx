@@ -1,14 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   BANKS,
-  BLANK,
-  BOND_FROM,
   CONTRACT_NOTICE,
-  EXTRA,
-  EXTRA_TITLE,
   FIELDS,
   MY_FIELDS,
   OPTIONS,
@@ -23,19 +19,18 @@ import {
   seedFields,
   splitAccount,
   toWon,
-  type Article,
   type Choices,
-  type Contract,
   type ContractSeed,
   type Edit,
   type Edits,
   type FieldId,
   type Fields,
 } from "@/lib/contract";
-import InAppNotice, { useInApp } from "../../../InAppNotice";
-import Switch from "../Switch";
+import InAppNotice from "../../../InAppNotice";
+import OptionList from "../OptionList";
+import SaveBar from "../SaveBar";
+import Sheet from "../Sheet";
 import AddressSearch from "./AddressSearch";
-import ArticleEditor from "./ArticleEditor";
 
 const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-background px-4 text-base outline-none focus:border-accent aria-invalid:border-2 aria-invalid:border-danger";
 
@@ -85,7 +80,7 @@ const NEEDED: [FieldId, string][] = [
 const isMissing = (f: Fields, k: FieldId) => (k === "total" ? !toWon(f.total) : !f[k].trim() || ((k === "biz" || k === "myBiz") && Boolean(bizError(f[k]))));
 
 /** 그 칸으로 데려가서 바로 적을 수 있게 해요 */
-const goTo = (id: FieldId) => {
+const goToField = (id: string) => {
   const el = document.getElementById(`field-${id}`);
   el?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   el?.focus({ preventScroll: true });
@@ -185,31 +180,14 @@ function Editor({ seed }: { seed: ContractSeed }) {
       <div className="mt-8 grid items-start gap-6 pb-44 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:mt-0 print:block print:pb-0">
         <div className="no-print space-y-4">
           <Card title="조항 켜고 끄기" note="바꾸면 계약서와 조 번호가 바로 바뀌어요.">
-            <ul className="divide-y divide-line">
-              {OPTIONS.map((o) => (
-                <li key={o.id}>
-                  <label className="flex cursor-pointer items-start justify-between gap-4 py-4">
-                    <span>
-                      <span className="font-semibold">{o.label}</span>
-                      <span className="mt-1 block text-sm leading-relaxed text-soft">{options[o.id] ? o.on : o.off}</span>
-                      {o.id === "bond" && choices.bond === null && (
-                        <span className="mt-1 block text-sm text-accent-dark">
-                          {(BOND_FROM / 10_000).toLocaleString("ko-KR")}만 원 이상이면 저절로 켜져요.
-                        </span>
-                      )}
-                    </span>
-                    <Switch
-                      checked={options[o.id]}
-                      onChange={(e) => {
-                        const on = e.target.checked;
-                        setChoices((c) => ({ ...c, [o.id]: on }));
-                        setEdited(true);
-                      }}
-                    />
-                  </label>
-                </li>
-              ))}
-            </ul>
+            <OptionList
+              options={options}
+              autoBond={choices.bond === null}
+              onChange={(id, on) => {
+                setChoices((c) => ({ ...c, [id]: on }));
+                setEdited(true);
+              }}
+            />
           </Card>
 
           <Card title="계약 내용">
@@ -290,85 +268,8 @@ function Editor({ seed }: { seed: ContractSeed }) {
           </div>
         </div>
       </div>
-      <SaveBar contract={contract} missing={missing} name={fields.company} />
+      <SaveBar contract={contract} missing={missing} name={fields.company} onMissing={goToField} />
     </>
-  );
-}
-
-/** 화면 맨 아래에 늘 붙어 있는 줄. 빈칸을 누르면 그 칸으로 가고, 어디서든 PDF로 저장해요 */
-function SaveBar({ contract, missing, name }: { contract: Contract; missing: [FieldId, string][]; name: string }) {
-  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
-  const [saved, setSaved] = useState<{ url: string; file: File } | null>(null);
-  const [odd, setOdd] = useState(false);
-  const link = useRef<HTMLAnchorElement>(null);
-  const inApp = useInApp();
-  const canShare = saved !== null && typeof navigator.canShare === "function" && navigator.canShare({ files: [saved.file] });
-
-  // 새로 만들거나 화면을 나가면 앞서 만든 파일은 비워요
-  useEffect(() => {
-    if (!saved) return;
-    link.current?.click();
-    return () => URL.revokeObjectURL(saved.url);
-  }, [saved]);
-
-  const save = async () => {
-    setState("busy");
-    try {
-      const { contractPdf, hasOddLetter } = await import("@/lib/contract-pdf");
-      const blob = await contractPdf(contract);
-      const file = new File([blob], `계약서_${name.replace(/[\\/:*?"<>|\s]+/g, "_") || "디자인용역"}.pdf`, { type: "application/pdf" });
-      setSaved({ url: URL.createObjectURL(blob), file });
-      setOdd(hasOddLetter(contract));
-      setState("idle");
-    } catch (e) {
-      console.error("[contract] PDF", e);
-      setState("failed");
-    }
-  };
-
-  return (
-    <div role="region" aria-label="계약서 저장" className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
-      <div className="mx-auto max-w-6xl space-y-2 px-4 py-3">
-        {missing.length > 0 && (
-          <div className="flex items-center gap-2">
-            <b className="shrink-0 text-sm text-danger">빈칸 {missing.length}곳</b>
-            <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
-              {missing.map(([id, label]) => (
-                <button key={id} type="button" onClick={() => goTo(id)} className="min-h-11 shrink-0 rounded-full border border-danger px-4 text-sm font-semibold text-danger hover:bg-danger/10">
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        <div className="flex items-center gap-3">
-          <button type="button" onClick={save} disabled={state === "busy"} className="min-h-12 flex-1 rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent disabled:opacity-60 sm:flex-none">
-            {state === "busy" ? "PDF 만드는 중…" : missing.length ? "빈칸 두고 PDF 저장" : "PDF 저장"}
-          </button>
-          {canShare && (
-            <button type="button" onClick={() => navigator.share({ files: [saved.file] }).catch(() => {})} className="min-h-12 shrink-0 rounded-full border border-line px-5 font-semibold hover:bg-tint">
-              보내기
-            </button>
-          )}
-          <button type="button" onClick={() => window.print()} className="hidden min-h-12 rounded-full border border-line px-5 font-semibold hover:bg-tint lg:block">
-            인쇄
-          </button>
-        </div>
-        <p role="status" className={`text-sm ${state === "failed" ? "text-danger" : "text-soft"} empty:hidden`}>
-          {state === "failed" ? (
-            "PDF를 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."
-          ) : saved && state === "idle" ? (
-            <>
-              {inApp ? `${inApp} 안에서는 저장이 막힐 수 있어요. 화면 위의 안내대로 다른 브라우저에서 열어 주세요. ` : "PDF를 내려받았어요. 보이지 않으면 "}
-              <a ref={link} href={saved.url} download={saved.file.name} className="inline-block py-1 font-semibold text-foreground underline underline-offset-4">
-                다시 받기
-              </a>
-              {odd && <span className="block text-danger">한자나 이모지는 PDF에서 네모로 나와요. 한글로 바꾸거나 컴퓨터에서 인쇄해 주세요.</span>}
-            </>
-          ) : null}
-        </p>
-      </div>
-    </div>
   );
 }
 
@@ -495,180 +396,5 @@ function Field({ id, label, note, missing, value, onChange, format, ...input }: 
       />
       {note && <span className={`mt-1.5 block text-sm ${missing && value.trim() ? "text-danger" : "text-soft"}`}>{note}</span>}
     </label>
-  );
-}
-
-/** 인쇄되는 계약서 */
-function Sheet({ c, onEdit }: { c: Contract; onEdit: (key: string, edit: Edit | null) => void }) {
-  const [open, setOpen] = useState<string | null>(null);
-  const date = <p className="mt-6 text-center">20[&nbsp;&nbsp;&nbsp;&nbsp;]년 [&nbsp;&nbsp;&nbsp;&nbsp;]월 [&nbsp;&nbsp;&nbsp;&nbsp;]일</p>;
-  const sign = (
-    <div className="mt-6 grid gap-4 break-inside-avoid sm:grid-cols-2 print:grid-cols-2">
-      <p>도급인 {c.sign.theirs} (인)</p>
-      <p>수급인 {c.sign.mine} (인)</p>
-    </div>
-  );
-  return (
-    <article className="contract bg-white p-6 text-[13px] leading-relaxed text-[#1b1b1b] sm:p-10">
-      <h2 className="text-center text-xl font-bold">디자인 용역 표준도급계약서</h2>
-
-      <h3 className="mt-8 font-bold">계약 당사자</h3>
-      <div className="mt-2 grid gap-3 sm:grid-cols-2 print:grid-cols-2">
-        <Table title="도급인" rows={c.theirs} />
-        <Table title="수급인" rows={c.mine} />
-      </div>
-      <h3 className="mt-6 font-bold">계약 내용</h3>
-      <div className="mt-2">
-        <Table rows={c.summary} />
-      </div>
-      <p className="mt-6">
-        도급인과 수급인은 붙임의 계약문서에 의하여 위 디자인 용역에 대한 계약을 체결하고 신의에 따라 성실히 계약상의 의무를 이행할 것을 확약하며, 이 계약의 증거로서 계약서를 작성하여 당사자가 기명날인한 후 각각 1통씩 보관한다.
-      </p>
-      {date}
-      {sign}
-
-      <div className="mt-10 space-y-5 print:mt-0 print:break-before-page">
-        {c.articles.map((a) => (
-          <section key={a.key}>
-            <div className="flex items-start justify-between gap-3">
-              <h3 className="break-after-avoid font-bold">
-                제{a.no}조 ({a.title.trim() || a.original.title})
-                {a.edited && a.key !== EXTRA && <span className="no-print ml-2 rounded-full bg-[#e7ebfd] px-2 py-0.5 text-xs font-semibold text-[#1d4ed8]">고침</span>}
-              </h3>
-              {/* 누르는 넓이는 44px로 두고, 글줄 간격은 벌어지지 않게 해요 */}
-              <button
-                type="button"
-                aria-expanded={open === a.key}
-                aria-label={`제${a.no}조 ${open === a.key ? "고치기 마치기" : "고치기"}`}
-                onClick={() => setOpen(open === a.key ? null : a.key)}
-                className="no-print -my-3 min-h-11 shrink-0 px-2 font-semibold text-[#1d4ed8] underline-offset-4 hover:underline"
-              >
-                {open === a.key ? "완료" : "고치기"}
-              </button>
-            </div>
-            {a.stale && (
-              <div className="no-print my-2 rounded-xl bg-[#fff1e6] p-3 text-[#7a3200]">
-                <p>고친 뒤에 계약 내용이나 켠 조항이 바뀌어서, 이 문장과 맞지 않을 수 있어요.</p>
-                <div className="flex flex-wrap gap-x-4">
-                  <button type="button" onClick={() => onEdit(a.key, { base: baseOf(a), title: a.title, clauses: a.clauses })} className="min-h-11 font-semibold underline underline-offset-4">
-                    확인했어요, 내 문장 쓰기
-                  </button>
-                  <button type="button" onClick={() => onEdit(a.key, null)} className="min-h-11 font-semibold underline underline-offset-4">
-                    바뀐 원래 문장으로
-                  </button>
-                </div>
-              </div>
-            )}
-            {open === a.key && (
-              <ArticleEditor
-                article={a}
-                onChange={(edit) => onEdit(a.key, edit)}
-                onRemove={() => {
-                  onEdit(a.key, a.key === EXTRA ? null : { base: baseOf(a), title: a.title, clauses: a.clauses, removed: true });
-                  setOpen(null);
-                }}
-              />
-            )}
-            {/* 고치는 중에 인쇄해도 입력칸이 아니라 글로 나와요 */}
-            <div className={open === a.key ? "hidden print:block" : ""}>
-              <Clauses a={a} payments={a.key === "pay" ? c.payments : undefined} />
-            </div>
-          </section>
-        ))}
-        {!c.articles.some((a) => a.key === EXTRA) && (
-          <button
-            type="button"
-            onClick={() => {
-              onEdit(EXTRA, { base: "", title: EXTRA_TITLE, clauses: [{ text: "" }] });
-              setOpen(EXTRA);
-            }}
-            className="no-print min-h-11 w-full rounded-xl border border-dashed border-[#8a94a6] font-semibold text-[#1d4ed8] hover:bg-[#f4f6f8]"
-          >
-            + 특약 넣기
-          </button>
-        )}
-      </div>
-
-      <div className="break-inside-avoid">
-        <p className="mt-8">본 계약의 성립을 증명하기 위해 계약서 2부를 작성하여 각각 서명 후 1부씩 보관한다.</p>
-        {date}
-        {sign}
-      </div>
-    </article>
-  );
-}
-
-/** 조항의 본문. 비워 둔 문장은 빼고 보여줘요 */
-function Clauses({ a, payments }: { a: Article; payments?: Contract["payments"] }) {
-  const filled = a.clauses
-    .map((c) => ({ text: c.text.trim(), list: c.list?.map((l) => l.trim()).filter(Boolean) }))
-    .filter((c) => c.text || c.list?.length);
-  const clauses = filled.length ? filled : [{ text: BLANK, list: undefined }];
-  return (
-    <ol className="mt-1 space-y-1">
-      {clauses.map((cl, i) => (
-        <li key={i} className="flex gap-1.5">
-          {clauses.length > 1 && <span className="shrink-0">{i + 1}.</span>}
-          <div className="min-w-0 flex-1 break-words">
-            <span className="whitespace-pre-line">{cl.text}</span>
-            {cl.list && cl.list.length > 0 && (
-              <ul className="mt-0.5 space-y-0.5">
-                {cl.list.map((l, j) => (
-                  <li key={j} className="flex gap-1.5">
-                    <span className="shrink-0">{"가나다라마바사아자차카타파하"[j] ? `${"가나다라마바사아자차카타파하"[j]}.` : "-"}</span>
-                    <span className="min-w-0 break-words">{l}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-            {payments && i === 0 && <Payments rows={payments} />}
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
-}
-
-function Payments({ rows }: { rows: Contract["payments"] }) {
-  const cell = "border border-[#bbb] px-2 py-1";
-  return (
-    <table className="my-2 w-full border-collapse break-inside-avoid text-left">
-      <thead>
-        <tr>
-          {["구분", "지급일", "지급금액"].map((h) => (
-            <th key={h} className={`${cell} bg-[#f4f4f4] font-semibold`}>
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map((p) => (
-          <tr key={p.label}>
-            <td className={cell}>{p.label}</td>
-            <td className={cell}>{p.when}</td>
-            <td className={`${cell} tabular-nums`}>{p.amount}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
-}
-
-function Table({ title, rows }: { title?: string; rows: [string, string][] }) {
-  return (
-    <table className="w-full table-fixed border-collapse text-left">
-      {title && <caption className="pb-1 text-left font-semibold">{title}</caption>}
-      <tbody>
-        {rows.map(([k, v]) => (
-          <tr key={k}>
-            <th scope="row" className="w-28 border border-[#bbb] bg-[#f4f4f4] px-2 py-1.5 align-top font-medium">
-              {k}
-            </th>
-            <td className={`border border-[#bbb] px-2 py-1.5 break-words ${v.includes("\u00a0") ? "bg-[#fdecec] text-[#c62828] print:bg-transparent print:text-inherit" : ""}`}>{v}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
   );
 }

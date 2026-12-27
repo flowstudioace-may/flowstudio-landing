@@ -147,6 +147,11 @@ export default function BetaPage() {
           <p className="mx-auto mt-8 max-w-2xl text-center leading-relaxed text-soft">
             <b className="text-foreground">Beta라서 무료로 제공해요.</b> {CONTRACT_NOTICE}
           </p>
+          <p className="mt-2 text-center">
+            <Link href="/contract" className="inline-flex min-h-11 items-center font-semibold text-accent-dark underline underline-offset-4">
+              계약서 양식 전체 보기
+            </Link>
+          </p>
         </section>
 
         <section className={BAND}>
