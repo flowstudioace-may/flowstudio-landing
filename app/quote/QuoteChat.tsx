@@ -14,6 +14,7 @@ import PrivacyLink from "../PrivacyLink";
 import DepositBox from "./DepositBox";
 import PhotoPicker, { type Photo } from "./PhotoPicker";
 import QuoteSheet from "./QuoteSheet";
+import { count } from "@/lib/count";
 import { savedUtm } from "@/lib/utm";
 import SaveQuote, { type SaveState } from "./SaveQuote";
 import StartDatePicker from "./StartDatePicker";
@@ -191,7 +192,8 @@ function Chat({ days, studio }: { days: WorkDays; studio: Studio }) {
 
   const answer = (q: Question, value: string | string[]) => {
     setTyping(null);
-    if (!counted.current && slug !== FLOW_SLUG) {
+    if (slug === FLOW_SLUG) count("quote_start", "/quote");
+    else if (!counted.current) {
       counted.current = true;
       void countStart(slug).catch(() => {});
     }
@@ -262,6 +264,7 @@ function Chat({ days, studio }: { days: WorkDays; studio: Studio }) {
     }));
     setAppFound(result.isApp ?? false);
     if (result.ok) {
+      if (slug === FLOW_SLUG) count("quote_done", "/quote");
       setUsedDays(result.days);
       setUsedTerms(result.terms);
       lastSaved.current = { key, id: result.id, aiFlagged: result.aiFlagged, isApp: result.isApp };

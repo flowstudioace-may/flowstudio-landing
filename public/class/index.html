@@ -1040,6 +1040,7 @@ form.addEventListener('submit', e => {
     .then(res => res.json())
     .then(res => {
       if (!res.ok) { err.textContent = res.message; return; }
+      window.flowCount?.('class_done');
       form.reset(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>';
       // 결제는 선택이에요. 안 해도 신청은 그대로 접수돼요
       window.FlowPay?.offer(ok, { name: '초기창업 AX클래스 (4주)', price: 990000, note: '결제하지 않아도 신청은 접수됐어요. 개강 전까지는 전액 환불돼요.' }, buyer);
@@ -1049,6 +1050,7 @@ form.addEventListener('submit', e => {
 });
 }
 </script>
+<script src="/class/count.js" data-page="/class" defer></script>
 <script src="/class/pay.js" defer></script>
 <script src="/class/privacy-modal.js" defer></script>
 <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>

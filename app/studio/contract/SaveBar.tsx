@@ -8,7 +8,7 @@ import { useInApp } from "../../InAppNotice";
  * 화면 맨 아래에 늘 붙어 있는 줄. 빈칸을 누르면 그 칸으로 가고, 어디서든 PDF로 저장해요.
  * sticky: 푸터를 가리지 않게, 화면 끝까지 내리면 푸터 위에 멈춰요
  */
-export default function SaveBar({ contract, name, label = "PDF 저장", missing = [], onMissing, sticky }: { contract: Contract; name: string; label?: string; missing?: [string, string][]; onMissing?: (id: string) => void; sticky?: boolean }) {
+export default function SaveBar({ contract, name, label = "PDF 저장", missing = [], onMissing, onSaved, sticky }: { contract: Contract; name: string; label?: string; missing?: [string, string][]; onMissing?: (id: string) => void; onSaved?: () => void; sticky?: boolean }) {
   const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
   const [saved, setSaved] = useState<{ url: string; file: File } | null>(null);
   const [odd, setOdd] = useState(false);
@@ -31,6 +31,7 @@ export default function SaveBar({ contract, name, label = "PDF 저장", missing 
       const file = new File([blob], `계약서_${name.replace(/[\\/:*?"<>|\s]+/g, "_") || "디자인용역"}.pdf`, { type: "application/pdf" });
       setSaved({ url: URL.createObjectURL(blob), file });
       setOdd(hasOddLetter(contract));
+      onSaved?.();
       setState("idle");
     } catch (e) {
       console.error("[contract] PDF", e);

@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { OPTIONS, blankContract, blankOptions } from "@/lib/contract";
+import { count } from "@/lib/count";
 import InAppNotice from "../InAppNotice";
 import OptionList from "../studio/contract/OptionList";
 import SaveBar from "../studio/contract/SaveBar";
@@ -28,7 +29,7 @@ export default function ContractForm({ children }: { children: ReactNode }) {
         </div>
         {children}
       </div>
-      <SaveBar contract={contract} name="양식" label="빈 양식 PDF 저장" sticky />
+      <SaveBar contract={contract} name="양식" label="빈 양식 PDF 저장" onSaved={() => count("contract_pdf", "/contract")} sticky />
     </>
   );
 }

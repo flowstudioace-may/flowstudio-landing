@@ -1,5 +1,5 @@
 import { BETA_QUOTES } from "@/lib/studio";
-import { PROMO_LINKS, promoPath } from "@/lib/utm";
+import Link from "next/link";
 import CopyLink from "./CopyLink";
 
 export type BetaRow = { slug: string; name: string; joined_at: string; starts: number; quotes: number; quotes_left: number | null };
@@ -20,16 +20,13 @@ export default function BetaPanel({ studios }: { studios: BetaRow[] }) {
           </a>
           <CopyLink path="/beta" label="링크 복사" />
         </div>
-        <h3 className="mt-5 border-t border-line pt-5 font-bold">홍보할 곳마다 다른 링크</h3>
-        <p className="mt-1 text-sm text-soft">같은 화면이 열리지만, 어디서 왔는지 가입과 견적에 함께 남아요. 올릴 곳에 맞는 링크를 복사해 주세요.</p>
-        <ul className="mt-3 divide-y divide-line">
-          {PROMO_LINKS.map((p) => (
-            <li key={p.label} className="flex items-center justify-between gap-3 py-2">
-              <span>{p.label}</span>
-              <CopyLink path={promoPath(p)} label="링크 복사" />
-            </li>
-          ))}
-        </ul>
+        <p className="mt-4 border-t border-line pt-4 text-soft">
+          인스타그램처럼 여러 곳에 올릴 때는{" "}
+          <Link href="/studio?tab=stats" className="font-semibold text-foreground underline underline-offset-4">
+            방문 탭
+          </Link>
+          에서 올릴 곳에 맞는 링크를 복사해 주세요.
+        </p>
       </section>
 
       <section className={CARD}>

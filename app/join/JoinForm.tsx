@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { JOIN_FIELDS, JOIN_KEYS, SLUG_TAKEN, checkJoin, type JoinErrors, type JoinField, type JoinValues } from "@/lib/join";
 import { BETA_QUOTES, CAREERS, isSlug, manToWon } from "@/lib/studio";
+import { count } from "@/lib/count";
 import { savedUtm } from "@/lib/utm";
 import EmailField from "../EmailField";
 import PrivacyLink from "../PrivacyLink";
@@ -76,7 +77,10 @@ export default function JoinForm({ google }: { google?: string }) {
     start(async () => {
       try {
         const result = await join(v, savedUtm());
-        if (result.to) return router.push(result.to);
+        if (result.to) {
+          count("join_done", "/join");
+          return router.push(result.to);
+        }
         if (result.errors) {
           setFromServer(result.errors);
           setDialog("wrong");

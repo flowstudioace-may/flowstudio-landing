@@ -42,8 +42,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <SiteHeader />
         </Suspense>
         {children}
-        <UtmMemory />
         <Suspense>
+          <UtmMemory />
           <QuoteFab />
         </Suspense>
         <div className="site-chrome">

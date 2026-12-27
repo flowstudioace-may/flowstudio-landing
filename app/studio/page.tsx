@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import StudioView, { type Tab } from "./StudioView";
 import type { Settings } from "./SettingsForm";
 import type { QuoteFile } from "./lists";
+import { PERIODS, type Stats } from "./StatsPanel";
 
 export const metadata: Metadata = {
   title: "마이페이지",
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
 /** 사진 주소는 1시간만 열려요. 지나면 새로고침해요 */
 const PHOTO_URL_SECONDS = 60 * 60;
 
-type SearchParams = Promise<{ tab?: string | string[] }>;
+type SearchParams = Promise<{ tab?: string | string[]; days?: string | string[]; from?: string | string[] }>;
 
 /** [S7] 마이페이지. 로그인한 디자이너가 자기 스튜디오에 들어온 견적과 강의 신청만 봐요. */
 export default function StudioPage({ searchParams }: { searchParams: SearchParams }) {
@@ -37,7 +38,7 @@ export default function StudioPage({ searchParams }: { searchParams: SearchParam
 async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   // 미리 만들어 둘 수 없고, 요청할 때마다 새로 그려요
   await connection();
-  const asked = (await searchParams).tab;
+  const { tab: asked, days: period, from } = await searchParams;
   const supabase = await createClient();
 
   // 로그인 확인 (proxy.ts가 먼저 막지만, 여기서도 한 번 더 확인해요)
@@ -67,7 +68,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   // 내 스튜디오에 있는 탭만 열어요
   const mine = studio.data as Settings | null;
   const isFlow = mine?.slug === FLOW_SLUG;
-  const allowed: Tab[] = isFlow ? ["quotes", "class", "days", "beta"] : ["quotes", "days", "settings"];
+  const allowed: Tab[] = isFlow ? ["quotes", "class", "days", "beta", "stats"] : ["quotes", "days", "settings"];
   const tab = allowed.find((t) => t === asked) ?? "quotes";
 
   return (
@@ -75,6 +76,7 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
       tab={tab}
       studio={mine}
       beta={tab === "beta" ? await loadBeta(supabase) : null}
+      stats={tab === "stats" ? await loadStats(supabase, Number(period), String(from ?? "")) : null}
       email={String(auth.claims.email ?? "")}
       quotes={quotes.data}
       files={tab === "quotes" ? await quoteFiles(supabase, (quotes.data ?? []).map((q) => q.id)) : new Map()}
@@ -89,6 +91,14 @@ async function loadBeta(supabase: Awaited<ReturnType<typeof createClient>>) {
   const { data, error } = await supabase.rpc("beta_overview");
   if (error) console.error("[studio] Beta", error.message);
   return error ? null : { studios: data ?? [] };
+}
+
+/** 방문 분석. 운영자가 아니면 DB가 빈 값을 돌려줘요 (0014) */
+async function loadStats(supabase: Awaited<ReturnType<typeof createClient>>, asked: number, from: string) {
+  const days = PERIODS.includes(asked) ? asked : 30;
+  const { data, error } = await supabase.rpc("site_overview", { p_days: days });
+  if (error) console.error("[studio] 방문", error.message);
+  return { stats: (error ? null : data) as Stats | null, days, from };
 }
 
 /** 견적별 레퍼런스 파일. RLS 규칙 F, H: 내 스튜디오 것만 돌아와요. 못 불러와도 견적은 보여줘요 */

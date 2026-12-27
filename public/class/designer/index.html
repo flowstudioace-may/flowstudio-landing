@@ -967,6 +967,7 @@ form.addEventListener('submit', e => {
     .then(res => res.json())
     .then(res => {
       if (!res.ok) { err.textContent = res.message; return; }
+      window.flowCount?.('class_done');
       form.reset(); syncDays(); ok.innerHTML = '<p class="ok">신청이 접수됐어요. 확인 후 연락드릴게요.</p>';
       // 결제는 원데이클래스만, 그리고 선택이에요 (4주반은 오픈 알림만 받아요)
       if (oneDay) window.FlowPay?.offer(ok, { name: '포트폴리오 웹 원데이클래스', price: 150000, note: '결제하지 않아도 신청은 접수됐어요. 날짜는 고른 날 중에서 맞춰 연락드려요. 수업 7일 전까지 전액 환불돼요.' }, buyer);
@@ -976,6 +977,7 @@ form.addEventListener('submit', e => {
 });
 }
 </script>
+<script src="/class/count.js" data-page="/class/designer" defer></script>
 <script src="/class/pay.js" defer></script>
 <script src="/class/privacy-modal.js" defer></script>
 <script src="https://unpkg.com/aos@2.3.4/dist/aos.js"></script>
