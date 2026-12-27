@@ -9,8 +9,10 @@ export const PROMO_LINKS = [
   { label: "인스타그램 프로필", source: "instagram", medium: "profile" },
   { label: "인스타그램 스토리", source: "instagram", medium: "story" },
   { label: "스레드", source: "threads", medium: "post" },
+  { label: "링크드인", source: "linkedin", medium: "post" },
   { label: "카카오톡", source: "kakao", medium: "message" },
   { label: "네이버 블로그", source: "naver_blog", medium: "post" },
+  { label: "허들링 클럽", source: "huddling", medium: "post" },
 ] as const;
 /** 홍보 링크로 보여줄 페이지. campaign은 어느 페이지로 보냈는지, content는 그 안의 글이나 작업이에요 */
 export type Landing = { path: string; campaign: string; content?: string; label: string };
