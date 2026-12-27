@@ -48,7 +48,7 @@ grant execute on function public.count_step(text, text, text) to anon;
 create or replace function private.site_overview(p_days integer)
 returns jsonb language sql stable security definer set search_path = ''
 as $$
-  select case when private.is_operator() then jsonb_build_object(
+  select case when exists (select 1 from public.studios o where o.slug = 'flowstudio' and o.owner_id = (select auth.uid())) then jsonb_build_object(
     'since', (select min(day) from public.site_counts),
     'rows', (select coalesce(jsonb_agg(r), '[]'::jsonb) from (
       select step, page, source, sum(total) as total from public.site_counts
@@ -66,3 +66,8 @@ revoke all on function public.site_overview(integer) from public, anon;
 grant execute on function public.site_overview(integer) to authenticated;
 
 commit;
+
+-- 새 함수를 사이트가 바로 쓸 수 있게 알리고, 잘 됐는지 보여줘요
+notify pgrst, 'reload schema';
+select case when to_regprocedure('public.count_step(text,text,text)') is not null and to_regprocedure('public.site_overview(integer)') is not null
+  then '성공! 방문 탭을 새로고침하세요' else '실패' end as "결과";
