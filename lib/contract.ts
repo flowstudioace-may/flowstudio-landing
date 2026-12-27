@@ -45,27 +45,61 @@ export type ContractSeed = {
 };
 
 export const FIELDS = [
-  "myCompany", "myName", "myBiz", "myAddress", "myContact", "account",
-  "company", "name", "biz", "address", "contact",
+  "myCompany", "myName", "myBiz", "myAddress", "myAddressMore", "myContact", "bank", "accountNo", "holder",
+  "company", "name", "biz", "address", "addressMore", "contact",
   "project", "total", "upfront", "start", "end", "scope", "revisions", "afterDays",
 ] as const;
 export type FieldId = (typeof FIELDS)[number];
 export type Fields = Record<FieldId, string>;
 
+/** 입금 계좌의 은행. 목록에 없으면 "직접 입력"으로 적어요 */
+export const BANKS = ["KB국민은행", "신한은행", "우리은행", "하나은행", "NH농협은행", "IBK기업은행", "카카오뱅크", "토스뱅크", "케이뱅크", "SC제일은행", "한국씨티은행", "KDB산업은행", "수협은행", "iM뱅크", "BNK부산은행", "BNK경남은행", "광주은행", "전북은행", "제주은행", "새마을금고", "신협", "우체국", "저축은행"];
+
+/** 숫자만 남기고 하이픈을 넣어요. 1234567890 → 123-45-67890 */
+export const formatBiz = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 10);
+  return [d.slice(0, 3), d.slice(3, 5), d.slice(5)].filter(Boolean).join("-");
+};
+/** 사업자등록번호의 마지막 숫자는 앞 아홉 자리로 정해져요. 잘못 친 번호를 걸러내요 */
+export function bizError(v: string) {
+  const d = v.replace(/\D/g, "");
+  if (!d) return "";
+  if (d.length < 10) return `숫자 ${10 - d.length}개를 더 적어 주세요.`;
+  const n = [...d].map(Number);
+  const sum = [1, 3, 7, 1, 3, 7, 1, 3, 5].reduce((s, k, i) => s + k * n[i], 0) + Math.floor((n[8] * 5) / 10);
+  return (10 - (sum % 10)) % 10 === n[9] ? "" : "없는 번호예요. 사업자등록증을 보고 다시 확인해 주세요.";
+}
+/** 금액에 쉼표를 넣어요 */
+export const formatTotal = (v: string) => {
+  const d = v.replace(/\D/g, "").slice(0, 12);
+  return d ? Number(d).toLocaleString("ko-KR") : "";
+};
+/** 한 칸에 적던 예전 계좌를 은행과 번호로 나눠요 */
+export function splitAccount(old: unknown): Partial<Fields> {
+  if (typeof old !== "string" || !old.trim()) return {};
+  const accountNo = old.match(/\d[\d-]{7,}/)?.[0] ?? "";
+  const short = (b: string) => b.replace(/^[A-Z]+|은행$/g, "");
+  return { accountNo, bank: BANKS.find((b) => old.includes(short(b) || b)) ?? "" };
+}
+
 /** 다음 계약서에도 그대로 쓰는 내 정보 */
-export const MY_FIELDS: FieldId[] = ["myCompany", "myName", "myBiz", "myAddress", "myContact", "account"];
+export const MY_FIELDS: FieldId[] = ["myCompany", "myName", "myBiz", "myAddress", "myAddressMore", "myContact", "bank", "accountNo", "holder"];
 
 export const seedFields = (s: ContractSeed): Fields => ({
   myCompany: s.studio,
   myName: s.designer,
   myBiz: "",
   myAddress: "",
+  myAddressMore: "",
   myContact: s.email,
-  account: "",
+  bank: "",
+  accountNo: "",
+  holder: "",
   company: s.client,
   name: "",
   biz: "",
   address: "",
+  addressMore: "",
   contact: s.clientContact,
   project: s.project,
   total: s.total ? s.total.toLocaleString("ko-KR") : "",
@@ -86,6 +120,7 @@ export const seedChoices = (s: ContractSeed): Choices => ({
 /** 손으로 적을 자리. 보통 띄어쓰기는 화면에서 하나로 합쳐져서 \u00a0을 써요 */
 const gap = (n: number) => `[${"\u00a0".repeat(n)}]`;
 export const BLANK = gap(24);
+const join = (...parts: string[]) => parts.map((p) => p.trim()).filter(Boolean).join(" ");
 const orBlank = (v: string) => v.trim() || BLANK;
 const won = (n: number) => `${n.toLocaleString("ko-KR")}원`;
 /** "3,960,000원" → 3960000. 숫자가 아니면 0 */
@@ -185,7 +220,7 @@ export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "q
           text: "본 계약의 '도급인'이라 함은 명칭과 상관없이 전 1호의 업무를 '수급인'에게 위탁하는 다음 각 호의 자를 말한다.",
           list: ["본인의 사업과 관련하여 디자인 제작 업무를 위탁하는 자", "위의 자로부터 적법하게 업무의 하도급(또는 재하도급) 권한을 위임 받은 자"],
         },
-        "본 계약의 '수급인'이라 함은 프리랜서, 용역 등 명칭과 상관없이 전 2호의 '도급인'으로부터 업무를 위탁 받아, 위탁 업무를 업(業)으로서 독립적으로 수행하는 자를 말한다.",
+        "본 계약의 '수급인'이라 함은 프리랜서, 용역 등 명칭과 상관없이 전 2호의 '도급인'으로부터 업무를 위탁 받아, 위탁 업무를 업으로서 독립적으로 수행하는 자를 말한다.",
         "본 계약의 '부속서류'는 본 계약 체결 전 양 당사자가 합의하여 작성한 견적서, 과업지시서, 산출내역서 등의 서류와 본 계약과 별도로 작성한 특약을 말한다.",
       ],
     },
@@ -560,14 +595,14 @@ export function buildContract(f: Fields, o: Options, seed: Pick<ContractSeed, "q
   ];
 
   return {
-    theirs: party(f.company, f.name, f.biz, f.address, f.contact),
-    mine: party(f.myCompany, f.myName, f.myBiz, f.myAddress, f.myContact),
+    theirs: party(f.company, f.name, f.biz, join(f.address, f.addressMore), f.contact),
+    mine: party(f.myCompany, f.myName, f.myBiz, join(f.myAddress, f.myAddressMore), f.myContact),
     summary: [
       ["용역 명칭", orBlank(f.project)],
       ["계약 금액", amount],
       ["대금 지불 방법", `제${numbers.get("pay")}조에 따름`],
       ["계약 기간", `계약 체결일부터 최종 검수 완료일까지. 작업 기간은 ${date(f.start)}부터 ${date(f.end)}까지${seed.days > 0 ? `(견적 기준 작업 ${seed.days}일)` : ""}`],
-      ["입금 계좌", orBlank(f.account)],
+      ["입금 계좌", f.accountNo.trim() ? `${join(f.bank, f.accountNo)} (예금주 ${orBlank(f.holder || f.myName)})` : BLANK],
       ["세금계산서", "수급인은 보수를 받을 때마다 도급인 앞으로 세금계산서를 발행한다."],
     ],
     payments,

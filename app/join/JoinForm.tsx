@@ -4,20 +4,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { JOIN_FIELDS, JOIN_KEYS, SLUG_TAKEN, checkJoin, type JoinErrors, type JoinField, type JoinValues } from "@/lib/join";
 import { BETA_QUOTES, CAREERS, isSlug, manToWon } from "@/lib/studio";
-import EmailField from "../EmailField";
 import PrivacyLink from "../PrivacyLink";
 import RateField from "../RateField";
 import { checkSlug, join } from "./actions";
 import Field, { INPUT } from "./Field";
 import JoinDialog from "./JoinDialog";
-import PasswordFields from "./PasswordFields";
 
 const EMPTY = Object.fromEntries(JOIN_KEYS.map((k) => [k, ""])) as JoinValues;
 const MAIN = "min-h-12 flex-1 rounded-full bg-accent-dark px-5 font-semibold text-white hover:bg-accent disabled:opacity-60";
 const SUB = "min-h-12 flex-1 rounded-full border border-line px-5 font-semibold hover:bg-tint disabled:opacity-60";
 const won = (v: string) => `${manToWon(v).toLocaleString("ko-KR")}원`;
 
-export default function JoinForm() {
+export default function JoinForm({ email }: { email: string }) {
   const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [v, setV] = useState(EMPTY);
@@ -101,20 +99,6 @@ export default function JoinForm() {
         }}
         className="space-y-10"
       >
-        <Group title="계정">
-          <div data-field="email" onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && leave("email")()}>
-            <EmailField name="email" label="이메일" username error={show("email")} onValue={set("email")} note="로그인할 때 쓰고, 고객이 문의할 이메일로도 보여요. 문의 이메일은 가입 후 바꿀 수 있어요." />
-          </div>
-          <PasswordFields
-            first={v.password}
-            again={v.password_again}
-            errors={{ first: show("password"), again: show("password_again") }}
-            onFirst={set("password")}
-            onAgain={set("password_again")}
-            onLeave={(k) => leave(k)()}
-          />
-        </Group>
-
         <Group title="내 스튜디오">
           <Field name="studio_name" label="스튜디오 이름" note="고객이 보는 견적 화면과 견적서에 나와요." error={show("studio_name")} onLeave={leave("studio_name")}>
             {(a) => <input {...a} name="studio_name" maxLength={60} autoComplete="organization" value={v.studio_name} onChange={(e) => set("studio_name")(e.target.value)} className={INPUT} />}
@@ -226,9 +210,9 @@ export default function JoinForm() {
           }
         >
           <div className="rounded-2xl bg-tint px-4 py-3">
-            <p className="text-sm text-soft">로그인할 이메일</p>
-            <p className="text-lg font-bold break-all">{v.email}</p>
-            <p className="mt-1 text-sm">로그인할 때 이 주소를 그대로 써요. 확인 메일을 따로 보내지 않으니 한 글자씩 봐 주세요.</p>
+            <p className="text-sm text-soft">로그인할 Google 계정</p>
+            <p className="font-bold break-all">{email}</p>
+            <p className="mt-1 text-sm">고객이 문의할 이메일로도 보여요. 가입한 뒤 설정에서 바꿀 수 있어요.</p>
           </div>
           <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-5 gap-y-2">
             {[

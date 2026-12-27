@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  BANKS,
   BLANK,
   BOND_FROM,
   CONTRACT_NOTICE,
@@ -12,11 +13,15 @@ import {
   MY_FIELDS,
   OPTIONS,
   baseOf,
+  bizError,
   buildContract,
+  formatBiz,
+  formatTotal,
   readEdits,
   resolveOptions,
   seedChoices,
   seedFields,
+  splitAccount,
   toWon,
   type Article,
   type Choices,
@@ -27,10 +32,12 @@ import {
   type FieldId,
   type Fields,
 } from "@/lib/contract";
+import InAppNotice, { useInApp } from "../../../InAppNotice";
 import Switch from "../Switch";
+import AddressSearch from "./AddressSearch";
 import ArticleEditor from "./ArticleEditor";
 
-const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-background px-4 text-base outline-none focus:border-accent";
+const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-background px-4 text-base outline-none focus:border-accent aria-invalid:border-2 aria-invalid:border-danger";
 
 /** 사업자등록번호와 계좌가 들어 있어서 서버로 보내지 않고, 이 브라우저에만 저장해요 */
 const ME_KEY = "flow-contract-me";
@@ -61,19 +68,28 @@ const pickChoices = (from: unknown): Partial<Choices> => {
   return Object.fromEntries(OPTIONS.flatMap(({ id }) => (typeof o[id] === "boolean" ? [[id, o[id]]] : [])));
 };
 
-/** 꼭 있어야 하는 칸. 비어 있으면 알려줘요 */
+/** 꼭 있어야 하는 칸. 화면에 나오는 순서대로 알려줘요 */
 const NEEDED: [FieldId, string][] = [
-  ["myBiz", "내 사업자등록번호"],
-  ["myAddress", "내 주소"],
-  ["account", "입금 계좌"],
-  ["name", "고객 대표자명"],
-  ["biz", "고객 사업자등록번호"],
-  ["address", "고객 주소"],
   ["total", "계약 금액"],
   ["start", "착수일"],
   ["end", "납품일"],
   ["scope", "납품할 것"],
+  ["name", "고객 대표자명"],
+  ["biz", "고객 사업자번호"],
+  ["address", "고객 주소"],
+  ["myBiz", "내 사업자번호"],
+  ["myAddress", "내 주소"],
+  ["bank", "은행"],
+  ["accountNo", "계좌번호"],
 ];
+const isMissing = (f: Fields, k: FieldId) => (k === "total" ? !toWon(f.total) : !f[k].trim() || ((k === "biz" || k === "myBiz") && Boolean(bizError(f[k]))));
+
+/** 그 칸으로 데려가서 바로 적을 수 있게 해요 */
+const goTo = (id: FieldId) => {
+  const el = document.getElementById(`field-${id}`);
+  el?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  el?.focus({ preventScroll: true });
+};
 
 const noop = () => () => {};
 
@@ -86,6 +102,7 @@ export default function ContractEditor({ seed }: { seed: ContractSeed }) {
 function Editor({ seed }: { seed: ContractSeed }) {
   const [fields, setFields] = useState<Fields>(() => ({
     ...seedFields(seed),
+    ...splitAccount(read(ME_KEY).account),
     ...pickFields(read(ME_KEY), MY_FIELDS),
     ...pickFields(read(quoteKey(seed.quoteId)).fields, FIELDS),
   }));
@@ -140,11 +157,14 @@ function Editor({ seed }: { seed: ContractSeed }) {
   const options = resolveOptions(choices, fields);
   const contract = buildContract(fields, options, seed, edits);
   const stale = contract.articles.filter((a) => a.stale);
-  const missing = NEEDED.filter(([k]) => (k === "total" ? !toWon(fields.total) : !fields[k].trim())).map(([, label]) => label);
+  const missing = NEEDED.filter(([k]) => isMissing(fields, k));
+  const empty = (id: FieldId) => missing.some(([k]) => k === id);
   const datesWrong = fields.start && fields.end && fields.end < fields.start;
-  const input = (id: FieldId, label: string, more?: Omit<React.ComponentProps<"input">, "id" | "value" | "onChange"> & { note?: string }) => (
-    <Field label={label} value={fields[id]} onChange={set(id)} {...more} />
+  const input = (id: FieldId, label: string, more?: Omit<React.ComponentProps<"input">, "id" | "value" | "onChange"> & { note?: string; format?: (v: string) => string }) => (
+    <Field id={id} label={label} missing={empty(id)} value={fields[id]} onChange={set(id)} {...more} />
   );
+  const biz = (id: "biz" | "myBiz") => input(id, "사업자등록번호", { inputMode: "numeric", format: formatBiz, placeholder: "숫자 10자리", note: bizError(fields[id]) || "숫자만 적으면 -는 저절로 들어가요." });
+  const address = (id: "address" | "myAddress", more: "addressMore" | "myAddressMore") => <AddressField id={id} missing={empty(id)} value={fields[id]} onChange={set(id)} more={fields[more]} moreId={more} onMore={set(more)} />;
 
   return (
     <>
@@ -154,14 +174,15 @@ function Editor({ seed }: { seed: ContractSeed }) {
         </Link>
         <h1 className="mt-2 text-3xl font-bold">계약서 쓰기</h1>
         <p className="mt-2 max-w-2xl leading-relaxed text-soft">
-          견적 내용을 옮겨 뒀어요. 빈칸을 채우고 필요한 조항을 켠 다음, 문장도 내 작업에 맞게 고쳐서 PDF로 저장하세요. 적은 내용은 서버로 보내지 않고 이 브라우저에만 저장해요.
+          견적 내용을 옮겨 뒀어요. 빈칸을 채우고 필요한 조항을 켠 다음, 화면 아래의 ‘PDF 저장’을 누르세요. 적은 내용은 서버로 보내지 않고 이 브라우저에만 저장해요.
         </p>
         <p className="mt-4 max-w-2xl rounded-2xl bg-tint px-5 py-4 leading-relaxed">
           <b>Beta라서 무료로 제공해요.</b> {CONTRACT_NOTICE}
         </p>
+        <InAppNotice todo="PDF 저장이" className="mt-4 max-w-2xl" />
       </div>
 
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:mt-0 print:block">
+      <div className="mt-8 grid items-start gap-6 pb-44 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:mt-0 print:block print:pb-0">
         <div className="no-print space-y-4">
           <Card title="조항 켜고 끄기" note="바꾸면 계약서와 조 번호가 바로 바뀌어요.">
             <ul className="divide-y divide-line">
@@ -194,7 +215,7 @@ function Editor({ seed }: { seed: ContractSeed }) {
           <Card title="계약 내용">
             {input("project", "용역 명칭", { maxLength: 100 })}
             <div className="grid gap-5 sm:grid-cols-2">
-              {input("total", "계약 금액 (원, 부가세 포함)", { inputMode: "numeric" })}
+              {input("total", "계약 금액 (원, 부가세 포함)", { inputMode: "numeric", format: formatTotal })}
               {input("upfront", "선금 (%)", { type: "number", min: 0, max: 100 })}
               {input("start", "착수일", { type: "date" })}
               {input("end", "납품일", { type: "date", note: seed.days ? `견적의 작업 기간은 ${seed.days}일이에요. 쉬는 날과 확인받는 시간을 더해 주세요.` : undefined })}
@@ -208,7 +229,8 @@ function Editor({ seed }: { seed: ContractSeed }) {
             )}
             <label className="block">
               <span className="font-semibold">납품할 것</span>
-              <textarea rows={5} maxLength={3000} value={fields.scope} onChange={(e) => set("scope")(e.target.value)} className={`${INPUT} py-3`} />
+              {empty("scope") && <Empty />}
+              <textarea id="field-scope" aria-invalid={empty("scope")} rows={5} maxLength={3000} value={fields.scope} onChange={(e) => set("scope")(e.target.value)} className={`${INPUT} py-3`} />
               <span className="mt-1.5 block text-sm text-soft">한 줄에 하나씩, 개수와 파일 형식까지 적으면 나중에 다툴 일이 줄어요.</span>
             </label>
           </Card>
@@ -216,42 +238,32 @@ function Editor({ seed }: { seed: ContractSeed }) {
           <Card title="고객 (도급인)">
             {input("company", "회사명", { maxLength: 100 })}
             {input("name", "대표자명", { maxLength: 50 })}
-            {input("biz", "사업자등록번호", { maxLength: 20, placeholder: "000-00-00000" })}
-            {input("address", "주소", { maxLength: 200 })}
+            {biz("biz")}
+            {address("address", "addressMore")}
             {input("contact", "연락처", { maxLength: 200 })}
           </Card>
 
           <Card title="나 (수급인)" note="한 번 적으면 다음 계약서에도 채워져요.">
             {input("myCompany", "회사명", { maxLength: 100 })}
             {input("myName", "대표자명", { maxLength: 50, note: "사업자등록증에 적힌 이름으로 적어 주세요." })}
-            {input("myBiz", "사업자등록번호", { maxLength: 20, placeholder: "000-00-00000" })}
-            {input("myAddress", "주소", { maxLength: 200 })}
+            {biz("myBiz")}
+            {address("myAddress", "myAddressMore")}
             {input("myContact", "연락처", { maxLength: 200 })}
-            {input("account", "입금 계좌", { maxLength: 100, placeholder: "은행, 계좌번호, 예금주" })}
+            <BankField value={fields.bank} missing={empty("bank")} onChange={set("bank")} />
+            {input("accountNo", "계좌번호", { inputMode: "numeric", maxLength: 30, placeholder: "숫자만", format: (v) => v.replace(/[^\d-]/g, "") })}
+            {input("holder", "예금주", { maxLength: 50, placeholder: fields.myName, note: "비워 두면 대표자명을 써요." })}
           </Card>
         </div>
 
         <div className="space-y-4 lg:sticky lg:top-20 print:static">
           <div className="no-print rounded-2xl border border-line bg-raised p-5">
-            {missing.length > 0 ? (
-              <p className="leading-relaxed">
-                <b>아직 비어 있어요</b>
-                <span className="block text-sm text-soft">{missing.join(", ")}</span>
-              </p>
-            ) : (
-              <p className="font-bold">빈칸을 모두 채웠어요.</p>
-            )}
-            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-              <button type="button" onClick={() => window.print()} className="min-h-12 rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent">
-                인쇄·PDF로 저장
-              </button>
-              <button type="button" onClick={clear} className="min-h-11 text-sm text-soft underline underline-offset-4 hover:text-foreground">
-                적은 내용 지우기
-              </button>
-            </div>
-            <p className="mt-3 text-sm leading-relaxed text-soft">
+            <h2 className="text-xl font-bold">계약서 미리보기</h2>
+            <p className="mt-1 text-sm leading-relaxed text-soft">
               아래 계약서에서 조항마다 &lsquo;고치기&rsquo;를 누르면 문장을 바꾸거나 더하고 뺄 수 있어요.
             </p>
+            <button type="button" onClick={clear} className="mt-1 min-h-11 text-sm text-soft underline underline-offset-4 hover:text-foreground">
+              적은 내용 지우기
+            </button>
             {contract.removed.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-soft">뺀 조항</span>
@@ -273,12 +285,180 @@ function Editor({ seed }: { seed: ContractSeed }) {
               </p>
             )}
           </div>
-          <div tabIndex={0} aria-label="계약서 미리보기" className="overflow-y-auto rounded-2xl border border-line lg:max-h-[max(24rem,calc(100svh-22rem))] print:max-h-none print:overflow-visible print:rounded-none print:border-0">
+          <div tabIndex={0} aria-label="계약서 미리보기" className="overflow-y-auto rounded-2xl border border-line lg:max-h-[max(20rem,calc(100svh-26rem))] print:max-h-none print:overflow-visible print:rounded-none print:border-0">
             <Sheet c={contract} onEdit={setEdit} />
           </div>
         </div>
       </div>
+      <SaveBar contract={contract} missing={missing} name={fields.company} />
     </>
+  );
+}
+
+/** 화면 맨 아래에 늘 붙어 있는 줄. 빈칸을 누르면 그 칸으로 가고, 어디서든 PDF로 저장해요 */
+function SaveBar({ contract, missing, name }: { contract: Contract; missing: [FieldId, string][]; name: string }) {
+  const [state, setState] = useState<"idle" | "busy" | "failed">("idle");
+  const [saved, setSaved] = useState<{ url: string; file: File } | null>(null);
+  const [odd, setOdd] = useState(false);
+  const link = useRef<HTMLAnchorElement>(null);
+  const inApp = useInApp();
+  const canShare = saved !== null && typeof navigator.canShare === "function" && navigator.canShare({ files: [saved.file] });
+
+  // 새로 만들거나 화면을 나가면 앞서 만든 파일은 비워요
+  useEffect(() => {
+    if (!saved) return;
+    link.current?.click();
+    return () => URL.revokeObjectURL(saved.url);
+  }, [saved]);
+
+  const save = async () => {
+    setState("busy");
+    try {
+      const { contractPdf, hasOddLetter } = await import("@/lib/contract-pdf");
+      const blob = await contractPdf(contract);
+      const file = new File([blob], `계약서_${name.replace(/[\\/:*?"<>|\s]+/g, "_") || "디자인용역"}.pdf`, { type: "application/pdf" });
+      setSaved({ url: URL.createObjectURL(blob), file });
+      setOdd(hasOddLetter(contract));
+      setState("idle");
+    } catch (e) {
+      console.error("[contract] PDF", e);
+      setState("failed");
+    }
+  };
+
+  return (
+    <div role="region" aria-label="계약서 저장" className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]">
+      <div className="mx-auto max-w-6xl space-y-2 px-4 py-3">
+        {missing.length > 0 && (
+          <div className="flex items-center gap-2">
+            <b className="shrink-0 text-sm text-danger">빈칸 {missing.length}곳</b>
+            <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
+              {missing.map(([id, label]) => (
+                <button key={id} type="button" onClick={() => goTo(id)} className="min-h-11 shrink-0 rounded-full border border-danger px-4 text-sm font-semibold text-danger hover:bg-danger/10">
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={save} disabled={state === "busy"} className="min-h-12 flex-1 rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent disabled:opacity-60 sm:flex-none">
+            {state === "busy" ? "PDF 만드는 중…" : missing.length ? "빈칸 두고 PDF 저장" : "PDF 저장"}
+          </button>
+          {canShare && (
+            <button type="button" onClick={() => navigator.share({ files: [saved.file] }).catch(() => {})} className="min-h-12 shrink-0 rounded-full border border-line px-5 font-semibold hover:bg-tint">
+              보내기
+            </button>
+          )}
+          <button type="button" onClick={() => window.print()} className="hidden min-h-12 rounded-full border border-line px-5 font-semibold hover:bg-tint lg:block">
+            인쇄
+          </button>
+        </div>
+        <p role="status" className={`text-sm ${state === "failed" ? "text-danger" : "text-soft"} empty:hidden`}>
+          {state === "failed" ? (
+            "PDF를 만들지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요."
+          ) : saved && state === "idle" ? (
+            <>
+              {inApp ? `${inApp} 안에서는 저장이 막힐 수 있어요. 화면 위의 안내대로 다른 브라우저에서 열어 주세요. ` : "PDF를 내려받았어요. 보이지 않으면 "}
+              <a ref={link} href={saved.url} download={saved.file.name} className="inline-block py-1 font-semibold text-foreground underline underline-offset-4">
+                다시 받기
+              </a>
+              {odd && <span className="block text-danger">한자나 이모지는 PDF에서 네모로 나와요. 한글로 바꾸거나 컴퓨터에서 인쇄해 주세요.</span>}
+            </>
+          ) : null}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+const Empty = () => <span className="ml-2 text-sm font-semibold text-danger">미입력</span>;
+
+/** 주소는 찾아서 고르고, 동·호수만 직접 적어요 */
+function AddressField({ id, value, missing, onChange, moreId, more, onMore }: { id: FieldId; value: string; missing: boolean; onChange: (v: string) => void; moreId: FieldId; more: string; onMore: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  /** 주소 찾기를 열지 못하면 직접 적어요 */
+  const [typed, setTyped] = useState(false);
+  const search = () => setOpen(true);
+  return (
+    <div role="group" aria-label="주소">
+      <label htmlFor={`field-${id}`} className="font-semibold">
+        주소
+      </label>
+      {missing && <Empty />}
+      <div className="flex gap-2">
+        <input
+          id={`field-${id}`}
+          value={value}
+          readOnly={!typed}
+          maxLength={200}
+          autoComplete="off"
+          aria-invalid={missing}
+          placeholder={typed ? "주소를 적어 주세요" : "눌러서 주소 찾기"}
+          onClick={typed ? undefined : search}
+          onKeyDown={(e) => {
+            if (typed || e.key !== "Enter") return;
+            e.preventDefault();
+            search();
+          }}
+          onChange={(e) => onChange(e.target.value)}
+          className={`${INPUT} min-w-0 flex-1 text-ellipsis ${typed ? "" : "cursor-pointer"}`}
+        />
+        <button type="button" onClick={search} className="mt-1.5 min-h-12 shrink-0 rounded-xl border border-line px-4 font-semibold hover:bg-tint">
+          찾기
+        </button>
+      </div>
+      {typed && <p className="mt-1.5 text-sm text-soft">주소 찾기를 열지 못했어요. 직접 적어 주세요.</p>}
+      <input id={`field-${moreId}`} aria-label="상세 주소" value={more} maxLength={100} autoComplete="off" placeholder="상세 주소 (동, 호수)" onChange={(e) => onMore(e.target.value)} className={INPUT} />
+      {open && (
+        <AddressSearch
+          onClose={() => setOpen(false)}
+          onPick={(v) => {
+            onChange(v);
+            setTyped(false);
+            setOpen(false);
+            // 창이 닫힌 다음에 상세 주소로 가요
+            setTimeout(() => document.getElementById(`field-${moreId}`)?.focus());
+          }}
+          onFail={() => {
+            setOpen(false);
+            setTyped(true);
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const OTHER_BANK = "직접 입력";
+function BankField({ value, missing, onChange }: { value: string; missing: boolean; onChange: (v: string) => void }) {
+  const [custom, setCustom] = useState(value !== "" && !BANKS.includes(value));
+  return (
+    <div role="group" aria-label="은행">
+      <label htmlFor="field-bank" className="font-semibold">
+        은행
+      </label>
+      {missing && <Empty />}
+      <select
+        id="field-bank"
+        aria-invalid={missing}
+        value={custom ? OTHER_BANK : value}
+        onChange={(e) => {
+          const other = e.target.value === OTHER_BANK;
+          setCustom(other);
+          onChange(other ? "" : e.target.value);
+        }}
+        className={INPUT}
+      >
+        <option value="" disabled>
+          골라 주세요
+        </option>
+        {[...BANKS, OTHER_BANK].map((b) => (
+          <option key={b}>{b}</option>
+        ))}
+      </select>
+      {custom && <input aria-label="은행 이름" value={value} maxLength={30} autoComplete="off" placeholder="은행 이름" onChange={(e) => onChange(e.target.value)} className={INPUT} />}
+    </div>
   );
 }
 
@@ -294,12 +474,26 @@ function Card({ title, note, children }: { title: string; note?: string; childre
   );
 }
 
-function Field({ label, note, value, onChange, ...input }: { label: string; note?: string; value: string; onChange: (v: string) => void } & Omit<React.ComponentProps<"input">, "value" | "onChange">) {
+function Field({ id, label, note, missing, value, onChange, format, ...input }: { id: FieldId; label: string; note?: string; missing: boolean; value: string; onChange: (v: string) => void; format?: (v: string) => string } & Omit<React.ComponentProps<"input">, "id" | "value" | "onChange">) {
   return (
     <label className="block">
       <span className="font-semibold">{label}</span>
-      <input autoComplete="off" {...input} value={value} onChange={(e) => onChange(e.target.value)} className={INPUT} />
-      {note && <span className="mt-1.5 block text-sm text-soft">{note}</span>}
+      {missing && (value.trim() ? <span className="ml-2 text-sm font-semibold text-danger">확인 필요</span> : <Empty />)}
+      <input
+        autoComplete="off"
+        {...input}
+        id={`field-${id}`}
+        aria-invalid={missing}
+        value={value}
+        onChange={(e) => {
+          // 가운데를 고칠 때 커서가 튀지 않게, 끝에 이어 적을 때만 모양을 맞춰요
+          const typing = document.activeElement === e.target && e.target.type === "text" && e.target.selectionStart !== e.target.value.length;
+          onChange(format && !typing ? format(e.target.value) : e.target.value);
+        }}
+        onBlur={() => format && format(value) !== value && onChange(format(value))}
+        className={INPUT}
+      />
+      {note && <span className={`mt-1.5 block text-sm ${missing && value.trim() ? "text-danger" : "text-soft"}`}>{note}</span>}
     </label>
   );
 }
@@ -471,7 +665,7 @@ function Table({ title, rows }: { title?: string; rows: [string, string][] }) {
             <th scope="row" className="w-24 border border-[#bbb] bg-[#f4f4f4] px-2 py-1.5 align-top font-medium">
               {k}
             </th>
-            <td className="border border-[#bbb] px-2 py-1.5 break-words">{v}</td>
+            <td className={`border border-[#bbb] px-2 py-1.5 break-words ${v.includes("\u00a0") ? "bg-[#fdecec] text-[#c62828] print:bg-transparent print:text-inherit" : ""}`}>{v}</td>
           </tr>
         ))}
       </tbody>

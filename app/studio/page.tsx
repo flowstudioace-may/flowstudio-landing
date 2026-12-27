@@ -60,6 +60,9 @@ async function Dashboard({ searchParams }: { searchParams: SearchParams }) {
   ]);
   for (const { error } of [studio, quotes, classes, days]) if (error) console.error("[studio]", error.message);
 
+  // Google로 처음 로그인했으면 스튜디오 정보부터 적어요
+  if (!studio.error && !studio.data) redirect("/join");
+
   // 내 스튜디오에 있는 탭만 열어요
   const mine = studio.data as Settings | null;
   const isFlow = mine?.slug === FLOW_SLUG;
