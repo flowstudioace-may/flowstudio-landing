@@ -662,7 +662,7 @@ function Table({ title, rows }: { title?: string; rows: [string, string][] }) {
       <tbody>
         {rows.map(([k, v]) => (
           <tr key={k}>
-            <th scope="row" className="w-24 border border-[#bbb] bg-[#f4f4f4] px-2 py-1.5 align-top font-medium">
+            <th scope="row" className="w-28 border border-[#bbb] bg-[#f4f4f4] px-2 py-1.5 align-top font-medium">
               {k}
             </th>
             <td className={`border border-[#bbb] px-2 py-1.5 break-words ${v.includes("\u00a0") ? "bg-[#fdecec] text-[#c62828] print:bg-transparent print:text-inherit" : ""}`}>{v}</td>
