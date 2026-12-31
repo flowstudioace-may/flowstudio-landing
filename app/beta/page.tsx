@@ -206,11 +206,12 @@ export default function BetaPage() {
           <section id="tester" data-cta className={`scroll-mt-14 ${BAND}`}>
             <Head dark tag="beta tester" title={`베타테스터 ${TESTER.people}명을 찾아요`} lead="실제 일에 써보고 불편한 점을 알려 주세요. 같이 고쳐 가요." />
             <div className="mx-auto max-w-6xl">
-              <ul className="grid gap-4 md:grid-cols-3">
+              {/* 뒤에 은은한 빛이 있어야 유리처럼 비쳐 보여요 */}
+              <ul className="relative isolate grid gap-4 before:absolute before:-inset-x-4 before:inset-y-0 before:-z-10 before:bg-[radial-gradient(45%_70%_at_22%_40%,rgba(107,149,255,0.55),transparent),radial-gradient(40%_70%_at_78%_65%,rgba(150,120,255,0.45),transparent)] before:blur-2xl md:grid-cols-3">
                 {TESTER_GIFTS.map((g) => (
-                  <li key={g.title} className="rounded-3xl bg-[#1d4ed8] p-7 sm:p-8">
+                  <li key={g.title} className="rounded-3xl border border-white/35 bg-[linear-gradient(145deg,rgba(255,255,255,0.3),rgba(255,255,255,0.12)_55%,rgba(255,255,255,0.2))] p-7 shadow-[inset_0_1px_0_rgba(255,255,255,0.55),0_20px_50px_rgba(0,0,0,0.35)] backdrop-blur-xl sm:p-8">
                     <h3 className="text-xl font-bold sm:text-2xl">{g.title}</h3>
-                    <p className="mt-3 leading-relaxed text-white/90">{g.body}</p>
+                    <p className="mt-3 leading-relaxed text-white">{g.body}</p>
                   </li>
                 ))}
               </ul>
