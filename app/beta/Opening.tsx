@@ -33,7 +33,7 @@ function Logo({ className }: { className: string }) {
  * 첫 화면. 열리면 로고가 선으로 그려지고(globals.css의 .draw-logo), 스크롤하면 로고가 작아지며 메뉴 안으로 들어가고 카피가 떠올라요 (ScrollMotion.tsx).
  * 기기에서 "동작 줄이기"를 켜면 로고와 카피가 처음부터 다 보여요.
  */
-export default function Opening({ cta }: { cta: ReactNode }) {
+export default function Opening({ cta, note }: { cta: ReactNode; note?: ReactNode }) {
   return (
     <>
       {/* 메뉴 위까지 올라가야 해서 구역 밖에 두고 화면에 붙여요. 높이는 휴대폰 주소창이 접혀도 그대로인 svh로 재요 */}
@@ -68,6 +68,7 @@ export default function Opening({ cta }: { cta: ReactNode }) {
             {/* 키보드로 먼저 닿으면 아직 스크롤하지 않았어도 보여요 */}
             <div data-open-copy data-cta className={`has-focus-visible:opacity-100! ${HIDE}`}>
               {cta}
+              {note && <div className="mt-4">{note}</div>}
             </div>
           </div>
 

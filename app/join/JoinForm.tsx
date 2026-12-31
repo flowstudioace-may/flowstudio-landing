@@ -184,7 +184,7 @@ export default function JoinForm({ google }: { google?: string }) {
           </Check>
           <div className="space-y-5 border-t border-line pt-5">
             <Check name="agree" checked={Boolean(v.agree)} error={show("agree")} onChange={set("agree")}>
-              <b>(필수)</b> 지금은 무료 Beta이고, 한 계정에 견적을 {BETA_QUOTES}건까지 받을 수 있어요. 기능이 바뀌거나 멈출 수 있고, 나중에 유료로 바뀔 수 있어요. 유료로 바뀌기 전에 미리 알리고, 동의 없이 결제하지 않아요.
+              <b>(필수)</b> 지금은 무료 Beta이고, 한 계정에 견적을 {BETA_QUOTES}건까지 받을 수 있어요. 기능이 바뀌거나 멈출 수 있고, 나중에 유료로 바뀔 수 있어요. 유료로 바뀌기 전에 미리 알리고, 동의 없이 결제하지 않아요. 베타테스터로 뽑히면 견적 개수 제한이 없고 평생 무료예요.
             </Check>
             <Check name="privacy" checked={Boolean(v.privacy)} error={show("privacy")} onChange={set("privacy")}>
               <b>(필수)</b> 내 고객이 적은 이름, 연락처, 의뢰 내용을 FLOW STUDIO가 나를 대신해 보관하고 처리하는 데 동의해요. 고객 정보는 견적과 작업 안내에만 쓸게요.

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BETA_QUOTES } from "@/lib/studio";
+import { TESTER, TESTER_GIFTS, TESTER_TASKS } from "@/lib/tester";
 import BrandDemo from "./BrandDemo";
 import { CONTRACT_NOTICE } from "@/lib/contract";
 import ContractDemo from "./ContractDemo";
@@ -45,20 +46,24 @@ const FAQ = [
   { q: "고객에게 FAIRQUOTE가 보이나요?", a: "이름과 로고, 색은 내 것으로 나와요. 화면 맨 아래에만 FLOW STUDIO가 만든 견적 도구라고 적혀요." },
   { q: "고객이 결제도 할 수 있나요?", a: "예상 견적까지만 보여줘요. 결제는 고객과 직접 진행해 주세요." },
   { q: "계약서는 그대로 써도 되나요?", a: `${CONTRACT_NOTICE} 문장은 조항마다 직접 고치거나 더하고 뺄 수 있어요.` },
-  { q: "견적은 몇 건까지 받을 수 있나요?", a: `Beta에서는 한 계정에 ${BETA_QUOTES}건까지예요. 직접 시험해 본 견적도 세요. 다 쓴 뒤에도 받은 견적은 계속 볼 수 있어요.` },
-  { q: "돈을 내야 하나요?", a: "Beta 동안은 무료예요. 나중에 유료로 바뀔 수 있지만, 미리 알리고 동의 없이 결제하지 않아요." },
+  { q: "견적은 몇 건까지 받을 수 있나요?", a: `Beta에서는 한 계정에 ${BETA_QUOTES}건까지예요. 직접 시험해 본 견적도 세요. 다 쓴 뒤에도 받은 견적은 계속 볼 수 있어요. 베타테스터로 뽑힌 분은 개수 제한이 없어요.` },
+  { q: "돈을 내야 하나요?", a: "Beta 동안은 무료예요. 나중에 유료로 바뀔 수 있지만, 미리 알리고 동의 없이 결제하지 않아요. 베타테스터로 뽑힌 분은 유료로 바뀐 뒤에도 평생 무료예요." },
 ];
 
 const BAND = "px-5 py-[clamp(5.5rem,10vw,10rem)] sm:px-[5vw]";
 const LIGHT = "paper bg-background";
 
-/** 이 페이지의 행동은 하나예요: 가입 */
+const Arrow = ({ className = "" }) => (
+  <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-[1.15em] ${className}`}>
+    <path d="M3.5 10h13M11.5 5l5 5-5 5" />
+  </svg>
+);
+
+/** 이 페이지의 큰 버튼은 가입이에요. 베타테스터 신청은 모집 구역에만 있어요 */
 const Cta = ({ vivid = false }) => (
   <Link href="/join" className={`shiny-cta ${vivid ? "is-vivid" : ""}`}>
     무료로 써보기
-    <svg aria-hidden viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className={`size-[1.15em] ${vivid ? "" : "text-[#6b95ff]"}`}>
-      <path d="M3.5 10h13M11.500 5l5 5-5 5" />
-    </svg>
+    <Arrow className={vivid ? "" : "text-[#6b95ff]"} />
   </Link>
 );
 
@@ -70,7 +75,7 @@ function Head({ tag, title, lead, dark }: { tag: string; title: ReactNode; lead?
       <h2 data-rise className="text-[clamp(1.75rem,3.6vw,3.125rem)] leading-[1.3] font-bold tracking-[-0.03em] text-balance">
         {title}
       </h2>
-      {lead && <p className="max-w-2xl leading-relaxed text-soft sm:text-lg sm:leading-relaxed">{lead}</p>}
+      {lead && <p className="max-w-2xl leading-relaxed text-balance text-soft sm:text-lg sm:leading-relaxed">{lead}</p>}
     </div>
   );
 }
@@ -80,7 +85,16 @@ export default function BetaPage() {
   return (
     <main className="dark-page flex flex-1 flex-col">
       <ScrollMotion>
-        <Opening cta={<Cta />} />
+        <Opening
+          cta={<Cta />}
+          note={
+            TESTER.open && (
+              <a href="#tester" className="inline-flex min-h-11 items-center gap-2 font-semibold text-white/85 underline underline-offset-4 hover:text-white">
+                베타테스터 {TESTER.people}명 모집 중
+              </a>
+            )
+          }
+        />
 
         {/* 어두운 화면과 밝은 화면 사이를 지나가는 파도 띠 */}
         <div aria-hidden className="-my-px overflow-hidden bg-[linear-gradient(#07080b_50%,#fff_50%)]">
@@ -186,6 +200,41 @@ export default function BetaPage() {
             </tbody>
           </table>
         </section>
+
+        {/* data-cta: 이 구역에서는 따라다니는 가입 버튼이 숨어서 신청 버튼과 헷갈리지 않아요 */}
+        {TESTER.open && (
+          <section id="tester" data-cta className={`scroll-mt-14 ${BAND}`}>
+            <Head dark tag="beta tester" title={`베타테스터 ${TESTER.people}명을 찾아요`} lead="실제 일에 써보고 불편한 점을 알려 주세요. 같이 고쳐 가요." />
+            <div className="mx-auto max-w-6xl">
+              <ul className="grid gap-4 md:grid-cols-3">
+                {TESTER_GIFTS.map((g) => (
+                  <li key={g.title} className="rounded-3xl bg-[#1d4ed8] p-7 sm:p-8">
+                    <h3 className="text-xl font-bold sm:text-2xl">{g.title}</h3>
+                    <p className="mt-3 leading-relaxed text-white/90">{g.body}</p>
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-4 rounded-3xl border border-white/12 bg-white/[0.04] p-7 sm:p-10">
+                <h3 className="text-xl font-bold sm:text-2xl">함께해 주실 일</h3>
+                <dl className="mt-6 divide-y divide-white/12 border-t border-white/12">
+                  {TESTER_TASKS.map(([k, v]) => (
+                    <div key={k} className="gap-6 py-4 leading-relaxed sm:grid sm:grid-cols-[7rem_1fr] sm:text-lg">
+                      <dt className="font-semibold text-[#6b95ff]">{k}</dt>
+                      <dd>{v}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+              <div className="mt-10 text-center">
+                <a href={TESTER.applyUrl} target="_blank" rel="noreferrer" className="shiny-cta is-vivid">
+                  베타테스터 신청하기
+                  <Arrow />
+                </a>
+                <p className="mt-5 text-soft">신청서는 새 창에서 열려요. 3분쯤 걸려요.</p>
+              </div>
+            </div>
+          </section>
+        )}
 
         <section className={`paper bg-white ${BAND}`}>
           <Head tag="faq" title="궁금한 점" />

@@ -5,9 +5,10 @@ import type { ReactNode } from "react";
 // 개인정보를 받는 곳이나 보내는 곳이 바뀌면 이 글도 같이 고쳐요
 
 // [가정] 운영자가 정하는 값
-const EFFECTIVE_DATE = "2026년 12월 27일";
+const EFFECTIVE_DATE = "2026년 12월 31일";
 const KEEP_QUOTE = "견적을 받은 날부터 1년";
 const KEEP_CLASS = "신청한 날부터 1년";
+const KEEP_TESTER = "뽑히지 않은 분은 선정이 끝난 날부터 30일, 뽑힌 분은 베타테스트가 끝난 날부터 1년";
 
 
 const COLLECT = [
@@ -33,6 +34,13 @@ const COLLECT = [
     keep: "탈퇴를 요청할 때까지",
   },
   {
+    where: "베타테스터 신청",
+    items: "이름, 이메일, 하는 작업과 경력, 견적을 보내는 횟수와 방법, 불편한 점과 원하는 기능, 인터뷰 참여 여부",
+    why: "베타테스터를 뽑아 연락하고, 계정에 권한을 열고, 서비스를 고치려고요.",
+    basis: "신청할 때 받은 동의 (같은 법 제15조 제1항 제1호)",
+    keep: KEEP_TESTER,
+  },
+  {
     where: "사이트 접속",
     items: "IP 주소",
     why: "AI 기능을 한꺼번에 너무 많이 쓰는 것을 막으려고요.",
@@ -45,6 +53,7 @@ const PROCESSORS = [
   { name: "Supabase Pte. Ltd.", work: "견적 내용, 레퍼런스 사진, PDF, 클래스 신청 내용, 디자이너 계정과 설정 저장 (서울에 있는 서버)" },
   { name: "Vercel Inc.", work: "사이트 운영과 요청 처리" },
   { name: "OpenAI OpCo, LLC", work: "붙여넣은 의뢰서 분석" },
+  { name: "Tally BV", work: "베타테스터 신청 양식 운영과 신청 내용 저장 (유럽에 있는 서버)" },
   { name: "(주)유디아이디 (페이앱)", work: "클래스 수강료와 작업 예약금 결제. 예약금을 결제할 때 적은 이름과 휴대폰 번호는 저장하지 않고 페이앱으로만 보내요" },
 ];
 
@@ -66,6 +75,15 @@ const OVERSEAS = [
     when: "사이트에 접속하거나 챗봇, 클래스 신청서에서 내용을 보낼 때 암호화된 통신으로 보내요.",
     keep: "사이트를 보여드리고 요청을 처리하는 데 써요. 견적과 신청 내용은 처리하는 동안만 거쳐 가요. 접속 기록은 Vercel의 정책에 따라 보관돼요.",
     refuse: "챗봇이나 신청서 대신 이메일로 문의해 주세요. 이 경우 견적서를 바로 보거나 사이트에서 바로 신청할 수는 없어요.",
+  },
+  {
+    name: "Tally BV",
+    contact: "hello@tally.so",
+    country: "벨기에",
+    items: "베타테스터 신청서에 적은 내용",
+    when: "신청서를 보낼 때 암호화된 통신으로 보내요.",
+    keep: `신청 내용을 받아 보관하는 데 써요. ${KEEP_TESTER} 보관해요.`,
+    refuse: "신청서를 보내지 않으면 돼요. 이 경우 베타테스터로 신청할 수 없지만, FAIRQUOTE Beta는 그대로 쓸 수 있어요.",
   },
 ];
 

@@ -46,7 +46,7 @@ export default function BetaPanel({ studios }: { studios: BetaRow[] }) {
                 </div>
                 <p className="tabular-nums">
                   시작 {s.starts}번 → 견적 <b>{s.quotes}건</b>
-                  {s.quotes_left !== null && <span className="text-soft"> · {s.quotes_left}건 남음</span>}
+                  <span className="text-soft"> · {s.quotes_left === null ? "제한 없음" : `${s.quotes_left}건 남음`}</span>
                 </p>
               </li>
             ))}
