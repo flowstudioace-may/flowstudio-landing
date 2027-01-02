@@ -8,6 +8,7 @@ import type { ReactNode } from "react";
 const EFFECTIVE_DATE = "2026년 12월 31일";
 const KEEP_QUOTE = "견적을 받은 날부터 1년";
 const KEEP_CLASS = "신청한 날부터 1년";
+const KEEP_CONTRACT = "서명한 날부터 5년, 서명하지 않은 것은 만든 날부터 1년";
 const KEEP_TESTER = "뽑히지 않은 분은 선정이 끝난 날부터 30일, 뽑힌 분은 베타테스트가 끝난 날부터 1년";
 
 
@@ -41,17 +42,25 @@ const COLLECT = [
     keep: KEEP_TESTER,
   },
   {
+    where: "계약서 전자서명",
+    items: "계약서에 적은 내용(이름, 사업자등록번호, 주소, 연락처, 계좌번호), 이메일, 서명 그림, 서명 시각, IP 주소, 브라우저 정보",
+    why: "계약을 맺고, 누가 언제 어떤 내용에 서명했는지 확인하려고요.",
+    basis: "계약의 체결과 이행 (개인정보 보호법 제15조 제1항 제4호)",
+    keep: KEEP_CONTRACT,
+  },
+  {
     where: "사이트 접속",
     items: "IP 주소",
     why: "AI 기능을 한꺼번에 너무 많이 쓰는 것을 막으려고요.",
     basis: "안정적인 운영을 위한 정당한 이익 (같은 법 제15조 제1항 제6호)",
-    keep: "따로 저장하지 않아요. 서버 메모리에서 횟수만 잠깐 세요.",
+    keep: "따로 저장하지 않아요. 서버 메모리에서 횟수만 잠깐 세요. 전자서명할 때의 IP 주소는 계약서와 함께 저장해요.",
   },
 ];
 
 const PROCESSORS = [
   { name: "Supabase Pte. Ltd.", work: "견적 내용, 레퍼런스 사진, PDF, 클래스 신청 내용, 디자이너 계정과 설정 저장 (서울에 있는 서버)" },
   { name: "Vercel Inc.", work: "사이트 운영과 요청 처리" },
+  { name: "Resend", work: "전자서명 링크, 인증번호, 서명 완료 메일 발송" },
   { name: "OpenAI OpCo, LLC", work: "붙여넣은 의뢰서 분석" },
   { name: "Tally BV", work: "베타테스터 신청 양식 운영과 신청 내용 저장 (유럽에 있는 서버)" },
   { name: "(주)유디아이디 (페이앱)", work: "클래스 수강료와 작업 예약금 결제. 예약금을 결제할 때 적은 이름과 휴대폰 번호는 저장하지 않고 페이앱으로만 보내요" },
@@ -75,6 +84,15 @@ const OVERSEAS = [
     when: "사이트에 접속하거나 챗봇, 클래스 신청서에서 내용을 보낼 때 암호화된 통신으로 보내요.",
     keep: "사이트를 보여드리고 요청을 처리하는 데 써요. 견적과 신청 내용은 처리하는 동안만 거쳐 가요. 접속 기록은 Vercel의 정책에 따라 보관돼요.",
     refuse: "챗봇이나 신청서 대신 이메일로 문의해 주세요. 이 경우 견적서를 바로 보거나 사이트에서 바로 신청할 수는 없어요.",
+  },
+  {
+    name: "Resend",
+    contact: "https://resend.com/legal/privacy-policy",
+    country: "미국",
+    items: "받는 사람 이메일, 메일 제목과 내용(스튜디오 이름, 서명 링크, 인증번호)",
+    when: "전자서명 메일을 보낼 때 암호화된 통신으로 보내요.",
+    keep: "메일을 보내고 발송 기록을 남기는 데 써요. 보관 기간은 Resend의 정책을 따라요.",
+    refuse: "전자서명 대신 종이나 PDF로 서명해 주세요.",
   },
   {
     name: "Tally BV",

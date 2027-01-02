@@ -31,6 +31,7 @@ import OptionList from "../OptionList";
 import SaveBar from "../SaveBar";
 import Sheet from "../Sheet";
 import AddressSearch from "./AddressSearch";
+import SignRequest from "./SignRequest";
 
 const INPUT = "mt-1.5 min-h-12 w-full rounded-xl border border-line bg-background px-4 text-base outline-none focus:border-accent aria-invalid:border-2 aria-invalid:border-danger";
 
@@ -169,7 +170,7 @@ function Editor({ seed }: { seed: ContractSeed }) {
         </Link>
         <h1 className="mt-2 text-3xl font-bold">계약서 쓰기</h1>
         <p className="mt-2 max-w-2xl leading-relaxed text-soft">
-          견적 내용을 옮겨 뒀어요. 빈칸을 채우고 필요한 조항을 켠 다음, 화면 아래의 ‘PDF 저장’을 누르세요. 적은 내용은 서버로 보내지 않고 이 브라우저에만 저장해요.
+          견적 내용을 옮겨 뒀어요. 빈칸을 채우고 필요한 조항을 켠 다음, 화면 아래의 ‘PDF 저장’을 누르세요. 적은 내용은 이 브라우저에만 저장해요. 전자서명 링크를 만들 때만 서버에 저장해요.
         </p>
         <p className="mt-4 max-w-2xl rounded-2xl bg-tint px-5 py-4 leading-relaxed">
           <b>Beta라서 무료로 제공해요.</b> {CONTRACT_NOTICE}
@@ -233,7 +234,7 @@ function Editor({ seed }: { seed: ContractSeed }) {
           </Card>
         </div>
 
-        <div className="space-y-4 lg:sticky lg:top-20 print:static">
+        <div className="space-y-4 print:static">
           <div className="no-print rounded-2xl border border-line bg-raised p-5">
             <h2 className="text-xl font-bold">계약서 미리보기</h2>
             <p className="mt-1 text-sm leading-relaxed text-soft">
@@ -265,6 +266,9 @@ function Editor({ seed }: { seed: ContractSeed }) {
           </div>
           <div tabIndex={0} aria-label="계약서 미리보기" className="overflow-y-auto rounded-2xl border border-line lg:max-h-[max(20rem,calc(100svh-26rem))] print:max-h-none print:overflow-visible print:rounded-none print:border-0">
             <Sheet c={contract} onEdit={setEdit} />
+          </div>
+          <div className="no-print">
+            <SignRequest quoteId={seed.quoteId} contract={contract} missing={missing.length} />
           </div>
         </div>
       </div>

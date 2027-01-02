@@ -7,11 +7,27 @@ import ArticleEditor from "./[id]/ArticleEditor";
 /** 인쇄되는 계약서. onEdit이 없으면 읽기만 하는 빈 양식이에요 */
 export default function Sheet({ c, onEdit }: { c: Contract; onEdit?: (key: string, edit: Edit | null) => void }) {
   const [open, setOpen] = useState<string | null>(null);
-  const date = <p className="mt-6 text-center">20[&nbsp;&nbsp;&nbsp;&nbsp;]년 [&nbsp;&nbsp;&nbsp;&nbsp;]월 [&nbsp;&nbsp;&nbsp;&nbsp;]일</p>;
+  const e = c.signatures;
+  const date = <p className="mt-6 text-center">{e?.date ?? <>20[&nbsp;&nbsp;&nbsp;&nbsp;]년 [&nbsp;&nbsp;&nbsp;&nbsp;]월 [&nbsp;&nbsp;&nbsp;&nbsp;]일</>}</p>;
+  /** 서명 그림이 있으면 (인) 자리에 넣어요 */
+  const mark = (png?: string) =>
+    png ? (
+      // eslint-disable-next-line @next/next/no-img-element -- 서버에 파일이 없는 서명 그림이에요
+      <img src={png} alt="서명" className="ml-2 inline-block h-10 w-auto align-middle" />
+    ) : (
+      " (인)"
+    );
   const sign = (
     <div className="mt-6 grid gap-4 break-inside-avoid sm:grid-cols-2 print:grid-cols-2">
-      <p>도급인 {c.sign.theirs} (인)</p>
-      <p>수급인 {c.sign.mine} (인)</p>
+      <p>
+        도급인 {c.sign.theirs}
+        {e?.theirName && ` (서명자 ${e.theirName})`}
+        {mark(e?.theirs)}
+      </p>
+      <p>
+        수급인 {c.sign.mine}
+        {mark(e?.mine)}
+      </p>
     </div>
   );
   return (
@@ -101,6 +117,7 @@ export default function Sheet({ c, onEdit }: { c: Contract; onEdit?: (key: strin
         <p className="mt-8">본 계약의 성립을 증명하기 위해 계약서 2부를 작성하여 각각 서명 후 1부씩 보관한다.</p>
         {date}
         {sign}
+        {e?.note && <p className="mt-4 text-xs break-all">{e.note}</p>}
       </div>
     </article>
   );

@@ -56,11 +56,14 @@ export async function contractPdf(c: Contract): Promise<Blob> {
 
   const heading = (s: string): Content => ({ text: s, bold: true, margin: [0, 16, 0, 6] });
   const party = (title: string, rows: [string, string][]) => ({ width: "*", stack: [{ text: title, bold: true, margin: [0, 0, 0, 3] }, table(rows, 76)] as Content[] });
+  const e = c.signatures;
+  const signer = (label: string, png?: string): Content => (png ? { stack: [p(label), { image: png, width: 120, margin: [0, 4, 0, 0] }] } : p(`${label} (인)`));
   const sign: Content = {
     unbreakable: true,
     stack: [
-      { text: "20[\u00a0\u00a0\u00a0\u00a0]년 [\u00a0\u00a0\u00a0\u00a0]월 [\u00a0\u00a0\u00a0\u00a0]일", alignment: "center", margin: [0, 20, 0, 18] },
-      { columns: [p(`도급인 ${c.sign.theirs} (인)`), p(`수급인 ${c.sign.mine} (인)`)], columnGap: 16 },
+      { text: e?.date ?? "20[\u00a0\u00a0\u00a0\u00a0]년 [\u00a0\u00a0\u00a0\u00a0]월 [\u00a0\u00a0\u00a0\u00a0]일", alignment: "center", margin: [0, 20, 0, 18] },
+      { columns: [signer(`도급인 ${c.sign.theirs}${e?.theirName ? ` (서명자 ${e.theirName})` : ""}`, e?.theirs), signer(`수급인 ${c.sign.mine}`, e?.mine)], columnGap: 16 },
+      ...(e?.note ? [{ text: e.note, fontSize: 7.5, margin: [0, 10, 0, 0] } as Content] : []),
     ],
   };
 

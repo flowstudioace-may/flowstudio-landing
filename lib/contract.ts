@@ -173,6 +173,8 @@ export function readEdits(from: unknown): Edits {
   );
 }
 export type Contract = {
+  /** 전자서명한 계약서에만 있어요. theirs: 고객 서명(PNG), date: 서명한 날 */
+  signatures?: { mine: string; theirs?: string; theirName?: string; date?: string; note?: string };
   mine: [string, string][];
   theirs: [string, string][];
   summary: [string, string][];
