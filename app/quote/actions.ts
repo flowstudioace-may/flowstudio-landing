@@ -1,6 +1,5 @@
 "use server";
 
-import { headers } from "next/headers";
 import { reviewFit } from "@/lib/ai-review";
 import { PHOTO_BUCKET, PHOTO_BYTES, PHOTO_MAX, photoPath } from "@/lib/photos";
 import { emailError } from "@/lib/join";
@@ -9,6 +8,7 @@ import { isQuoteExpired } from "@/lib/deposit";
 import { PRICING_VERSION, calculateQuote, withScope, withWorkDays, type Answers, type WorkDays } from "@/lib/pricing";
 import { RFP_MAX, isEarlyStart, withApp } from "@/lib/questions";
 import { readReply, readRfp, type RfpResult } from "@/lib/rfp";
+import { clientIp, overLimit } from "@/lib/rate-limit";
 import { isStartDate } from "@/lib/schedule";
 import { FLOW_SLUG, withTerms, type Studio, type Terms } from "@/lib/studio";
 import { loadStudio } from "@/lib/studio-load";
@@ -24,7 +24,11 @@ export type SaveResult =
   | { ok: true; id: string; aiFlagged: boolean; isApp: boolean; days: WorkDays; terms: Terms | null }
   | { ok: false; message: string; isApp?: boolean };
 
-const clientIp = async () => (await headers()).get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+/** 한 IP가 1시간에 할 수 있는 횟수. 견적은 스튜디오마다 따로 세요 */
+const SAVE_LIMIT = 3;
+const RESCOPE_LIMIT = 10;
+const UPLOAD_LIMIT = 20;
+const BUSY = "짧은 시간에 여러 번 저장했어요. 한 시간 뒤 다시 시도해 주세요.";
 
 /** 없거나 못 읽으면 null */
 const findStudio = (slug: unknown): Promise<Studio | null> =>
@@ -96,6 +100,9 @@ export async function saveQuote(input: Answers, slug: string, utm = ""): Promise
   const days = await loadWorkDays(studio.slug).catch((e: Error) => console.error("[saveQuote] 공수일", e.message));
   if (!days) return { ok: false, message: "견적서를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 
+  // 잘못 적어 다시 누른 것은 세지 않게, 확인을 마친 뒤에 세요
+  if (overLimit(`quote|${studio.slug}|${await clientIp()}`, SAVE_LIMIT)) return { ok: false, message: BUSY };
+
   // 의뢰 글이 있을 때만 AI가 고른 항목과 맞는지 확인해요. 실패해도 견적은 그대로 저장돼요
   const { issues: aiReview, isApp } = await reviewFit(answers, await clientIp());
   // 다른 작업을 골랐어도 의뢰 글이 앱이면 앱으로 저장해요. 고객이 고른 앱은 AI가 빼지 않아요
@@ -164,6 +171,8 @@ export async function rescopeQuote(
   const quote = calculateQuote(answers);
   if (quote.noPrice) return fail("금액이 있는 항목을 하나는 남겨 주세요.");
 
+  if (overLimit(`rescope|${await clientIp()}`, RESCOPE_LIMIT)) return fail(BUSY);
+
   const id = crypto.randomUUID();
   const { error: saveError } = await createPublicClient().from("quotes").insert({
     id,
@@ -194,6 +203,7 @@ export async function uploadPhoto(quoteId: string, position: number, form: FormD
   const bytes = new Uint8Array(await file.arrayBuffer());
   // 이름만 바꾼 다른 파일을 막아요. JPG는 늘 이 세 바이트로 시작해요
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return false;
+  if (overLimit(`upload|${await clientIp()}`, UPLOAD_LIMIT)) return false;
 
   const supabase = createPublicClient(quoteId);
   const { error: rowError } = await supabase.from("quote_photos").insert({ quote_id: quoteId, position });
@@ -223,6 +233,7 @@ export async function startPdfUpload(
 ): Promise<{ ok: false } | { ok: true; path: string; token: string | null }> {
   if (typeof quoteId !== "string" || !isQuoteId(quoteId)) return { ok: false };
   if (!Number.isInteger(position) || position < 1 || position > PHOTO_MAX) return { ok: false };
+  if (overLimit(`upload|${await clientIp()}`, UPLOAD_LIMIT)) return { ok: false };
 
   const supabase = createPublicClient(quoteId);
   const { error: rowError } = await supabase.from("quote_photos").insert({ quote_id: quoteId, position, kind: "pdf" });

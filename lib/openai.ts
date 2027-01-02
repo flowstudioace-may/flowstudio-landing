@@ -1,4 +1,5 @@
 import "server-only";
+import { overLimit } from "./rate-limit";
 
 // OpenAI 연결. 비밀 키를 쓰기 때문에 서버에서만 불러요.
 // 문서: https://developers.openai.com/api/docs/guides/structured-outputs
@@ -6,19 +7,8 @@ const API = "https://api.openai.com/v1/responses";
 const DEFAULT_MODEL = "gpt-6-luna";
 const TIMEOUT_MS = 20_000;
 
-/** 한 사람이 1시간에 쓸 수 있는 횟수. 서버마다 따로 세는 간단한 제한이라, OpenAI 월 한도도 꼭 걸어 둬요 */
+/** 한 사람이 1시간에 쓸 수 있는 횟수. 서버마다 따로 세니 OpenAI 월 한도도 꼭 걸어 둬요 */
 const LIMIT = 20;
-const HOUR = 60 * 60 * 1000;
-const used = new Map<string, number[]>();
-
-function overLimit(ip: string) {
-  const now = Date.now();
-  for (const [k, times] of used) if (times.every((t) => now - t > HOUR)) used.delete(k);
-  const recent = (used.get(ip) ?? []).filter((t) => now - t <= HOUR);
-  if (recent.length >= LIMIT) return true;
-  used.set(ip, [...recent, now]);
-  return false;
-}
 
 /** 실수로 적은 이메일과 전화번호는 가리고 보내요 */
 export const mask = (s: string) =>
@@ -43,7 +33,7 @@ export async function askJson(req: {
   ip: string;
 }): Promise<Record<string, unknown> | null> {
   const key = process.env.OPENAI_API_KEY?.trim();
-  if (!key || overLimit(req.ip)) return null;
+  if (!key || overLimit(`ai|${req.ip}`, LIMIT)) return null;
   try {
     const res = await fetch(API, {
       method: "POST",

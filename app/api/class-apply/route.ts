@@ -1,4 +1,5 @@
 import { PHONE_ERROR, isPhone } from "@/lib/phone";
+import { clientIp, overLimit } from "@/lib/rate-limit";
 import { createPublicClient } from "@/lib/supabase/public";
 
 const fail = (message: string, status: number) => Response.json({ ok: false, message }, { status });
@@ -14,6 +15,8 @@ export async function POST(request: Request) {
 
   if (!course || !name) return fail("관심 과정과 이름을 확인해 주세요.", 400);
   if (!isPhone(phone)) return fail(PHONE_ERROR, 400);
+
+  if (overLimit(`class|${await clientIp()}`, 5)) return fail("짧은 시간에 여러 번 신청했어요. 한 시간 뒤 다시 시도해 주세요.", 429);
 
   const { error } = await createPublicClient().from("class_applications").insert({ course, name, phone, days });
   if (error) {

@@ -22,6 +22,20 @@ const nextConfig: NextConfig = {
       fallback: [],
     };
   },
+  // 다른 사이트가 화면을 안에 넣어 클릭을 가로채지 못하게 해요. 같은 사이트의 개인정보 창은 그대로 열려요
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   // 예전 클래스 주소로 들어와도 길을 잃지 않게
   async redirects() {
     return [{ source: "/designer", destination: "/class/designer", permanent: false }];
