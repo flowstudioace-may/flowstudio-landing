@@ -58,8 +58,9 @@ export function checkJoin(v: JoinValues): JoinErrors {
   const text = (value: string, max: number, name: string) => (!value.trim() ? `${name} 적어 주세요.` : value.trim().length > max ? `${max}자 안으로 적어 주세요.` : "");
   const rate = (value: string) => (isRate(manToWon(value)) ? "" : RATE_ERROR);
   const all: Record<JoinField, string> = {
-    email: emailError(v.email),
-    password: passwordError(v.password, v.email),
+    // Google 가입에는 이메일과 비밀번호 칸이 없어서 값이 비어 있어요
+    email: emailError(v.email ?? ""),
+    password: passwordError(v.password ?? "", v.email ?? ""),
     password_again: !v.password_again ? "비밀번호를 한 번 더 적어 주세요." : v.password === v.password_again ? "" : "비밀번호가 서로 달라요. 똑같이 적어 주세요.",
     studio_name: text(v.studio_name, 60, "스튜디오 이름을"),
     designer_name: text(v.designer_name, 30, "디자이너 이름을"),

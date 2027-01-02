@@ -19,7 +19,7 @@
 2. "Google 인증 플랫폼"(OAuth 동의 화면)에서 앱 이름, 지원 이메일을 넣고 대상은 "외부"로 해요.
 3. 홈페이지 `https://flowdesignstudio.kr`, 개인정보처리방침 `https://flowdesignstudio.kr/privacy`, 승인된 도메인 `flowdesignstudio.kr`을 넣어요.
 4. 클라이언트 → 클라이언트 만들기 → "웹 애플리케이션"
-5. 승인된 리디렉션 URI: `<업체가 준 Supabase URL>/auth/v1/callback`
+5. 승인된 리디렉션 URI: `https://bvesehirbcwxssamjrsc.supabase.co/auth/v1/callback`
 6. 클라이언트 ID와 Secret을 업체에 안전하게 전달해요. 채팅이나 GitHub에 올리지 않아요.
 7. 게시 상태를 "프로덕션"으로 바꿔요. "테스트"면 등록한 사람만 로그인할 수 있어요.
 
