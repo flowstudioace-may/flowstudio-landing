@@ -42,7 +42,7 @@ export default function ScrollMotion({ children }: { children: ReactNode }) {
       };
       gsap
         .timeline(stage("open"))
-        .fromTo(q("[data-open-hint]"), { opacity: 1 }, { opacity: 0, duration: 0.3 }, 0)
+        .fromTo(q("[data-open-hint]"), { autoAlpha: 1 }, { autoAlpha: 0, duration: 0.3 }, 0)
         .fromTo(logo, { x: 0, y: 0, scale: 1 }, { x: toX, y: toY, scale, duration: 1.5, ease: "power2.inOut" }, 0.1)
         // 메뉴 크기로 줄면 beta가 읽히지 않아서, 줄어드는 동안 beta만 키워요
         .fromTo(logo.querySelector(".beta-badge"), { scale: 1 }, { scale: 1.6, transformOrigin: "0% 35%", duration: 1.5, ease: "power2.inOut" }, 0.1)

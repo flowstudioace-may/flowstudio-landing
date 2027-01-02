@@ -72,6 +72,13 @@ export default function Opening({ cta, note }: { cta: ReactNode; note?: ReactNod
             </div>
           </div>
 
+          {/* 스크롤하기 전에도 무엇인지 알고 바로 시작할 수 있게 해요. 스크롤하면 SCROLL과 함께 사라져요 */}
+          <div data-open-hint className="absolute inset-x-0 bottom-20 grid justify-items-center gap-2 px-5 motion-reduce:hidden">
+            <p className="text-balance text-white/85 sm:text-lg">디자이너 대신 고객에게 묻고 견적서를 만들어 줘요.</p>
+            <a href="/join" className="inline-flex min-h-11 items-center rounded-full border border-white/40 px-6 font-semibold text-white hover:bg-white/10">
+              무료로 써보기
+            </a>
+          </div>
           <p aria-hidden data-open-hint className="absolute inset-x-0 bottom-8 font-display text-[11px] font-semibold tracking-[0.3em] text-white/70 motion-reduce:hidden">
             <span className="draw-beta">SCROLL ↓</span>
           </p>
