@@ -97,7 +97,10 @@ body:has(.studio-page:not([style*="display: none"])) .site-chrome {
 }
 html.wave-cursor:has(.studio-page:not([style*="display: none"])),
 html.wave-cursor:has(.studio-page:not([style*="display: none"])) * {
-  cursor: auto !important;
+  cursor: default !important;
+}
+html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
+  cursor: text !important;
 }
 html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(a, button, label, summary, input[type="checkbox"]):not(:disabled) {
   cursor: pointer !important;
@@ -268,6 +271,11 @@ html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(a, button, 
   font: 400 1.5em/1 var(--font-script);
 }
 
+/* 글자 위에서 얇은 막대(I 모양)로 바뀌면 마우스를 놓치기 쉬워서 화살표를 유지해요 (입력 칸은 막대 그대로) */
+body {
+  cursor: default;
+}
+
 /* 점 커서가 켜지면 원래 화살표를 숨겨요 (글자 입력 칸은 그대로) */
 html.wave-cursor,
 html.wave-cursor * {
@@ -276,7 +284,10 @@ html.wave-cursor * {
 /* 모달은 점 커서보다 위에 떠서, 원래 커서를 보여줘요 */
 html.wave-cursor:has(dialog[open]),
 html.wave-cursor:has(dialog[open]) * {
-  cursor: auto !important;
+  cursor: default !important;
+}
+html.wave-cursor:has(dialog[open]) :is(input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
+  cursor: text !important;
 }
 html.wave-cursor dialog :is(a, button) {
   cursor: pointer !important;
