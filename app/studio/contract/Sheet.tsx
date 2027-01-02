@@ -9,25 +9,29 @@ export default function Sheet({ c, onEdit }: { c: Contract; onEdit?: (key: strin
   const [open, setOpen] = useState<string | null>(null);
   const e = c.signatures;
   const date = <p className="mt-6 text-center">{e?.date ?? <>20[&nbsp;&nbsp;&nbsp;&nbsp;]년 [&nbsp;&nbsp;&nbsp;&nbsp;]월 [&nbsp;&nbsp;&nbsp;&nbsp;]일</>}</p>;
-  /** 서명 그림이 있으면 (인) 자리에 넣어요 */
-  const mark = (png?: string) =>
-    png ? (
-      // eslint-disable-next-line @next/next/no-img-element -- 서버에 파일이 없는 서명 그림이에요
-      <img src={png} alt="서명" className="ml-2 inline-block h-10 w-auto align-middle" />
-    ) : (
-      " (인)"
-    );
+  /** 이름을 적고 그 아래에 서명을 둬요. 이름이 길어도 양쪽 서명이 같은 높이에 와요 */
+  const signer = (label: string, png?: string) => (
+    <div className="flex min-w-0 flex-col justify-between gap-1">
+      <p className="break-words">
+        {label}
+        {!e && " (인)"}
+      </p>
+      {e && (
+        <div className="flex h-14 items-center">
+          {png ? (
+            // eslint-disable-next-line @next/next/no-img-element -- 서버에 파일이 없는 서명 그림이에요
+            <img src={png} alt="서명" className="h-full w-auto max-w-full" />
+          ) : (
+            <span className="text-[#6b7280]">(서명 전)</span>
+          )}
+        </div>
+      )}
+    </div>
+  );
   const sign = (
     <div className="mt-6 grid gap-4 break-inside-avoid sm:grid-cols-2 print:grid-cols-2">
-      <p>
-        도급인 {c.sign.theirs}
-        {e?.theirName && ` (서명자 ${e.theirName})`}
-        {mark(e?.theirs)}
-      </p>
-      <p>
-        수급인 {c.sign.mine}
-        {mark(e?.mine)}
-      </p>
+      {signer(`도급인 ${c.sign.theirs}${e?.theirName ? ` (서명자 ${e.theirName})` : ""}`, e?.theirs)}
+      {signer(`수급인 ${c.sign.mine}`, e?.mine)}
     </div>
   );
   return (

@@ -2,6 +2,7 @@
 
 import type { Contract } from "@/lib/contract";
 import { sendMail } from "@/lib/mail";
+import { requestMail } from "@/lib/sign-mail";
 import { clientIp, overLimit } from "@/lib/rate-limit";
 import { contentHash, isSignImage, signLink } from "@/lib/sign";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -38,7 +39,7 @@ export async function createSignRequest(quoteId: string, content: Contract, sign
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getClaims();
   if (!auth?.claims?.sub) return fail("로그인이 끝났어요. 새로고침해서 다시 로그인해 주세요.");
-  const { data: studio } = await supabase.from("studios").select("slug, name").maybeSingle();
+  const { data: studio } = await supabase.from("studios").select("slug, name, contact_email").maybeSingle();
   if (!studio) return fail("이 계정에 연결된 스튜디오가 없어요.");
 
   const { data, error } = await supabase
@@ -51,7 +52,7 @@ export async function createSignRequest(quoteId: string, content: Contract, sign
     return fail("서명 링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.");
   }
   const link = await signLink(data.id);
-  const mailed = await sendMail(data.client_email, `[${studio.name}] 계약서에 서명해 주세요`, `${studio.name}에서 디자인 용역 계약서를 보냈어요.\n\n아래 주소에서 내용을 읽고 서명해 주세요. 14일 동안 열려요.\n${link}`);
+  const mailed = await sendMail(data.client_email, `[${studio.name}] 디자인 용역 계약서 서명을 요청드립니다`, requestMail(content, studio, link));
   return { ok: true, link, mailed };
 }
 

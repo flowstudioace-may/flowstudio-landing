@@ -33,7 +33,7 @@ export default function SignForm({ id, contract, signed, email }: { id: string; 
     <>
       <h1 className="no-print text-3xl font-bold">{signed ? "서명이 끝난 계약서" : "계약서 서명"}</h1>
       <p className="no-print mt-2 leading-relaxed text-soft">
-        {signed ? "아래의 ‘PDF 저장’을 눌러 보관해 주세요." : "계약서를 끝까지 읽은 다음 맨 아래에서 서명해 주세요."}
+        {signed ? "아래의 ‘PDF 저장’을 눌러 보관해 주세요." : "고객님은 ‘도급인’이에요. 디자이너(수급인)의 서명은 이미 들어가 있어요. 계약서를 끝까지 읽고 맨 아래에서 서명하면 ‘도급인’ 자리에 들어가요."}
       </p>
       <div className="mt-6 overflow-hidden rounded-2xl border border-line print:mt-0 print:rounded-none print:border-0">
         <Sheet c={contract} />

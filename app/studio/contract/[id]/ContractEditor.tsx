@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
+  ACCOUNT_FORMATS,
   BANKS,
   CONTRACT_NOTICE,
   FIELDS,
   MY_FIELDS,
   OPTIONS,
+  accountError,
   baseOf,
   bizError,
   buildContract,
@@ -78,7 +80,7 @@ const NEEDED: [FieldId, string][] = [
   ["bank", "은행"],
   ["accountNo", "계좌번호"],
 ];
-const isMissing = (f: Fields, k: FieldId) => (k === "total" ? !toWon(f.total) : !f[k].trim() || ((k === "biz" || k === "myBiz") && Boolean(bizError(f[k]))));
+const isMissing = (f: Fields, k: FieldId) => (k === "total" ? !toWon(f.total) : !f[k].trim() || ((k === "biz" || k === "myBiz") && Boolean(bizError(f[k]))) || (k === "accountNo" && Boolean(accountError(f))));
 
 /** 그 칸으로 데려가서 바로 적을 수 있게 해요 */
 const goToField = (id: string) => {
@@ -150,6 +152,13 @@ function Editor({ seed }: { seed: ContractSeed }) {
     setEdited(false);
   };
 
+  /** 미리보기에서 고친 문장, 뺀 조항, 특약만 되돌려요. 빈칸과 조항 켜고 끄기는 그대로예요 */
+  const resetEdits = () => {
+    if (!window.confirm("계약서에서 고친 문장, 뺀 조항, 특약을 원래대로 돌릴까요? 왼쪽에 적은 내용은 그대로예요.")) return;
+    setEdits({});
+    setEdited(true);
+  };
+
   const options = resolveOptions(choices, fields);
   const contract = buildContract(fields, options, seed, edits);
   const stale = contract.articles.filter((a) => a.stale);
@@ -178,7 +187,7 @@ function Editor({ seed }: { seed: ContractSeed }) {
         <InAppNotice todo="PDF 저장이" className="mt-4 max-w-2xl" />
       </div>
 
-      <div className="mt-8 grid items-start gap-6 pb-44 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] print:mt-0 print:block print:pb-0">
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] print:mt-0 print:block">
         <div className="no-print space-y-4">
           <Card title="조항 켜고 끄기" note="바꾸면 계약서와 조 번호가 바로 바뀌어요.">
             <OptionList
@@ -229,20 +238,37 @@ function Editor({ seed }: { seed: ContractSeed }) {
             {address("myAddress", "myAddressMore")}
             {input("myContact", "연락처", { maxLength: 200 })}
             <BankField value={fields.bank} missing={empty("bank")} onChange={set("bank")} />
-            {input("accountNo", "계좌번호", { inputMode: "numeric", maxLength: 30, placeholder: "숫자만", format: (v) => v.replace(/[^\d-]/g, "") })}
+            <AccountField
+              bank={fields.bank}
+              value={fields.accountNo}
+              free={Boolean(fields.accountFree)}
+              missing={empty("accountNo")}
+              error={accountError(fields)}
+              onChange={set("accountNo")}
+              onFree={(on) => set("accountFree")(on ? "1" : "")}
+            />
             {input("holder", "예금주", { maxLength: 50, placeholder: fields.myName, note: "비워 두면 대표자명을 써요." })}
           </Card>
+
+          <button type="button" onClick={clear} className="min-h-11 text-sm text-soft underline underline-offset-4 hover:text-foreground">
+            전부 지우고 처음부터 (저장한 내 정보 포함)
+          </button>
         </div>
 
-        <div className="space-y-4 print:static">
-          <div className="no-print rounded-2xl border border-line bg-raised p-5">
-            <h2 className="text-xl font-bold">계약서 미리보기</h2>
+        <section aria-label="계약서 미리보기" className="flex flex-col overflow-hidden rounded-2xl border border-line bg-raised lg:sticky lg:top-20 lg:h-[max(32rem,calc(100svh-14rem))] print:static print:block print:h-auto print:overflow-visible print:rounded-none print:border-0">
+          <div className="no-print max-h-[45%] shrink-0 overflow-y-auto border-b border-line px-5 py-3">
+            <h2 className="text-lg font-bold">계약서 미리보기</h2>
             <p className="mt-1 text-sm leading-relaxed text-soft">
               아래 계약서에서 조항마다 &lsquo;고치기&rsquo;를 누르면 문장을 바꾸거나 더하고 뺄 수 있어요.
             </p>
-            <button type="button" onClick={clear} className="mt-1 min-h-11 text-sm text-soft underline underline-offset-4 hover:text-foreground">
-              적은 내용 지우기
-            </button>
+            <div className="flex flex-wrap items-center gap-x-5">
+              <button type="button" onClick={resetEdits} disabled={Object.keys(edits).length === 0} className="min-h-11 text-sm text-soft underline underline-offset-4 hover:text-foreground disabled:opacity-40">
+                고친 문장 되돌리기
+              </button>
+              <a href="#sign-request" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">
+                전자서명으로 보내기 ↓
+              </a>
+            </div>
             {contract.removed.length > 0 && (
               <div className="mt-3 flex flex-wrap items-center gap-2 text-sm">
                 <span className="text-soft">뺀 조항</span>
@@ -264,15 +290,17 @@ function Editor({ seed }: { seed: ContractSeed }) {
               </p>
             )}
           </div>
-          <div tabIndex={0} aria-label="계약서 미리보기" className="overflow-y-auto rounded-2xl border border-line lg:max-h-[max(20rem,calc(100svh-26rem))] print:max-h-none print:overflow-visible print:rounded-none print:border-0">
-            <Sheet c={contract} onEdit={setEdit} />
+          <div tabIndex={0} aria-label="계약서 본문" className="min-h-0 flex-1 overflow-y-auto bg-white print:overflow-visible">
+            <div className="mx-auto max-w-4xl print:max-w-none">
+              <Sheet c={contract} onEdit={setEdit} />
+            </div>
           </div>
-          <div className="no-print">
-            <SignRequest quoteId={seed.quoteId} contract={contract} missing={missing.length} />
-          </div>
-        </div>
+        </section>
       </div>
-      <SaveBar contract={contract} missing={missing} name={fields.company} onMissing={goToField} />
+      <div id="sign-request" className="no-print mx-auto mt-6 max-w-3xl scroll-mt-20 pb-44">
+        <SignRequest quoteId={seed.quoteId} contract={contract} missing={missing.length} />
+      </div>
+      <SaveBar wide contract={contract} missing={missing} name={fields.company} onMissing={goToField} />
     </>
   );
 }
@@ -363,6 +391,100 @@ function BankField({ value, missing, onChange }: { value: string; missing: boole
         ))}
       </select>
       {custom && <input aria-label="은행 이름" value={value} maxLength={30} autoComplete="off" placeholder="은행 이름" onChange={(e) => onChange(e.target.value)} className={INPUT} />}
+    </div>
+  );
+}
+
+/** 은행마다 정해진 자릿수대로 칸을 나눠요. 한 칸을 채우면 다음 칸으로 넘어가요 */
+function AccountField({ bank, value, free, missing, error, onChange, onFree }: { bank: string; value: string; free: boolean; missing: boolean; error: string; onChange: (v: string) => void; onFree: (on: boolean) => void }) {
+  const format = ACCOUNT_FORMATS[bank];
+  const split = format && !free;
+  const digits = value.replace(/\D/g, "");
+  const typed = value.split("-");
+  const parts = !split
+    ? []
+    : typed.length === format.length && typed.every((p, i) => p.length <= format[i])
+      ? typed
+      : format.map((len, i) => {
+          const from = format.slice(0, i).reduce((a, b) => a + b, 0);
+          return digits.slice(from, from + len);
+        });
+  const box = (i: number) => document.getElementById(i ? `field-accountNo-${i}` : "field-accountNo");
+  const join = (next: string[]) => onChange(next.some(Boolean) ? next.join("-") : "");
+  /** i번째 칸부터 차례로 채우고, 다음에 적을 칸으로 가요 */
+  const fill = (i: number, text: string) => {
+    const next = [...parts];
+    let rest = text;
+    let at = i;
+    do {
+      next[at] = rest.slice(0, format[at]);
+      rest = rest.slice(format[at]);
+      at++;
+    } while (rest && at < format.length);
+    join(next);
+    const last = at - 1;
+    if (next[last].length === format[last]) box(Math.min(at, format.length - 1))?.focus();
+    else box(last)?.focus();
+  };
+
+  return (
+    <div role="group" aria-label="계좌번호">
+      <label htmlFor="field-accountNo" className="font-semibold">
+        계좌번호
+      </label>
+      {missing && (digits ? <span className="ml-2 text-sm font-semibold text-danger">확인 필요</span> : <Empty />)}
+      {split ? (
+        <div className="flex items-center gap-1.5">
+          {format.map((len, i) => (
+            <Fragment key={`${bank}-${i}`}>
+              {i > 0 && <span aria-hidden className="mt-1.5 text-soft">-</span>}
+              <input
+                id={i ? `field-accountNo-${i}` : "field-accountNo"}
+                aria-label={`계좌번호 ${i + 1}번째 칸, ${len}자리`}
+                aria-invalid={missing}
+                inputMode="numeric"
+                autoComplete="off"
+                placeholder={"0".repeat(len)}
+                value={parts[i]}
+                onChange={(e) => fill(i, e.target.value.replace(/\D/g, "").slice(0, len))}
+                onPaste={(e) => {
+                  const text = e.clipboardData.getData("text").replace(/\D/g, "");
+                  if (!text) return;
+                  e.preventDefault();
+                  fill(i, text);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Backspace" && !parts[i] && i > 0) {
+                    e.preventDefault();
+                    box(i - 1)?.focus();
+                  }
+                }}
+                style={{ flexGrow: len, flexBasis: 0 }}
+                className={`${INPUT} min-w-0 px-1 text-center tabular-nums placeholder:opacity-30`}
+              />
+            </Fragment>
+          ))}
+        </div>
+      ) : (
+        <input
+          id="field-accountNo"
+          aria-invalid={missing}
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={30}
+          placeholder="숫자만"
+          value={value}
+          onChange={(e) => onChange(e.target.value.replace(/[^\d-]/g, ""))}
+          className={INPUT}
+        />
+      )}
+      {error && <p className="mt-1.5 text-sm text-danger">{error}</p>}
+      {format && (
+        <label className="mt-2 flex min-h-11 items-center gap-2 text-sm text-soft">
+          <input type="checkbox" checked={free} onChange={(e) => onFree(e.target.checked)} className="size-4" />
+          내 계좌는 자릿수가 달라요 (한 칸에 적기)
+        </label>
+      )}
     </div>
   );
 }

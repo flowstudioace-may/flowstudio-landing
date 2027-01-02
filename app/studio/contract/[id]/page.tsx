@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 export default function ContractPage({ params }: { params: Promise<{ id: string }> }) {
   return (
     <main className="flex flex-1 flex-col">
-      <div className="mx-auto w-full max-w-6xl px-4 py-10 print:max-w-none print:p-0">
+      <div className="mx-auto w-full max-w-[96rem] px-4 py-10 lg:px-8 print:max-w-none print:p-0">
         <Suspense fallback={<p className="text-soft">견적을 불러오는 중이에요…</p>}>
           <Loader params={params} />
         </Suspense>

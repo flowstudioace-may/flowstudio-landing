@@ -45,7 +45,7 @@ export type ContractSeed = {
 };
 
 export const FIELDS = [
-  "myCompany", "myName", "myBiz", "myAddress", "myAddressMore", "myContact", "bank", "accountNo", "holder",
+  "myCompany", "myName", "myBiz", "myAddress", "myAddressMore", "myContact", "bank", "accountNo", "accountFree", "holder",
   "company", "name", "biz", "address", "addressMore", "contact",
   "project", "total", "upfront", "start", "end", "scope", "revisions", "afterDays",
 ] as const;
@@ -54,6 +54,23 @@ export type Fields = Record<FieldId, string>;
 
 /** 입금 계좌의 은행. 목록에 없으면 "직접 입력"으로 적어요 */
 export const BANKS = ["KB국민은행", "신한은행", "우리은행", "하나은행", "NH농협은행", "IBK기업은행", "카카오뱅크", "토스뱅크", "케이뱅크", "SC제일은행", "한국씨티은행", "KDB산업은행", "수협은행", "iM뱅크", "BNK부산은행", "BNK경남은행", "광주은행", "전북은행", "제주은행", "새마을금고", "신협", "우체국", "저축은행"];
+
+/**
+ * 은행별 계좌번호 칸 나누기 (가정: 널리 쓰는 형식이에요. 상품이나 개설 시기에 따라 다를 수 있어서 화면에서 "다른 형식"으로 바꿀 수 있어요).
+ * 여기에 없는 은행은 한 칸에 적어요
+ */
+export const ACCOUNT_FORMATS: Record<string, number[]> = {
+  KB국민은행: [6, 2, 6], 신한은행: [3, 3, 6], 우리은행: [4, 3, 6], 하나은행: [3, 6, 5], NH농협은행: [3, 4, 4, 2], IBK기업은행: [3, 6, 2, 3],
+  카카오뱅크: [4, 2, 7], 토스뱅크: [4, 4, 4], 케이뱅크: [3, 3, 6], SC제일은행: [3, 2, 6], 새마을금고: [4, 2, 6, 1], 우체국: [6, 2, 6],
+};
+/** 고른 은행의 자릿수와 맞지 않으면 알려줘요 */
+export function accountError(f: Pick<Fields, "bank" | "accountNo" | "accountFree">) {
+  const format = f.accountFree ? undefined : ACCOUNT_FORMATS[f.bank];
+  const count = f.accountNo.replace(/\D/g, "").length;
+  if (!format || !count) return "";
+  const total = format.reduce((a, b) => a + b, 0);
+  return count === total ? "" : `${f.bank} 계좌는 숫자 ${total}자리예요. 지금 ${count}자리예요.`;
+}
 
 /** 숫자만 남기고 하이픈을 넣어요. 1234567890 → 123-45-67890 */
 export const formatBiz = (v: string) => {
@@ -83,7 +100,7 @@ export function splitAccount(old: unknown): Partial<Fields> {
 }
 
 /** 다음 계약서에도 그대로 쓰는 내 정보 */
-export const MY_FIELDS: FieldId[] = ["myCompany", "myName", "myBiz", "myAddress", "myAddressMore", "myContact", "bank", "accountNo", "holder"];
+export const MY_FIELDS: FieldId[] = ["myCompany", "myName", "myBiz", "myAddress", "myAddressMore", "myContact", "bank", "accountNo", "accountFree", "holder"];
 
 export const seedFields = (s: ContractSeed): Fields => ({
   myCompany: s.studio,
@@ -94,6 +111,7 @@ export const seedFields = (s: ContractSeed): Fields => ({
   myContact: s.email,
   bank: "",
   accountNo: "",
+  accountFree: "",
   holder: "",
   company: s.client,
   name: "",

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { Contract } from "@/lib/contract";
 import SignaturePad from "../../../SignaturePad";
+import SendPreview from "./SendPreview";
 import { createSignRequest, listSignRequests, voidSignRequest, type SignRequestRow } from "../sign-actions";
 
 const day = (v: string) => new Date(v).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
@@ -46,27 +47,10 @@ export default function SignRequest({ quoteId, contract, missing }: { quoteId: s
           <div className="mt-3">
             <SignaturePad label="내 서명" onChange={setSign} />
           </div>
-          {checking && sign && missing === 0 ? (
-            <div role="group" aria-label="보내기 확인" className="mt-3 rounded-xl bg-tint p-4">
-              <p className="font-semibold">이대로 보낼까요?</p>
-              <dl className="mt-2 space-y-1 text-sm">
-                <div><dt className="inline text-soft">받는 사람 </dt><dd className="inline font-semibold break-all">{state.to ?? "확인하지 못했어요"}</dd></div>
-                <div><dt className="inline text-soft">계약 금액 </dt><dd className="inline font-semibold">{amount}</dd></div>
-              </dl>
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={send} disabled={!state.to} className="min-h-12 flex-1 rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent disabled:opacity-60">
-                  보내기
-                </button>
-                <button type="button" onClick={() => setChecking(false)} className="min-h-12 rounded-full border border-line bg-raised px-5 font-semibold">
-                  돌아가기
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button type="button" onClick={() => setChecking(true)} disabled={busy || !sign || missing > 0} className="mt-3 min-h-12 w-full rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent disabled:opacity-60">
-              {busy ? "보내는 중…" : "서명하고 고객에게 보내기"}
-            </button>
-          )}
+          <button type="button" onClick={() => setChecking(true)} disabled={busy || !sign || missing > 0} className="mt-3 min-h-12 w-full rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent disabled:opacity-60">
+            {busy ? "보내는 중…" : "미리보고 고객에게 보내기"}
+          </button>
+          {checking && sign && missing === 0 && <SendPreview contract={contract} sign={sign} to={state.to} amount={amount} onSend={send} onClose={() => setChecking(false)} />}
           {!sign && <p className="mt-2 text-sm text-soft">위 칸에 내 서명을 하면 보낼 수 있어요.</p>}
           {missing > 0 && <p className="mt-2 text-sm text-danger">빈칸 {missing}곳을 먼저 채워 주세요.</p>}
           <p role="status" className="mt-2 text-sm break-all empty:hidden">{message}</p>

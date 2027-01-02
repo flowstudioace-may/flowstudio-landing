@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { sendMail } from "@/lib/mail";
+import { codeMail, signedMail } from "@/lib/sign-mail";
 import { clientIp, overLimit } from "@/lib/rate-limit";
 import { codeHash, isSignImage, newCode, signLink } from "@/lib/sign";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -28,8 +29,8 @@ export async function sendCode(id: string): Promise<{ ok: boolean; message: stri
   if (result === "wait") return done(false, "방금 보냈어요. 1분 뒤에 다시 눌러 주세요.");
   if (result === "limit") return done(false, "인증번호를 더 보낼 수 없어요. 보낸 분에게 새 링크를 요청해 주세요.");
   if (result !== "ok") return done(false, CLOSED);
-  const sent = await sendMail(data.client_email, "계약서 서명 인증번호", `인증번호: ${code}\n\n10분 안에 서명 화면에 적어 주세요. 요청한 적이 없다면 이 메일은 지워 주세요.`);
-  return sent ? done(true, "메일로 인증번호를 보냈어요.") : done(false, "메일을 보내지 못했어요. 보낸 분에게 알려 주세요.");
+  const sent = await sendMail(data.client_email, "[FLOW STUDIO] 계약서 서명 인증번호를 안내드립니다", codeMail(code));
+  return sent ? done(true, "인증번호를 보냈어요. 1~2분 안에 보이지 않으면 스팸함을 확인해 주세요.") : done(false, "메일을 보내지 못했어요. 보낸 분에게 알려 주세요.");
 }
 
 export async function signContract(id: string, input: { code: string; name: string; sign: string; agree: boolean }): Promise<{ ok: boolean; message: string }> {
@@ -60,8 +61,8 @@ export async function signContract(id: string, input: { code: string; name: stri
   const { data } = await db.from("contracts").select("client_email, studios(name, contact_email)").eq("id", id).maybeSingle();
   if (data) {
     const studio = data.studios as unknown as { name: string; contact_email: string | null } | null;
-    const text = `계약서 서명이 끝났어요. 아래 주소에서 내용을 확인하고 PDF를 저장해 두세요.\n${await signLink(id)}`;
-    await Promise.all([data.client_email, studio?.contact_email].filter(Boolean).map((to) => sendMail(to as string, `[${studio?.name ?? "FLOW STUDIO"}] 계약서 서명 완료`, text)));
+    const text = signedMail(studio?.name ?? "FLOW STUDIO", await signLink(id));
+    await Promise.all([data.client_email, studio?.contact_email].filter(Boolean).map((to) => sendMail(to as string, `[${studio?.name ?? "FLOW STUDIO"}] 계약서 서명이 완료되었습니다`, text)));
   }
   return done(true, "서명이 끝났어요.");
 }

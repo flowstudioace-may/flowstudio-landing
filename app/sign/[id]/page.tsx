@@ -50,7 +50,8 @@ async function Loader({ params }: { params: Promise<{ id: string }> }) {
       mine: data.studio_sign,
       theirs: data.client_sign ?? undefined,
       theirName: data.signer_name ?? undefined,
-      date: data.signed_at ? day(data.signed_at) : undefined,
+      // 서명하기 전에는 오늘 날짜를 보여줘요. 서명하면 그날로 남아요
+      date: day(data.signed_at ?? new Date().toISOString()),
       note: `이 계약은 당사자의 합의에 따라 전자서명으로 체결해요. 문서 확인값 ${data.content_hash}`,
     },
   };
