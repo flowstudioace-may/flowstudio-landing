@@ -42,8 +42,9 @@ export default function SaveBar({ contract, name, label = "PDF 저장", missing 
   return (
     <div role="region" aria-label="계약서 저장" className={`no-print ${sticky ? "sticky" : "fixed inset-x-0"} bottom-0 z-30 border-t border-line bg-raised pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_rgba(0,0,0,0.08)]`}>
       <div className={`mx-auto space-y-2 px-4 py-3 ${sticky ? "max-w-3xl" : wide ? "max-w-[96rem]" : "max-w-6xl"}`}>
+        <div className={wide ? "space-y-2 lg:flex lg:items-center lg:gap-4 lg:space-y-0" : "space-y-2"}>
         {missing.length > 0 && (
-          <div className="flex items-center gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <b className="shrink-0 text-sm text-danger">빈칸 {missing.length}곳</b>
             <div className="flex min-w-0 gap-2 overflow-x-auto [scrollbar-width:none]">
               {missing.map(([id, label]) => (
@@ -54,7 +55,7 @@ export default function SaveBar({ contract, name, label = "PDF 저장", missing 
             </div>
           </div>
         )}
-        <div className="flex items-center gap-3">
+        <div className={`flex items-center gap-3 ${wide ? "lg:ml-auto lg:shrink-0" : ""}`}>
           <button type="button" onClick={save} disabled={state === "busy"} className="min-h-12 flex-1 rounded-full bg-accent-dark px-6 font-semibold text-white hover:bg-accent disabled:opacity-60 sm:flex-none">
             {state === "busy" ? "PDF 만드는 중…" : missing.length ? "빈칸 두고 PDF 저장" : label}
           </button>
@@ -66,6 +67,7 @@ export default function SaveBar({ contract, name, label = "PDF 저장", missing 
           <button type="button" onClick={() => window.print()} className="hidden min-h-12 rounded-full border border-line px-5 font-semibold hover:bg-tint lg:block">
             인쇄
           </button>
+        </div>
         </div>
         <p role="status" className={`text-sm ${state === "failed" ? "text-danger" : "text-soft"} empty:hidden`}>
           {state === "failed" ? (

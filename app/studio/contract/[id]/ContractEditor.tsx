@@ -177,13 +177,17 @@ function Editor({ seed }: { seed: ContractSeed }) {
         <Link href="/studio" className="inline-flex min-h-11 items-center text-soft underline-offset-4 hover:underline">
           ← 마이페이지
         </Link>
-        <h1 className="mt-2 text-3xl font-bold">계약서 쓰기</h1>
-        <p className="mt-2 max-w-2xl leading-relaxed text-soft">
+        <div className="mt-2 grid gap-4 lg:grid-cols-2 lg:items-end lg:gap-6">
+          <div>
+            <h1 className="text-3xl font-bold">계약서 쓰기</h1>
+            <p className="mt-2 leading-relaxed text-soft">
           견적 내용을 옮겨 뒀어요. 빈칸을 채우고 필요한 조항을 켠 다음, 화면 아래의 ‘PDF 저장’을 누르세요. 적은 내용은 이 브라우저에만 저장해요. 전자서명 링크를 만들 때만 서버에 저장해요.
-        </p>
-        <p className="mt-4 max-w-2xl rounded-2xl bg-tint px-5 py-4 leading-relaxed">
-          <b>Beta라서 무료로 제공해요.</b> {CONTRACT_NOTICE}
-        </p>
+            </p>
+          </div>
+          <p className="rounded-2xl bg-tint px-5 py-4 leading-relaxed">
+            <b>Beta라서 무료로 제공해요.</b> {CONTRACT_NOTICE}
+          </p>
+        </div>
         <InAppNotice todo="PDF 저장이" className="mt-4 max-w-2xl" />
       </div>
 
@@ -255,7 +259,7 @@ function Editor({ seed }: { seed: ContractSeed }) {
           </button>
         </div>
 
-        <section aria-label="계약서 미리보기" className="flex flex-col overflow-hidden rounded-2xl border border-line bg-raised lg:sticky lg:top-20 lg:h-[max(32rem,calc(100svh-14rem))] print:static print:block print:h-auto print:overflow-visible print:rounded-none print:border-0">
+        <section aria-label="계약서 미리보기" className="flex flex-col overflow-hidden rounded-2xl border border-line bg-raised lg:sticky lg:top-20 lg:h-[max(32rem,calc(100svh-10.5rem))] print:static print:block print:h-auto print:overflow-visible print:rounded-none print:border-0">
           <div className="no-print max-h-[45%] shrink-0 overflow-y-auto border-b border-line px-5 py-3">
             <h2 className="text-lg font-bold">계약서 미리보기</h2>
             <p className="mt-1 text-sm leading-relaxed text-soft">
