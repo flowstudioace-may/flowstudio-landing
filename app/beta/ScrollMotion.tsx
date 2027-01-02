@@ -49,11 +49,18 @@ export default function ScrollMotion({ children }: { children: ReactNode }) {
         .fromTo(q("[data-logo-x]"), { x: () => home.getBoundingClientRect().right + GAP, opacity: 0, rotate: -90 }, { opacity: 1, rotate: 0, duration: 0.4 }, 1.4)
         .fromTo(q("[data-open-bg]"), { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 1.5 }, 0.4)
         .fromTo(q("[data-open-copy]"), { opacity: 0, y: 70, pointerEvents: "none" }, { opacity: 1, y: 0, pointerEvents: "auto", duration: 0.8, stagger: 0.22 }, 1.3)
-        .to({}, { duration: 0.7 });
+        .to({}, { duration: 0.25 });
 
       // 1) 파도 띠의 글자가 옆으로 흘러요. 같은 글을 네 번 이어 써서, 한 번만큼 밀면 끊김 없이 이어져요
       const ribbon = q("[data-ribbon]")[0] as unknown as SVGTextPathElement;
-      gsap.fromTo(ribbon, { attr: { startOffset: 0 } }, { attr: { startOffset: -ribbon.getComputedTextLength() / 4 }, duration: 26, ease: "none", repeat: -1 });
+      gsap.fromTo(ribbon, { attr: { startOffset: 0 } }, {
+        attr: { startOffset: -ribbon.getComputedTextLength() / 4 },
+        duration: 26,
+        ease: "none",
+        repeat: -1,
+        // 화면에 보일 때만 움직여요
+        scrollTrigger: { trigger: ribbon.ownerSVGElement, start: "top bottom", end: "bottom top", toggleActions: "play pause resume pause" },
+      });
 
       // 2) 휴대폰 장면: 문의 → 질문 → 계산 → 견적서. 다음 화면이 아래에서 올라와 덮고, 그 안의 그림이 톡톡 나와요
       const steps = q("[data-step]");

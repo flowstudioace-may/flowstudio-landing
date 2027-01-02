@@ -70,6 +70,8 @@ export default function WaveCursor() {
       canvas.height = innerHeight * dpr;
     };
     resize();
+    // 전체 화면 캔버스는 떠 있기만 해도 매 장면 섞는 계산이 들어서, 물결이 있을 때만 켜요
+    canvas.style.display = "none";
 
     // 클릭 물결: 퍼지는 동안에만 그려요
     const draw = (now: number) => {
@@ -90,9 +92,11 @@ export default function WaveCursor() {
         ctx.stroke();
       }
       raf = rings.length ? requestAnimationFrame(draw) : 0;
+      if (!raf) canvas.style.display = "none";
     };
     const onDown = (e: PointerEvent) => {
       const born = performance.now();
+      canvas.style.display = "";
       rings.push({ x: e.clientX, y: e.clientY, born, life: 900, maxR: 70, alpha: 0.7, width: 1.4 });
       rings.push({ x: e.clientX, y: e.clientY, born, life: 1300, maxR: 130, alpha: 0.35, width: 1 });
       if (!raf) raf = requestAnimationFrame(draw);

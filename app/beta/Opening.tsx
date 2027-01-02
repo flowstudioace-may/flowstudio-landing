@@ -46,7 +46,7 @@ export default function Opening({ cta, note }: { cta: ReactNode; note?: ReactNod
           <path d="M1 1l8 8M9 1L1 9" />
         </svg>
       </span>
-      <section data-stage="open" className="relative motion-safe:h-[230svh]">
+      <section data-stage="open" className="relative motion-safe:h-[200svh]">
         <div className="relative isolate grid min-h-[36rem] place-items-center overflow-hidden px-5 text-center motion-safe:sticky motion-safe:top-14 motion-safe:h-[calc(100svh-3.5rem)] motion-safe:min-h-0 motion-reduce:py-24">
           <div aria-hidden data-open-bg className={`absolute inset-0 -z-10 ${HIDE}`}>
             <div className="absolute inset-0 bg-[radial-gradient(rgba(107,149,255,0.35)_1px,transparent_1.5px)] [mask-image:radial-gradient(60%_60%_at_50%_50%,transparent_25%,#000)] bg-size-[28px_28px]" />
