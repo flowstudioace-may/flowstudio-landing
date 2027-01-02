@@ -74,7 +74,7 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 <nav class="snav" id="snav" aria-label="이 페이지 바로가기"><a href="#problem"><span>고민</span></a><a href="#way"><span>수업 소개</span></a><a href="#work"><span>참여자 사례</span></a><a href="#curriculum"><span>타임테이블</span></a><a href="#price"><span>수강료</span></a><a href="#faq"><span>FAQ</span></a><a href="#apply"><span>신청</span></a></nav>
 <style>
 /* ===== GNB 2depth ===== */
-.menu{display:flex;align-items:center;gap:40px;font-size:16px;font-weight:500}
+.menu{display:flex;align-items:center;gap:6px;font-size:16px;font-weight:500}
 .menu>a,.dd-t{text-decoration:none;opacity:.85;transition:opacity .2s,color .2s}
 .menu>a:hover,.dd-t:hover,.dd:focus-within .dd-t,.dd.open .dd-t{opacity:1;color:var(--pl)}
 .beta-badge{padding:0 .12em 0 .04em;background:linear-gradient(90deg,#5fb2ff,#b9d4ff 50%,#c3a9ff);-webkit-background-clip:text;background-clip:text;color:transparent;font:400 1.5em/1 "Great Vibes",cursive;vertical-align:-.08em}
@@ -93,7 +93,10 @@ h1,h2,h3,p{margin:0}a{color:inherit}button{font:inherit;letter-spacing:inherit;c
 .dd-p a small{font-size:13px;font-weight:500;opacity:.5}
 .dd-p a:hover,.dd-p a[aria-current]{color:var(--p)}
 .dd-p a[aria-current]::after{content:"";display:none}
-@media(max-width:1100px){.menu{gap:28px}}
+.menu>a,.menu .dd-t{padding:10px 14px;border-radius:999px}
+.menu>a:hover,.menu .dd-t:hover,.menu .dd.open .dd-t{background:rgba(128,128,128,.18)}
+.dd-p a:hover{background:#eef1ff}
+@media(hover:hover){:where(a[href],button:not(:disabled),summary):hover{opacity:.75}}
 @media(max-width:900px){.menu{display:none}}
 .mgrp{margin:0;padding:18px 0 4px;color:rgba(255,255,255,.45);font-size:13px;font-weight:600;letter-spacing:.04em}
 .mnav a.sub{padding-left:14px;font-weight:500}

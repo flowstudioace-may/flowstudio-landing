@@ -433,3 +433,16 @@ html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
     animation: none;
   }
 }
+
+/* 누를 수 있는 것은 올렸을 때 표시가 나요. 따로 효과를 정한 곳은 그 효과가 함께 적용돼요 */
+@layer base {
+  button:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    :where(a[href], button:not(:disabled), summary):hover {
+      opacity: 0.75;
+    }
+  }
+}

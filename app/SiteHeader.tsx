@@ -74,7 +74,7 @@ export default function SiteHeader() {
         </Link>
 
         {/* PC 메뉴 */}
-        <nav aria-label="주요 메뉴" className="hidden items-center gap-8 text-sm md:flex">
+        <nav aria-label="주요 메뉴" className="hidden items-center gap-1 text-sm md:flex">
           {NAV.map((item, i) =>
             item.children ? (
               <div
@@ -90,7 +90,7 @@ export default function SiteHeader() {
                   aria-controls={`dd-${i}`}
                   // 마우스는 올리기만 해도 열려 있어서, 눌러도 닫지 않아요
                   onClick={(e) => setDd(dd === item.label && (e.nativeEvent as PointerEvent).pointerType !== "mouse" ? "" : item.label)}
-                  className={`flex items-center gap-1.5 py-4 whitespace-nowrap transition ${
+                  className={`relative isolate flex h-14 items-center gap-1.5 px-3 whitespace-nowrap transition before:absolute before:inset-x-0 before:inset-y-2.5 before:-z-10 before:rounded-full hover:before:bg-foreground/10 ${
                     groupOn(item) ? "font-bold text-nav-on" : dd === item.label ? "text-nav-on" : "text-soft hover:text-foreground"
                   }`}
                 >
@@ -111,7 +111,7 @@ export default function SiteHeader() {
                         href={c.href}
                         onClick={closeAll}
                         aria-current={isActive(c.href) ? "page" : undefined}
-                        className="grid gap-0.5 px-5 py-3 font-semibold whitespace-nowrap transition hover:text-accent aria-[current]:text-accent-dark"
+                        className="grid gap-0.5 px-5 py-3 font-semibold whitespace-nowrap transition hover:bg-[#eef1ff] hover:text-accent aria-[current]:text-accent-dark"
                       >
                         {c.label}
                         <small className="text-xs font-medium text-[#252525]/55">{c.desc}</small>
@@ -125,7 +125,7 @@ export default function SiteHeader() {
                 key={item.href}
                 href={item.href}
                 aria-current={isActive(item.href) ? "page" : undefined}
-                className={`flex items-center gap-1.5 py-4 whitespace-nowrap transition ${
+                className={`relative isolate flex h-14 items-center gap-1.5 px-3 whitespace-nowrap transition before:absolute before:inset-x-0 before:inset-y-2.5 before:-z-10 before:rounded-full hover:before:bg-foreground/10 ${
                   isActive(item.href) ? "font-bold text-nav-on" : "text-soft hover:text-foreground"
                 }`}
               >
