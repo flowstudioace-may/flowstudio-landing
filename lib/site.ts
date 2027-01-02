@@ -7,5 +7,6 @@ export const CONTACT_EMAIL = "flowstudioace@gmail.com";
 /**
  * Google 가입과 로그인을 쓸지. 끄면 이메일로 가입하고 로그인해요 (docs/decisions.md D46)
  * 켜기 전에: Supabase에서 Google을 켜고, Redirect URLs를 넣고, 0013_google_join.sql을 실행해요
+ * 켜는 법: 환경변수 NEXT_PUBLIC_GOOGLE_LOGIN=on 을 넣고 다시 빌드(배포)해요. 코드는 고치지 않아요
  */
-export const GOOGLE_LOGIN: boolean = false;
+export const GOOGLE_LOGIN: boolean = process.env.NEXT_PUBLIC_GOOGLE_LOGIN === "on";
