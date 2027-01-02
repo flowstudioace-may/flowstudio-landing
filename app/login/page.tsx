@@ -54,12 +54,6 @@ function GoogleLogin({ searchParams }: { searchParams: SearchParams }) {
         <Failed searchParams={searchParams} />
       </Suspense>
       <p className="mt-3 text-center text-sm text-soft">처음이면 가입으로 이어져요.</p>
-      <details className="mt-8 border-t border-line pt-2">
-        <summary className="min-h-11 cursor-pointer py-3 text-sm text-soft hover:text-foreground">예전에 이메일로 가입했어요</summary>
-        <div className="pt-3">
-          <LoginForm />
-        </div>
-      </details>
     </>
   );
 }

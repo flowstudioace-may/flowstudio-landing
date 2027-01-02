@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useActionState } from "react";
-import { GOOGLE_LOGIN } from "@/lib/site";
 import EmailField from "../EmailField";
 import { signIn, type LoginState } from "./actions";
 
@@ -35,7 +34,7 @@ export default function LoginForm() {
       <button
         type="submit"
         disabled={pending}
-        className={`mt-2 min-h-12 rounded-full px-5 font-semibold disabled:opacity-60 ${GOOGLE_LOGIN ? "border border-line hover:bg-tint" : "bg-accent-dark text-white hover:bg-accent"}`}
+        className="mt-2 min-h-12 rounded-full bg-accent-dark px-5 font-semibold text-white hover:bg-accent disabled:opacity-60"
       >
         {pending ? "확인 중…" : "로그인"}
       </button>

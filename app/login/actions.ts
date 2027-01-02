@@ -3,13 +3,14 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { emailError, passwordError } from "@/lib/join";
-import { CONTACT_EMAIL, SITE_URL } from "@/lib/site";
+import { CONTACT_EMAIL, GOOGLE_LOGIN, SITE_URL } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { message: string };
 
 /** [S7] 이메일 + 비밀번호로 로그인 */
 export async function signIn(_prev: LoginState, formData: FormData): Promise<LoginState> {
+  if (GOOGLE_LOGIN) return { message: "이제 Google로만 로그인해요." };
   const email = String(formData.get("email") ?? "").trim();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) return { message: "이메일과 비밀번호를 모두 넣어 주세요." };
@@ -42,6 +43,7 @@ export type ForgotState = { message: string; sentTo?: string };
 
 /** 비밀번호를 다시 정하는 링크를 메일로 보내요 */
 export async function sendReset(_prev: ForgotState, form: FormData): Promise<ForgotState> {
+  if (GOOGLE_LOGIN) return { message: "이제 Google로만 로그인해요." };
   const email = String(form.get("email") ?? "").trim();
   const wrong = emailError(email);
   if (wrong) return { message: wrong };
@@ -65,6 +67,7 @@ export type ResetState = { message: string; verified?: boolean; expired?: boolea
 
 /** 메일 링크를 확인하고 비밀번호를 바꿔요. 링크는 한 번만 쓸 수 있어서, 화면을 열 때가 아니라 저장할 때 확인해요 */
 export async function resetPassword(prev: ResetState, form: FormData): Promise<ResetState> {
+  if (GOOGLE_LOGIN) return { message: "이제 Google로만 로그인해요." };
   const get = (k: string) => String(form.get(k) ?? "");
   const password = get("password");
   const wrong = passwordError(password) || (password === get("password_again") ? "" : "비밀번호가 서로 달라요. 똑같이 적어 주세요.");
