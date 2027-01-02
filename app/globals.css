@@ -100,7 +100,7 @@ html.wave-cursor:has(.studio-page:not([style*="display: none"])) * {
   cursor: default !important;
 }
 html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
-  cursor: text !important;
+  cursor: var(--ibeam) !important;
 }
 html.wave-cursor:has(.studio-page:not([style*="display: none"])) :is(a, button, label, summary, input[type="checkbox"]):not(:disabled) {
   cursor: pointer !important;
@@ -287,7 +287,7 @@ html.wave-cursor:has(dialog[open]) * {
   cursor: default !important;
 }
 html.wave-cursor:has(dialog[open]) :is(input:not([type="checkbox"], [type="radio"]), textarea, [contenteditable="true"]) {
-  cursor: text !important;
+  cursor: var(--ibeam) !important;
 }
 html.wave-cursor dialog :is(a, button) {
   cursor: pointer !important;
@@ -311,7 +311,7 @@ html:has(dialog[open]) {
   overflow: hidden;
 }
 html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
-  cursor: text !important;
+  cursor: var(--ibeam) !important;
 }
 
 /* 챗봇 화면 아래에서 일렁이는 파도 — 진한 파랑(뒤)과 하늘(앞) 두 겹이 서로 반대로 흘러요 */
@@ -444,5 +444,15 @@ html.wave-cursor :is(input, textarea, [contenteditable="true"]) {
     :where(a[href], button:not(:disabled), summary):hover {
       opacity: 0.75;
     }
+  }
+}
+
+/* 입력칸의 I 모양 커서가 바탕색에 묻혀서, 검정에 흰 테두리를 두른 그림으로 바꿔요 (어두운 화면에서도 보여요) */
+:root {
+  --ibeam: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' fill='none' stroke-linecap='round'%3E%3Cpath d='M8 4c2 0 3 .5 4 1.5C13 4.500 14 4 16 4M12 5.500v13M8 20c2 0 3-.5 4-1.500 1 1 2 1.500 4 1.500' stroke='white' stroke-width='4'/%3E%3Cpath d='M8 4c2 0 3 .5 4 1.5C13 4.500 14 4 16 4M12 5.500v13M8 20c2 0 3-.5 4-1.500 1 1 2 1.500 4 1.500' stroke='black' stroke-width='2'/%3E%3C/svg%3E") 12 12, text;
+}
+@layer base {
+  :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="button"], [type="submit"], [type="file"]), textarea, [contenteditable="true"]) {
+    cursor: var(--ibeam);
   }
 }
