@@ -21,6 +21,7 @@ export const NAV: NavItem[] = [
     children: [
       { href: "/beta", label: "서비스소개", desc: "FAIRQUOTE 알아보기" },
       { href: "/contract", label: "계약서 양식", desc: "로그인 없이 보고 PDF로 저장" },
+      { href: "/pricing", label: "요금제", desc: "출시 예정 가격 보기" },
       // 로그인하지 않았으면 proxy.ts가 로그인 화면으로 보내요
       { href: "/studio", label: "마이페이지", desc: "내 링크와 받은 견적" },
     ],

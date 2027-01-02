@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 // 클래스 사이트(flowstudio-landing)에도 같은 모양의 버튼(.qfab)이 있어요.
 // 계약서 양식(/contract)은 화면 아래에 저장 버튼이 붙어 있어서 숨겨요.
 // 블로그 글(/blog/글주소)은 버튼이 본문을 가리고, 글 끝에 견적 버튼이 따로 있어서 숨겨요.
-const HIDDEN_ON = ["/q", "/s/", "/join", "/beta", "/login", "/studio", "/blog/", "/contract"];
+const HIDDEN_ON = ["/q", "/s/", "/join", "/beta", "/login", "/studio", "/blog/", "/contract", "/sign/", "/pricing"];
 
 export default function QuoteFab() {
   const pathname = usePathname();
